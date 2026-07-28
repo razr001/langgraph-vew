@@ -9,11 +9,13 @@ All commands run from `view/`. Every task must preserve a green build and leave
 TypeScript configuration, application/package manifests, and root scripts.
 
 **Acceptance criteria:**
+
 - [x] All specified apps and packages resolve through workspace imports.
 - [x] Clean install, development startup, and production build commands exist.
 - [x] No file under `cli/` changes.
 
 **Verification:**
+
 - [x] `pnpm install --frozen-lockfile`
 - [x] `pnpm build && pnpm typecheck`
 
@@ -32,12 +34,14 @@ increment remained independently buildable and reviewable.
 the composite verification command.
 
 **Acceptance criteria:**
+
 - [x] Lint, format check, typecheck, unit test, and coverage commands fail
-  correctly on violations.
+      correctly on violations.
 - [x] Core-package coverage gates are set to 90% line and branch coverage.
 - [x] Generated shadcn code exclusions are explicit and narrow.
 
 **Verification:**
+
 - [x] `pnpm lint && pnpm format:check && pnpm test -- --coverage`
 - [x] `pnpm verify`
 
@@ -53,13 +57,15 @@ the composite verification command.
 theme tokens, and typed English/Chinese catalogs.
 
 **Acceptance criteria:**
+
 - [x] Shell supports keyboard navigation, light/dark themes, and responsive
-  layouts.
+      layouts.
 - [x] Language switching covers every visible shell message and persists as a
-  preference.
+      preference.
 - [x] Catalog parity validation fails on missing keys.
 
 **Verification:**
+
 - [x] `pnpm --filter @langgraph-view/web test`
 - [x] Manual check: switch locale/theme at 320, 768, 1024, and 1440 pixels.
 
@@ -81,13 +87,15 @@ theme tokens, and typed English/Chinese catalogs.
 interfaces, diagnostics, and sanitized contract fixtures.
 
 **Acceptance criteria:**
+
 - [x] External payloads are parsed with Zod before reaching domain code.
 - [x] Capabilities cover discovery, streaming, interrupt, state update, resume,
-  replay, and fork.
+      replay, and fork.
 - [x] A sanitized fixture derived from the documented `0.11.2` reference
-  contract is accompanied by Python, JavaScript, and unsupported variants.
+      contract is accompanied by Python, JavaScript, and unsupported variants.
 
 **Verification:**
+
 - [x] `pnpm --filter @langgraph-view/langgraph-client test`
 - [x] `pnpm --filter @langgraph-view/langgraph-client typecheck`
 
@@ -105,11 +113,13 @@ interfaces, diagnostics, and sanitized contract fixtures.
 handshake with credential isolation, plus the connection form and status UI.
 
 **Acceptance criteria:**
+
 - [x] Local, Docker, and remote URLs can be validated and tested.
 - [x] Secrets remain server-side and are redacted from responses/logs.
 - [x] Failed/limited connections return localized, stable diagnostics.
 
 **Verification:**
+
 - [x] `pnpm --filter @langgraph-view/server test`
 - [x] Manual check: add valid, invalid, and capability-limited connections.
 
@@ -127,11 +137,13 @@ handshake with credential isolation, plus the connection form and status UI.
 selection, search, zoom, minimap, and persisted local layout.
 
 **Acceptance criteria:**
+
 - [x] Users can select a discovered graph and see normalized nodes and edges.
 - [x] Search, keyboard selection, zoom, fit-view, and minimap work.
 - [x] Unsupported or malformed graph data shows a recoverable diagnostic.
 
 **Verification:**
+
 - [x] `pnpm --filter web test -- graph`
 - [x] Manual check: render Python and JavaScript fixture graphs.
 
@@ -155,11 +167,13 @@ selection, search, zoom, minimap, and persisted local layout.
 stream, checkpoint, interrupt, reconnect, cancellation, and failure events.
 
 **Acceptance criteria:**
+
 - [x] Every legal transition has a typed event and deterministic result.
 - [x] Duplicate/out-of-order events cannot corrupt state.
 - [x] Illegal transitions produce stable diagnostics.
 
 **Verification:**
+
 - [x] `pnpm --filter debugger-core test -- --coverage`
 - [x] Property/table-driven transition tests pass.
 
@@ -176,11 +190,13 @@ stream, checkpoint, interrupt, reconnect, cancellation, and failure events.
 and display live node status on the graph.
 
 **Acceptance criteria:**
+
 - [x] Users can create/select a thread and start a streamed run.
 - [x] Events update graph nodes through the debugger reducer.
 - [x] Invalid input and upstream failures remain recoverable.
 
 **Verification:**
+
 - [x] `pnpm test:integration`
 - [x] Manual check: run a fixture graph to completion.
 
@@ -198,11 +214,13 @@ and display live node status on the graph.
 input/output, state, errors, metadata, timing, logs, and usage.
 
 **Acceptance criteria:**
+
 - [x] Selecting an event or node reveals all available normalized details.
 - [x] Missing optional metrics are represented explicitly.
 - [x] Large payload rendering remains responsive and copyable.
 
 **Verification:**
+
 - [x] `pnpm --filter web test -- run-inspector`
 - [x] Manual check: inspect success, error, and large-payload fixtures.
 
@@ -219,11 +237,13 @@ input/output, state, errors, metadata, timing, logs, and usage.
 bounded backoff and event deduplication.
 
 **Acceptance criteria:**
+
 - [x] Active runs can be cancelled with clear terminal state.
 - [x] Dropped streams reconnect without duplicate applied events.
 - [x] Exhausted retries provide a manual recovery action.
 
 **Verification:**
+
 - [x] Stream recovery fault-injection unit/integration coverage passes.
 - [x] Fault-injection test covers disconnect, replay, and cancellation races.
 
@@ -247,11 +267,13 @@ bounded backoff and event deduplication.
 pause, continue, step-over, and stop controls.
 
 **Acceptance criteria:**
+
 - [x] Controls are enabled only when negotiated capabilities and run state allow.
 - [x] A step advances exactly one graph execution boundary.
 - [x] Unsupported semantics show a localized explanation.
 
 **Verification:**
+
 - [x] `pnpm test:integration` covers hardened platform boundaries.
 - [x] Capability-enabled fixture negotiates interrupt/resume and exact-boundary step requests.
 
@@ -269,11 +291,13 @@ pause, continue, step-over, and stop controls.
 schema-aware state changes side by side.
 
 **Acceptance criteria:**
+
 - [x] Checkpoint ancestry and active position are visible.
 - [x] Added, removed, and changed state paths are distinguishable.
 - [x] Large histories and states are virtualized.
 
 **Verification:**
+
 - [x] `pnpm --filter web test -- checkpoint`
 - [x] Manual check: inspect branched and large-state fixtures.
 
@@ -291,12 +315,14 @@ schema-aware state changes side by side.
 for resume, replay, and time-travel forks.
 
 **Acceptance criteria:**
+
 - [x] State edits are schema-validated and previewed before submission.
 - [x] Resume/replay/fork actions preserve original history and require
-  confirmation.
+      confirmation.
 - [x] Resulting thread/run lineage is visible.
 
 **Verification:**
+
 - [x] `pnpm test:integration`
 - [x] Playwright covers edit, resume, replay, fork, and rejection paths.
 
@@ -315,11 +341,13 @@ metadata, preferences, and graph layouts, excluding runtime truth and plaintext
 secrets.
 
 **Acceptance criteria:**
+
 - [x] Restart preserves non-secret workspace settings and layout.
 - [x] Storage versioning supports forward migrations and recovery.
 - [x] Runtime thread/run/checkpoint data is not treated as authoritative.
 
 **Verification:**
+
 - [x] `pnpm --filter server test -- workspace-store`
 - [x] Restart integration test confirms persistence and secret exclusion.
 
@@ -342,11 +370,13 @@ secrets.
 enforce WCAG-oriented keyboard, focus, contrast, and reduced-motion behavior.
 
 **Acceptance criteria:**
+
 - [x] A 1,000-node performance fixture remains interactive.
 - [x] Long timelines/payloads do not block the main thread.
 - [x] Automated accessibility checks and manual keyboard journeys pass.
 
 **Verification:**
+
 - [x] `pnpm test:e2e`
 - [x] Record performance budgets on the representative test machine.
 
@@ -364,12 +394,14 @@ enforce WCAG-oriented keyboard, focus, contrast, and reduced-motion behavior.
 redacted diagnostics, and OpenTelemetry-compatible instrumentation.
 
 **Acceptance criteria:**
+
 - [x] URL validation blocks loopback/private rebinding except explicitly allowed
-  local targets.
+      local targets.
 - [x] Persisted secrets are encrypted and all telemetry is redacted.
 - [x] Requests, streams, failures, and reconnects emit stable diagnostics.
 
 **Verification:**
+
 - [x] `pnpm test:integration`
 - [x] Security tests cover malicious URLs, headers, payloads, and log leakage.
 
@@ -387,12 +419,14 @@ redacted diagnostics, and OpenTelemetry-compatible instrumentation.
 tested CLI/API capability matrix, and cover critical bilingual user journeys.
 
 **Acceptance criteria:**
+
 - [x] Python and JavaScript fixtures exercise full and limited capabilities.
 - [x] Compatibility documentation names every tested variant and limitation.
 - [x] Critical English and Chinese Playwright journeys pass in supported
-  browsers.
+      browsers.
 
 **Verification:**
+
 - [x] `pnpm test:integration && pnpm test:e2e`
 - [x] Review generated compatibility report for unsanitized data.
 
@@ -410,12 +444,14 @@ tested CLI/API capability matrix, and cover critical bilingual user journeys.
 example, operator documentation, and final clean-checkout verification.
 
 **Acceptance criteria:**
+
 - [x] OCI image runs as non-root with health/readiness checks.
 - [x] Docker Compose connects to a representative LangGraph service.
 - [x] Release checklist covers configuration, secrets, rollback, and known
-  limitations.
+      limitations.
 
 **Verification:**
+
 - [x] `pnpm verify && pnpm test:e2e`
 - [x] Build and smoke-test the production container from a clean checkout.
 - [x] Verify no `cli/` file differs from the starting snapshot.
@@ -440,13 +476,15 @@ construction, and stable diagnostic mapping for the address-bar flow while
 preserving the BFF security boundary.
 
 **Acceptance criteria:**
+
 - [x] Loopback, recognized Docker, and public HTTPS addresses produce canonical,
-  validated connection requests; unsupported protocols and URL credentials are rejected.
+      validated connection requests; unsupported protocols and URL credentials are rejected.
 - [x] Only the last successful URL is persistable; credentials and connection IDs
-  never enter browser storage.
+      never enter browser storage.
 - [x] Superseded connection attempts cannot activate an older response.
 
 **Verification:**
+
 - [x] `pnpm vitest run apps/web/src/features/connections/connection-address.test.ts`
 - [x] `pnpm --filter @langgraph-view/web typecheck`
 
@@ -470,17 +508,19 @@ successful submission atomically activate the server and reset stale graph,
 thread, run, checkpoint, and query state.
 
 **Acceptance criteria:**
-- [ ] The URL is keyboard-focusable and Enter or the connect button starts one
-  connection attempt with visible idle/loading/success/error state.
-- [ ] A successful server switch loads its graphs and clears all state from the
-  previous server; a failed switch leaves a retryable address and no false
-  “connected” badge.
-- [ ] The control is fully translated, labelled for assistive technology, and
-  usable at mobile and desktop widths.
+
+- [x] The URL is keyboard-focusable and Enter or the connect button starts one
+      connection attempt with visible idle/loading/success/error state.
+- [x] A successful server switch loads its graphs and clears all state from the
+      previous server; a failed switch leaves a retryable address and no false
+      “connected” badge.
+- [x] The control is fully translated, labelled for assistive technology, and
+      usable at mobile and desktop widths.
 
 **Verification:**
-- [ ] `pnpm --filter @langgraph-view/web test -- connection-address-bar app-shell`
-- [ ] Manual check: connect, fail, retry, and switch servers using only the keyboard.
+
+- [x] `pnpm vitest run apps/web/src/features/connections/connection-address-bar.test.tsx apps/web/src/app/app-shell.test.tsx`
+- [x] Manual check: connect, fail, retry, and switch servers using only the keyboard.
 
 **Dependencies:** T19
 **Files likely touched:** `view/apps/web/src/features/connections/connection-address-bar.tsx`,
@@ -492,9 +532,9 @@ thread, run, checkpoint, and query state.
 
 ## Checkpoint E2: Address-bar journey
 
-- [ ] A fixture server can be opened by typing its URL and pressing Enter.
-- [ ] Switching fixture servers cannot display stale graph or run data.
-- [ ] Focus, status announcements, and responsive layout pass manual review.
+- [x] A fixture server can be opened by typing its URL and pressing Enter.
+- [x] Switching fixture servers cannot display stale graph or run data.
+- [x] Focus, status announcements, and responsive layout pass manual review.
 
 ## T21: Remove connection management and close regressions
 
@@ -503,17 +543,19 @@ align the product specification with one active address-driven server, and
 update the critical browser journey.
 
 **Acceptance criteria:**
-- [ ] No connection modal, name field, environment selector, API-key field, or
-  “Add connection” action remains in the rendered product or dead source.
-- [ ] The specification describes address navigation and the internal opaque
-  BFF session handle without claiming saved connection management.
-- [ ] Playwright covers Enter-to-connect, failure recovery, server switching,
-  graph loading, running, and language switching.
+
+- [x] No connection modal, name field, environment selector, API-key field, or
+      “Add connection” action remains in the rendered product or dead source.
+- [x] The specification describes address navigation and the internal opaque
+      BFF session handle without claiming saved connection management.
+- [x] Playwright covers Enter-to-connect, failure recovery, server switching,
+      graph loading, running, and language switching.
 
 **Verification:**
-- [ ] `pnpm test:e2e`
-- [ ] `pnpm verify`
-- [ ] `git diff --exit-code -- cli`
+
+- [x] `pnpm test:e2e`
+- [x] `pnpm verify`
+- [x] `git diff --exit-code -- cli`
 
 **Dependencies:** T20
 **Files likely touched:** `view/apps/web/src/features/connections/connection-dialog.tsx`,
@@ -524,7 +566,7 @@ update the critical browser journey.
 
 ## Checkpoint E3: Complete
 
-- [ ] `pnpm verify && pnpm test:e2e` passes.
-- [ ] English and Simplified Chinese address-bar flows are equivalent.
-- [ ] `cli/` is unchanged.
+- [x] `pnpm verify && pnpm test:e2e` passes.
+- [x] English and Simplified Chinese address-bar flows are equivalent.
+- [x] `cli/` is unchanged.
 - [ ] Project owner approves implementation.
