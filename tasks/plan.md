@@ -17,8 +17,9 @@ shared deployment. `cli/` remains read-only.
 - Define normalized domain models and a capability handshake before UI work.
   Server-version differences remain inside `langgraph-client`.
 - Model run/debug behavior as a deterministic state machine. Persist graph
-  runtime state only in LangGraph; persist connection and layout metadata
-  through a replaceable local storage adapter.
+  runtime state only in LangGraph; persist layout metadata through a
+  replaceable local storage adapter. Server addresses are navigation state,
+  not user-managed connection records.
 - Deliver features vertically: contract + BFF endpoint + UI + tests in each
   slice. Do not build complete horizontal layers in isolation.
 - Use semantic graph-boundary stepping. Controls are capability-gated; missing
@@ -133,3 +134,61 @@ must land before dependent UI work.
 
 Implementation starts only after the project owner approves this plan and
 `tasks/todo.md`. Each checkpoint requires review before the next phase begins.
+
+## Change Plan: Browser-Style Server Address Bar
+
+### Overview
+
+Replace the connection-management dialog and sidebar action with a single
+browser-style address bar in the application header. A user enters a LangGraph
+server URL and presses Enter to connect. The BFF still creates an opaque,
+in-memory connection handle so upstream traffic remains server-side and all
+existing graph, run, and checkpoint APIs keep their security boundary.
+
+### Architecture Decisions
+
+- The address bar is the only connection entry point; there is no connection
+  name, environment selector, success dialog, or saved-connection picker.
+- Normalize addresses before submission. Infer `local` for loopback hosts,
+  `docker` for explicitly recognized container hosts, and `remote` for public
+  HTTPS targets. The BFF remains authoritative for SSRF validation.
+- Store only the last successfully connected URL in browser preferences. Never
+  place API keys, URL credentials, or opaque BFF connection IDs in persistent
+  browser storage.
+- Connecting to another URL is an atomic workspace transition: clear the
+  selected graph, run events, thread, checkpoint, and cached queries before
+  loading the new server.
+- Connection state is visible inside the address bar as idle, connecting,
+  connected, limited-capability, or recoverable error feedback.
+
+### Dependency Graph
+
+```text
+T19 address model and API boundary
+ └─ T20 address-bar UI and workspace transition
+     └─ T21 legacy removal, specification, and E2E regression
+```
+
+### Checkpoints
+
+- **After T19:** URL normalization/inference and error mapping pass focused
+  tests without weakening the server-side connection policy.
+- **After T20:** entering a URL and pressing Enter loads graphs; changing the
+  URL clears stale runtime state and loads the new server.
+- **After T21:** no “Add connection” UI remains, bilingual E2E passes, the
+  production build succeeds, and `cli/` remains unchanged.
+
+### Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Stale graph/run data survives a server switch | High | Reset runtime state and invalidate connection-scoped queries atomically |
+| URL type inference weakens SSRF policy | High | Keep inference advisory and retain authoritative BFF DNS/IP validation |
+| Rapid Enter presses race connection responses | Medium | Abort or ignore superseded requests; only the latest submission may activate |
+| Removing the API-key field blocks authenticated servers | Medium | Keep credentials out of the URL; add a separate secure auth affordance only when required |
+
+### Open Questions
+
+None required for implementation. The initial address is
+`http://127.0.0.1:2024`; connection occurs on Enter or the trailing connect
+button, not automatically on page load.

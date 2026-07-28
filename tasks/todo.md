@@ -432,3 +432,99 @@ example, operator documentation, and final clean-checkout verification.
 - [x] English and Chinese flows are equivalent.
 - [x] `cli/` is unchanged.
 - [ ] Project owner approves the release candidate.
+
+## T19: Define address-driven connection behavior
+
+**Description:** Extract URL normalization, target-kind inference, request
+construction, and stable diagnostic mapping for the address-bar flow while
+preserving the BFF security boundary.
+
+**Acceptance criteria:**
+- [ ] Loopback, recognized Docker, and public HTTPS addresses produce canonical,
+  validated connection requests; unsupported protocols and URL credentials are rejected.
+- [ ] Only the last successful URL is persistable; credentials and connection IDs
+  never enter browser storage.
+- [ ] Superseded connection attempts cannot activate an older response.
+
+**Verification:**
+- [ ] `pnpm --filter @langgraph-view/web test -- connection-address`
+- [ ] `pnpm --filter @langgraph-view/web typecheck`
+
+**Dependencies:** T05, T16
+**Files likely touched:** `view/apps/web/src/features/connections/connection-address.ts`,
+`view/apps/web/src/features/connections/connection-api.ts`,
+`view/apps/web/src/features/connections/connection-address.test.ts`,
+`view/packages/i18n/src/catalogs.ts`,
+`view/packages/i18n/src/catalogs.test.ts`
+**Estimated scope:** Medium (5 files)
+
+## Checkpoint E1: Address boundary
+
+- [ ] Focused URL and race-condition tests pass.
+- [ ] Existing server-side SSRF and credential-redaction tests remain green.
+
+## T20: Build the browser-style address bar
+
+**Description:** Add the responsive address bar to the header and make a
+successful submission atomically activate the server and reset stale graph,
+thread, run, checkpoint, and query state.
+
+**Acceptance criteria:**
+- [ ] The URL is keyboard-focusable and Enter or the connect button starts one
+  connection attempt with visible idle/loading/success/error state.
+- [ ] A successful server switch loads its graphs and clears all state from the
+  previous server; a failed switch leaves a retryable address and no false
+  “connected” badge.
+- [ ] The control is fully translated, labelled for assistive technology, and
+  usable at mobile and desktop widths.
+
+**Verification:**
+- [ ] `pnpm --filter @langgraph-view/web test -- connection-address-bar app-shell`
+- [ ] Manual check: connect, fail, retry, and switch servers using only the keyboard.
+
+**Dependencies:** T19
+**Files likely touched:** `view/apps/web/src/features/connections/connection-address-bar.tsx`,
+`view/apps/web/src/features/connections/connection-address-bar.test.tsx`,
+`view/apps/web/src/app/app-shell.tsx`,
+`view/apps/web/src/app/app-shell.test.tsx`,
+`view/apps/web/src/features/workspace/workspace-sidebar.tsx`
+**Estimated scope:** Medium (5 files)
+
+## Checkpoint E2: Address-bar journey
+
+- [ ] A fixture server can be opened by typing its URL and pressing Enter.
+- [ ] Switching fixture servers cannot display stale graph or run data.
+- [ ] Focus, status announcements, and responsive layout pass manual review.
+
+## T21: Remove connection management and close regressions
+
+**Description:** Delete the legacy connection dialog and “Add connection” UI,
+align the product specification with one active address-driven server, and
+update the critical browser journey.
+
+**Acceptance criteria:**
+- [ ] No connection modal, name field, environment selector, API-key field, or
+  “Add connection” action remains in the rendered product or dead source.
+- [ ] The specification describes address navigation and the internal opaque
+  BFF session handle without claiming saved connection management.
+- [ ] Playwright covers Enter-to-connect, failure recovery, server switching,
+  graph loading, running, and language switching.
+
+**Verification:**
+- [ ] `pnpm test:e2e`
+- [ ] `pnpm verify`
+- [ ] `git diff --exit-code -- cli`
+
+**Dependencies:** T20
+**Files likely touched:** `view/apps/web/src/features/connections/connection-dialog.tsx`,
+`view/apps/web/src/features/connections/connection-dialog.test.tsx`,
+`view/tests/e2e/debugger.spec.ts`,
+`view/docs/spec.md`
+**Estimated scope:** Medium (4 files)
+
+## Checkpoint E3: Complete
+
+- [ ] `pnpm verify && pnpm test:e2e` passes.
+- [ ] English and Simplified Chinese address-bar flows are equivalent.
+- [ ] `cli/` is unchanged.
+- [ ] Project owner approves implementation.
