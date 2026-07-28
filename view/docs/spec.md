@@ -28,6 +28,26 @@ LangGraph applications.
    edit checkpoint state, resume execution, or fork from an earlier checkpoint.
 6. Switch the complete interface between English and Simplified Chinese.
 
+### Studio workspace interaction
+
+- The primary desktop workspace uses a persistent split view: the graph and its
+  input composer occupy the main column, while execution inspection remains in
+  the right column. The input composer sits directly below the graph and does
+  not require opening a modal.
+- The composer derives editable fields from the graph input and state schemas.
+  Input-schema definitions take precedence when the same field exists in both;
+  state-only fields remain editable so a run can be initialized with graph
+  state.
+- A `messages` field renders as a role-aware message editor. Other primitive
+  fields use typed controls, while object and array fields use validated JSON.
+  A raw JSON mode remains available for schemas that cannot be represented by
+  the structured editor.
+- Submitting the composer starts or continues the current thread through the
+  existing streamed-run flow. Loading, schema errors, invalid input, running,
+  and cancellation states remain visible and keyboard accessible.
+- On narrow screens, the graph, input composer, and inspector stack vertically
+  without hiding any run controls.
+
 ### Scope
 
 The first production release includes:
