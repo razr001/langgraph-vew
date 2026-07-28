@@ -31,7 +31,7 @@ export default defineConfig([
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['vitest.config.ts'],
+          allowDefaultProject: ['playwright.config.ts', 'vitest.config.ts'],
         },
         tsconfigRootDir: import.meta.dirname,
       },

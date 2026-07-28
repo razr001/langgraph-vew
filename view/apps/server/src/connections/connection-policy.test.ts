@@ -39,4 +39,22 @@ describe('validateConnectionTarget', () => {
       ),
     ).resolves.toEqual({ ok: false, code: 'PROTOCOL_NOT_ALLOWED' });
   });
+
+  it('fails closed for DNS errors, empty answers, and mapped loopback addresses', async () => {
+    await expect(
+      validateConnectionTarget({ kind: 'remote', url: 'https://example.com' }, () =>
+        Promise.reject(new Error('DNS failed')),
+      ),
+    ).resolves.toEqual({ ok: false, code: 'DNS_RESOLUTION_FAILED' });
+    await expect(
+      validateConnectionTarget({ kind: 'remote', url: 'https://example.com' }, () =>
+        Promise.resolve([]),
+      ),
+    ).resolves.toEqual({ ok: false, code: 'DNS_RESOLUTION_FAILED' });
+    await expect(
+      validateConnectionTarget({ kind: 'remote', url: 'https://example.com' }, () =>
+        Promise.resolve(['::ffff:127.0.0.1']),
+      ),
+    ).resolves.toEqual({ ok: false, code: 'PRIVATE_ADDRESS_BLOCKED' });
+  });
 });

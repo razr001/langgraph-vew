@@ -13,6 +13,7 @@ export function RunComposer({
   assistantId,
   capabilities,
   checkpointId,
+  activeNodeId,
   connectionId,
   debuggerStatus,
   onClose,
@@ -22,6 +23,7 @@ export function RunComposer({
   readonly assistantId: string;
   readonly capabilities: CapabilitySet;
   readonly checkpointId?: string | undefined;
+  readonly activeNodeId?: string | undefined;
   readonly connectionId: string;
   readonly debuggerStatus: DebuggerStatus;
   readonly onClose: () => void;
@@ -184,6 +186,38 @@ export function RunComposer({
     }
   }
 
+  async function pauseRun() {
+    const run = activeRun.current;
+    if (!run) return;
+    const response = await fetch(
+      `/api/connections/${connectionId}/threads/${run.threadId}/runs/${run.runId}/cancel`,
+      { method: 'POST' },
+    );
+    if (!response.ok) {
+      setError(t('run.error.cancel'));
+      return;
+    }
+    cancellationRequested.current = true;
+    abortController.current?.abort();
+    const history = await fetch(
+      `/api/connections/${connectionId}/threads/${run.threadId}/checkpoints`,
+    );
+    if (!history.ok) {
+      setError(t('checkpoint.error'));
+      return;
+    }
+    const checkpoints = (await history.json()) as {
+      data: readonly { readonly checkpointId: string }[];
+    };
+    const interruptedAt = checkpoints.data[0]?.checkpointId;
+    if (!interruptedAt) {
+      setError(t('checkpoint.error'));
+      return;
+    }
+    onEvent(run.mapper.interrupt(interruptedAt, activeNodeId ?? '__interrupt__'));
+    setIsRunning(false);
+  }
+
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4">
       <section
@@ -207,7 +241,7 @@ export function RunComposer({
               void runFromCheckpoint('resume');
             }}
             onPause={() => {
-              setError(t('debug.actionUnavailable'));
+              void pauseRun();
             }}
             onStep={() => {
               void runFromCheckpoint('step');

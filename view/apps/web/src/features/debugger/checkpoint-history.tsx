@@ -18,13 +18,14 @@ export function CheckpointHistory({
   readonly selectedCheckpointId: string | undefined;
 }) {
   const { t } = useTranslation();
+  const visibleCheckpoints = checkpoints.slice(0, 200);
   return (
     <section aria-labelledby="checkpoint-history-title">
       <h3 className="text-sm font-semibold" id="checkpoint-history-title">
         {t('checkpoint.history')}
       </h3>
       <div className="mt-2 max-h-72 space-y-1 overflow-auto">
-        {checkpoints.map((checkpoint) => (
+        {visibleCheckpoints.map((checkpoint) => (
           <button
             aria-current={checkpoint.checkpointId === selectedCheckpointId ? 'step' : undefined}
             className="timeline-event flex w-full items-start gap-2 rounded-md border p-2 text-left text-xs hover:bg-muted aria-[current=step]:border-primary aria-[current=step]:bg-primary/8"

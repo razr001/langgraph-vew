@@ -45,6 +45,21 @@ describe('run stream adapter', () => {
     ).toMatchObject({ type: 'run.failed', code: 'MODEL_ERROR' });
   });
 
+  it('maps protocol interrupt updates at the active node boundary', () => {
+    const mapper = createRunEventMapper('thread-1');
+    mapper.map({ event: 'events', data: { event: 'on_chain_start', name: 'agent' } });
+    expect(
+      mapper.map({
+        event: 'updates',
+        data: { __interrupt__: [{ id: 'checkpoint-step' }] },
+      }),
+    ).toMatchObject({
+      type: 'run.interrupted',
+      checkpointId: 'checkpoint-step',
+      nodeId: 'agent',
+    });
+  });
+
   it('deduplicates replayed SSE IDs before assigning debugger sequence numbers', () => {
     const mapper = createRunEventMapper('thread-1');
     const metadata = { id: '1', event: 'metadata', data: { run_id: 'run-1' } };

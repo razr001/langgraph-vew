@@ -12,6 +12,7 @@ export function RunTimeline({
   readonly selectedEventId: string | undefined;
 }) {
   const { t } = useTranslation();
+  const visibleEvents = events.slice(-250);
   return (
     <section aria-labelledby="timeline-title" className="border-t bg-card">
       <div className="flex h-10 items-center gap-2 border-b px-4">
@@ -24,7 +25,7 @@ export function RunTimeline({
       </div>
       {events.length ? (
         <div aria-label={t('timeline.events')} className="flex max-h-36 gap-1 overflow-auto p-2">
-          {events.map((event) => (
+          {visibleEvents.map((event) => (
             <button
               aria-pressed={selectedEventId === event.eventId}
               className="timeline-event flex min-w-44 items-center gap-2 rounded-md border px-3 py-2 text-left text-xs hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary/8"

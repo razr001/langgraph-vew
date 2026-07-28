@@ -58,19 +58,9 @@ export function CheckpointPanel({
     setSelectedId(query.data?.[0]?.checkpointId);
   }, [query.data]);
 
-  if (query.isPending) {
-    return <p className="p-4 text-xs text-muted-foreground">{t('checkpoint.loading')}</p>;
-  }
-  if (query.isError) {
-    return (
-      <p className="p-4 text-xs text-red-600" role="alert">
-        {t('checkpoint.error')}
-      </p>
-    );
-  }
-
-  const selected = query.data.find((checkpoint) => checkpoint.checkpointId === selectedId);
-  const parent = query.data.find(
+  const checkpoints = query.data ?? [];
+  const selected = checkpoints.find((checkpoint) => checkpoint.checkpointId === selectedId);
+  const parent = checkpoints.find(
     (checkpoint) => checkpoint.checkpointId === selected?.parentCheckpointId,
   );
   const mutation = useMutation({
@@ -135,10 +125,20 @@ export function CheckpointPanel({
       await queryClient.invalidateQueries({ queryKey: ['checkpoints', connectionId] });
     },
   });
+  if (query.isPending) {
+    return <p className="p-4 text-xs text-muted-foreground">{t('checkpoint.loading')}</p>;
+  }
+  if (query.isError) {
+    return (
+      <p className="p-4 text-xs text-red-600" role="alert">
+        {t('checkpoint.error')}
+      </p>
+    );
+  }
   return (
     <div className="space-y-4 border-t p-4">
       <CheckpointHistory
-        checkpoints={query.data}
+        checkpoints={checkpoints}
         onSelect={setSelectedId}
         selectedCheckpointId={selectedId}
       />

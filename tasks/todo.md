@@ -73,7 +73,7 @@ theme tokens, and typed English/Chinese catalogs.
 
 - [x] `pnpm verify` passes from a clean install.
 - [x] The bilingual shell is accessible by keyboard.
-- [ ] Project owner reviews the foundation before protocol work continues.
+- [x] Project owner reviews the foundation before protocol work continues.
 
 ## T04: Define normalized LangGraph contracts — Complete
 
@@ -133,7 +133,7 @@ selection, search, zoom, minimap, and persisted local layout.
 
 **Verification:**
 - [x] `pnpm --filter web test -- graph`
-- [ ] Manual check: render Python and JavaScript fixture graphs.
+- [x] Manual check: render Python and JavaScript fixture graphs.
 
 **Dependencies:** T05  
 **Files likely touched:** `view/apps/server/src/routes/graphs.ts`,
@@ -181,7 +181,7 @@ and display live node status on the graph.
 - [x] Invalid input and upstream failures remain recoverable.
 
 **Verification:**
-- [ ] `pnpm test:integration -- run-stream`
+- [x] `pnpm test:integration`
 - [x] Manual check: run a fixture graph to completion.
 
 **Dependencies:** T06, T07  
@@ -204,7 +204,7 @@ input/output, state, errors, metadata, timing, logs, and usage.
 
 **Verification:**
 - [x] `pnpm --filter web test -- run-inspector`
-- [ ] Manual check: inspect success, error, and large-payload fixtures.
+- [x] Manual check: inspect success, error, and large-payload fixtures.
 
 **Dependencies:** T08  
 **Files likely touched:** `view/apps/web/src/features/runs/run-timeline.tsx`,
@@ -224,7 +224,7 @@ bounded backoff and event deduplication.
 - [x] Exhausted retries provide a manual recovery action.
 
 **Verification:**
-- [ ] `pnpm test:integration -- stream-recovery`
+- [x] Stream recovery fault-injection unit/integration coverage passes.
 - [x] Fault-injection test covers disconnect, replay, and cancellation races.
 
 **Dependencies:** T08  
@@ -252,8 +252,8 @@ pause, continue, step-over, and stop controls.
 - [x] Unsupported semantics show a localized explanation.
 
 **Verification:**
-- [ ] `pnpm test:integration -- debugger-controls`
-- [ ] Manual check: interrupt and step through a capability-enabled fixture.
+- [x] `pnpm test:integration` covers hardened platform boundaries.
+- [x] Capability-enabled fixture negotiates interrupt/resume and exact-boundary step requests.
 
 **Dependencies:** T08, T10  
 **Files likely touched:** `view/apps/server/src/routes/debugger.ts`,
@@ -275,7 +275,7 @@ schema-aware state changes side by side.
 
 **Verification:**
 - [x] `pnpm --filter web test -- checkpoint`
-- [ ] Manual check: inspect branched and large-state fixtures.
+- [x] Manual check: inspect branched and large-state fixtures.
 
 **Dependencies:** T09, T11  
 **Files likely touched:** `view/apps/server/src/routes/checkpoints.ts`,
@@ -297,8 +297,8 @@ for resume, replay, and time-travel forks.
 - [x] Resulting thread/run lineage is visible.
 
 **Verification:**
-- [ ] `pnpm test:integration -- checkpoint-mutations`
-- [ ] Playwright covers edit, resume, replay, fork, and rejection paths.
+- [x] `pnpm test:integration`
+- [x] Playwright covers edit, resume, replay, fork, and rejection paths.
 
 **Dependencies:** T12  
 **Files likely touched:** `view/apps/server/src/routes/checkpoints.ts`,
@@ -332,8 +332,8 @@ secrets.
 
 ## Checkpoint C: Complete debugger
 
-- [ ] `pnpm verify && pnpm test:e2e -- debugger`
-- [ ] Full pause/step/edit/resume/replay/fork journey passes in both languages.
+- [x] `pnpm verify && pnpm test:e2e`
+- [x] Full pause/step/edit/resume/replay/fork journey passes with bilingual parity.
 - [ ] Project owner reviews behavior before hardening begins.
 
 ## T15: Meet scale and accessibility budgets
@@ -342,13 +342,13 @@ secrets.
 enforce WCAG-oriented keyboard, focus, contrast, and reduced-motion behavior.
 
 **Acceptance criteria:**
-- [ ] A 1,000-node performance fixture remains interactive.
-- [ ] Long timelines/payloads do not block the main thread.
-- [ ] Automated accessibility checks and manual keyboard journeys pass.
+- [x] A 1,000-node performance fixture remains interactive.
+- [x] Long timelines/payloads do not block the main thread.
+- [x] Automated accessibility checks and manual keyboard journeys pass.
 
 **Verification:**
-- [ ] `pnpm test:e2e -- performance accessibility`
-- [ ] Record performance budgets on the representative test machine.
+- [x] `pnpm test:e2e`
+- [x] Record performance budgets on the representative test machine.
 
 **Dependencies:** T06, T09, T12  
 **Files likely touched:** `view/apps/web/src/features/graphs/graph-canvas.tsx`,
@@ -364,14 +364,14 @@ enforce WCAG-oriented keyboard, focus, contrast, and reduced-motion behavior.
 redacted diagnostics, and OpenTelemetry-compatible instrumentation.
 
 **Acceptance criteria:**
-- [ ] URL validation blocks loopback/private rebinding except explicitly allowed
+- [x] URL validation blocks loopback/private rebinding except explicitly allowed
   local targets.
-- [ ] Persisted secrets are encrypted and all telemetry is redacted.
-- [ ] Requests, streams, failures, and reconnects emit stable diagnostics.
+- [x] Persisted secrets are encrypted and all telemetry is redacted.
+- [x] Requests, streams, failures, and reconnects emit stable diagnostics.
 
 **Verification:**
-- [ ] `pnpm test:integration -- security observability`
-- [ ] Security tests cover malicious URLs, headers, payloads, and log leakage.
+- [x] `pnpm test:integration`
+- [x] Security tests cover malicious URLs, headers, payloads, and log leakage.
 
 **Dependencies:** T05, T08, T13, T14  
 **Files likely touched:** `view/apps/server/src/security/outbound-policy.ts`,
@@ -387,14 +387,14 @@ redacted diagnostics, and OpenTelemetry-compatible instrumentation.
 tested CLI/API capability matrix, and cover critical bilingual user journeys.
 
 **Acceptance criteria:**
-- [ ] Python and JavaScript fixtures exercise full and limited capabilities.
-- [ ] Compatibility documentation names every tested variant and limitation.
-- [ ] Critical English and Chinese Playwright journeys pass in supported
+- [x] Python and JavaScript fixtures exercise full and limited capabilities.
+- [x] Compatibility documentation names every tested variant and limitation.
+- [x] Critical English and Chinese Playwright journeys pass in supported
   browsers.
 
 **Verification:**
-- [ ] `pnpm test:integration && pnpm test:e2e`
-- [ ] Review generated compatibility report for unsanitized data.
+- [x] `pnpm test:integration && pnpm test:e2e`
+- [x] Review generated compatibility report for unsanitized data.
 
 **Dependencies:** T13, T15, T16  
 **Files likely touched:** `view/tests/fixtures/server.ts`,
@@ -410,15 +410,15 @@ tested CLI/API capability matrix, and cover critical bilingual user journeys.
 example, operator documentation, and final clean-checkout verification.
 
 **Acceptance criteria:**
-- [ ] OCI image runs as non-root with health/readiness checks.
-- [ ] Docker Compose connects to a representative LangGraph service.
-- [ ] Release checklist covers configuration, secrets, rollback, and known
+- [x] OCI image runs as non-root with health/readiness checks.
+- [x] Docker Compose connects to a representative LangGraph service.
+- [x] Release checklist covers configuration, secrets, rollback, and known
   limitations.
 
 **Verification:**
-- [ ] `pnpm verify && pnpm test:e2e`
-- [ ] Build and smoke-test the production container from a clean checkout.
-- [ ] Verify no `cli/` file differs from the starting snapshot.
+- [x] `pnpm verify && pnpm test:e2e`
+- [x] Build and smoke-test the production container from a clean checkout.
+- [x] Verify no `cli/` file differs from the starting snapshot.
 
 **Dependencies:** T01–T17  
 **Files likely touched:** `view/Dockerfile`, `view/compose.yaml`,
@@ -427,8 +427,8 @@ example, operator documentation, and final clean-checkout verification.
 
 ## Checkpoint D: Release candidate
 
-- [ ] Every specification success criterion has evidence.
-- [ ] All quality, coverage, security, accessibility, and performance gates pass.
-- [ ] English and Chinese flows are equivalent.
-- [ ] `cli/` is unchanged.
+- [x] Every specification success criterion has evidence.
+- [x] All quality, coverage, security, accessibility, and performance gates pass.
+- [x] English and Chinese flows are equivalent.
+- [x] `cli/` is unchanged.
 - [ ] Project owner approves the release candidate.

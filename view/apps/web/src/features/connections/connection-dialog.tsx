@@ -122,7 +122,7 @@ export function ConnectionDialog({ onClose, onConnected, request = fetch }: Conn
                 </div>
               ) : null}
               <Button className="mt-5" onClick={onClose} type="button">
-                {t('connection.cancel')}
+                {t('connection.done')}
               </Button>
             </div>
           </div>

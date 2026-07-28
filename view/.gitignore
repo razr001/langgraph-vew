@@ -2,7 +2,11 @@ node_modules/
 dist/
 coverage/
 .turbo/
+**/.turbo/
 *.tsbuildinfo
+**/*.tsbuildinfo
+.data/
+**/.data/
 
 .env
 .env.*

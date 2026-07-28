@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+
+test('connects, renders a graph, streams a run, and switches locale', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add connection' }).first().click();
+  await page.getByLabel('Server URL').fill('http://127.0.0.1:2124');
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+
+  await expect(page.getByLabel('Select graph')).toHaveValue('11111111-1111-4111-8111-111111111111');
+  await expect(page.getByText('agent', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await page.getByRole('button', { name: 'Start run', exact: true }).last().click();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByRole('button', { name: 'Step over' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Step over' }).click();
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(page.getByText('run.completed').first()).toBeVisible();
+  await expect(page.getByText('Checkpoint history')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await page.getByLabel('Edited state (JSON)').fill('{"answer":42}');
+  await page.getByRole('button', { name: 'Preview changes' }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter valid JSON state.');
+  await page.getByLabel('Edited state (JSON)').fill('{"answer":"edited"}');
+  await page.getByRole('button', { name: 'Preview changes' }).click();
+  await page.getByRole('button', { name: 'Apply state update' }).click();
+  await expect(page.getByText(/Resulting thread:/u)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Replay run' }).click();
+  await page.getByRole('button', { name: 'Confirm replay' }).click();
+  await page.getByRole('button', { name: 'Resume run' }).click();
+  await page.getByRole('button', { name: 'Confirm resume' }).click();
+  await page.getByRole('button', { name: 'Fork thread' }).click();
+  await page.getByRole('button', { name: 'Confirm fork' }).click();
+  await expect(page.getByText('33333333-3333-4333-8333-333333333333')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Switch language' }).click();
+  await expect(page.getByText('检查点历史')).toBeVisible();
+  await expect(page.getByRole('button', { name: '恢复运行' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重放运行' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '创建线程分支' })).toBeVisible();
+});
+
+test('supports keyboard focus and reduced-motion preference', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  await expect(page.locator(':focus')).toBeVisible();
+  expect(await page.locator('html').getAttribute('lang')).toBe('en');
+});

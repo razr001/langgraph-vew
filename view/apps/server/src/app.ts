@@ -28,6 +28,8 @@ import {
   parseWorkspaceUpdate,
   type WorkspaceStore,
 } from './storage/workspace-store.js';
+import { registerStaticWeb } from './static-web.js';
+import { createTelemetry, type Telemetry } from './observability/telemetry.js';
 
 export interface AppDependencies {
   readonly connectionService?: ConnectionService;
@@ -36,6 +38,8 @@ export interface AppDependencies {
   readonly graphService?: GraphService;
   readonly runService?: RunService;
   readonly workspaceStore?: WorkspaceStore;
+  readonly telemetry?: Telemetry;
+  readonly webDirectory?: string;
 }
 
 async function relayStream(
@@ -43,7 +47,9 @@ async function relayStream(
   reply: FastifyReply,
   response: Response,
   threadId: string,
+  telemetry: Telemetry,
 ) {
+  telemetry.record('stream.started', { threadId });
   reply.hijack();
   reply.raw.writeHead(response.status, {
     'cache-control': 'no-cache, no-transform',
@@ -60,6 +66,13 @@ async function relayStream(
         reply.raw.write(chunk.value);
       }
     }
+    telemetry.record('stream.completed', { threadId });
+  } catch (error) {
+    telemetry.record('stream.failed', {
+      code: error instanceof Error ? error.name : 'UNKNOWN_STREAM_ERROR',
+      threadId,
+    });
+    throw error;
   } finally {
     if (!reply.raw.destroyed) reply.raw.end();
   }
@@ -87,8 +100,27 @@ export function buildApp(dependencies: AppDependencies = {}) {
   const runService =
     dependencies.runService ?? createRunService({ connectionStore, requestJson, requestStream });
   const workspaceStore = dependencies.workspaceStore ?? createInMemoryWorkspaceStore();
+  const telemetry = dependencies.telemetry ?? createTelemetry();
+
+  app.addHook('onRequest', async (_request, reply) => {
+    reply.headers({
+      'content-security-policy':
+        "default-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'",
+      'referrer-policy': 'no-referrer',
+      'x-content-type-options': 'nosniff',
+      'x-frame-options': 'DENY',
+    });
+  });
+  app.addHook('onResponse', async (request, reply) => {
+    telemetry.record('request.completed', {
+      method: request.method,
+      route: request.routeOptions.url,
+      statusCode: reply.statusCode,
+    });
+  });
 
   app.get('/api/health', () => ({ status: 'ok' }));
+  app.get('/api/diagnostics', () => ({ data: telemetry.snapshot() }));
   app.get('/api/workspace', () => ({ data: workspaceStore.read() }));
   app.put<{ Body: unknown }>('/api/workspace', async (request, reply) => {
     const update = parseWorkspaceUpdate(request.body);
@@ -234,7 +266,7 @@ export function buildApp(dependencies: AppDependencies = {}) {
       }
 
       const { response, threadId } = result.value;
-      await relayStream(request, reply, response, threadId);
+      await relayStream(request, reply, response, threadId, telemetry);
     },
   );
   app.post<{ Body: CheckpointRunInput; Params: { connectionId: string } }>(
@@ -250,7 +282,7 @@ export function buildApp(dependencies: AppDependencies = {}) {
               : 502;
         return reply.code(statusCode).send({ error: result.error });
       }
-      await relayStream(request, reply, result.value.response, result.value.threadId);
+      await relayStream(request, reply, result.value.response, result.value.threadId, telemetry);
     },
   );
   app.get<{
@@ -270,7 +302,11 @@ export function buildApp(dependencies: AppDependencies = {}) {
           error: result.error,
         });
       }
-      await relayStream(request, reply, result.value.response, result.value.threadId);
+      telemetry.record('stream.reconnected', {
+        runId: request.params.runId,
+        threadId: request.params.threadId,
+      });
+      await relayStream(request, reply, result.value.response, result.value.threadId, telemetry);
     },
   );
   app.post<{
@@ -290,6 +326,8 @@ export function buildApp(dependencies: AppDependencies = {}) {
           });
     },
   );
+
+  if (dependencies.webDirectory) registerStaticWeb(app, dependencies.webDirectory);
 
   return app;
 }

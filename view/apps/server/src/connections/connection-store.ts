@@ -1,5 +1,6 @@
 import type { ConnectionInput, ConnectionSummary } from './connection-service.js';
 import type { WorkspaceStore } from '../storage/workspace-store.js';
+import type { SecretStore } from '../security/secret-store.js';
 
 export interface StoredConnection {
   readonly summary: ConnectionSummary;
@@ -24,14 +25,21 @@ export function createInMemoryConnectionStore(): ConnectionStore {
   };
 }
 
-export function createWorkspaceConnectionStore(workspaceStore: WorkspaceStore): ConnectionStore {
+export function createWorkspaceConnectionStore(
+  workspaceStore: WorkspaceStore,
+  secretStore?: SecretStore,
+): ConnectionStore {
   const memory = createInMemoryConnectionStore();
   return {
     get(id) {
       return memory.get(id);
     },
     save(connection) {
-      memory.save(connection);
+      memory.save({
+        ...connection,
+        credential: connection.credential ?? secretStore?.get(connection.summary.id),
+      });
+      if (connection.credential) secretStore?.set(connection.summary.id, connection.credential);
       const current = workspaceStore.read();
       workspaceStore.update({
         ...current,

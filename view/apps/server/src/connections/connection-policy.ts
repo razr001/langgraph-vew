@@ -8,6 +8,7 @@ export type TargetValidationResult =
       readonly ok: false;
       readonly code:
         | 'HTTPS_REQUIRED'
+        | 'DNS_RESOLUTION_FAILED'
         | 'LOCAL_HOST_REQUIRED'
         | 'PRIVATE_ADDRESS_BLOCKED'
         | 'PROTOCOL_NOT_ALLOWED'
@@ -43,7 +44,10 @@ function isPrivateAddress(address: string): boolean {
     normalized === '::1' ||
     normalized.startsWith('fc') ||
     normalized.startsWith('fd') ||
-    /^fe[89ab]/u.test(normalized)
+    /^fe[89ab]/u.test(normalized) ||
+    normalized.startsWith('::ffff:127.') ||
+    normalized.startsWith('::ffff:10.') ||
+    normalized.startsWith('::ffff:192.168.')
   );
 }
 
@@ -80,7 +84,13 @@ export async function validateConnectionTarget(
     return { ok: false, code: 'LOCAL_HOST_REQUIRED' };
   }
 
-  const addresses = await resolveHost(url.hostname);
+  let addresses: readonly string[];
+  try {
+    addresses = await resolveHost(url.hostname);
+  } catch {
+    return { ok: false, code: 'DNS_RESOLUTION_FAILED' };
+  }
+  if (addresses.length === 0) return { ok: false, code: 'DNS_RESOLUTION_FAILED' };
   if (target.kind === 'remote' && addresses.some(isPrivateAddress)) {
     return { ok: false, code: 'PRIVATE_ADDRESS_BLOCKED' };
   }

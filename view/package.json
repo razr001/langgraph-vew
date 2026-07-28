@@ -17,6 +17,8 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:integration": "vitest run tests/integration",
     "test:coverage": "vitest run --coverage",
     "typecheck": "turbo run typecheck",
     "verify": "pnpm verify:cli && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build",
@@ -24,6 +26,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.58.2",
     "@vitest/coverage-v8": "4.1.10",
     "eslint": "10.8.0",
     "globals": "17.8.0",

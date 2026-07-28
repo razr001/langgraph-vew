@@ -36,6 +36,9 @@ export function AppShell() {
   const [activeThreadId, setActiveThreadId] = useState<string>();
   const selectedEvent = runEvents.find((event) => event.eventId === selectedEventId);
   const activeCheckpointId = debuggerState.checkpoints.at(-1)?.checkpointId;
+  const activeNodeId = Object.values(debuggerState.nodes).find(
+    (node) => node.status === 'running' || node.status === 'interrupted',
+  )?.nodeId;
 
   function handleRunEvent(event: DebuggerEvent) {
     setRunEvents((events) => (event.type === 'run.started' ? [event] : [...events, event]));
@@ -180,6 +183,7 @@ export function AppShell() {
       {isRunComposerOpen && connectionId && assistantId && capabilities ? (
         <RunComposer
           assistantId={assistantId}
+          {...(activeNodeId ? { activeNodeId } : {})}
           capabilities={capabilities}
           {...(activeCheckpointId ? { checkpointId: activeCheckpointId } : {})}
           connectionId={connectionId}

@@ -28,6 +28,7 @@ export async function requestJson(
   },
 ): Promise<unknown> {
   const headers = new Headers({ accept: 'application/json' });
+  if (init.body !== undefined) headers.set('content-type', 'application/json');
   if (init.authorization) {
     headers.set('authorization', init.authorization);
   }

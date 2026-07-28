@@ -35,6 +35,8 @@ export {
   type WorkspaceSnapshot,
   type WorkspaceStore,
 } from './storage/workspace-store.js';
+export { createTelemetry, type Diagnostic, type Telemetry } from './observability/telemetry.js';
+export { createEncryptedFileSecretStore, type SecretStore } from './security/secret-store.js';
 
 export interface ServiceContext {
   connectionId: LangGraphConnectionId;

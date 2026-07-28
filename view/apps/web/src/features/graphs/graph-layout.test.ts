@@ -28,6 +28,19 @@ describe('layoutGraph', () => {
     ]);
   });
 
+  it('lays out a 1,000-node graph within the interaction budget', () => {
+    const nodes = Array.from({ length: 1_000 }, (_, index) => ({ id: `node-${String(index)}` }));
+    const edges = nodes.slice(1).map((node, index) => ({
+      source: nodes[index]?.id ?? '',
+      target: node.id,
+      isConditional: false,
+    }));
+    const startedAt = performance.now();
+    const result = layoutGraph({ nodes, edges });
+    expect(result.nodes).toHaveLength(1_000);
+    expect(performance.now() - startedAt).toBeLessThan(100);
+  });
+
   it('marks matching nodes without changing the graph topology', () => {
     const nodes = layoutGraph({
       nodes: [{ id: 'classify_intent' }, { id: 'generate_response' }],

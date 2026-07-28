@@ -39,6 +39,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function createRunEventMapper(threadId: string) {
   let sequence = 0;
   let runId = 'pending';
+  let activeNodeId = '__interrupt__';
   const seenFrameIds = new Set<string>();
 
   return {
@@ -47,6 +48,16 @@ export function createRunEventMapper(threadId: string) {
       return {
         type,
         eventId: `control-${String(sequence)}`,
+        sequence,
+      };
+    },
+    interrupt(checkpointId: string, nodeId: string): DebuggerEvent {
+      sequence += 1;
+      return {
+        type: 'run.interrupted',
+        checkpointId,
+        eventId: `control-${String(sequence)}`,
+        nodeId,
         sequence,
       };
     },
@@ -70,6 +81,7 @@ export function createRunEventMapper(threadId: string) {
         const event = frame.data.event;
         const name = frame.data.name;
         if ((event === 'on_chain_start' || event === 'on_chain_end') && typeof name === 'string') {
+          if (event === 'on_chain_start') activeNodeId = name;
           sequence += 1;
           return event === 'on_chain_start'
             ? {
@@ -86,6 +98,21 @@ export function createRunEventMapper(threadId: string) {
                 nodeId: name,
                 payload: frame.data,
               };
+        }
+      }
+      if (frame.event === 'updates' && isRecord(frame.data)) {
+        const interrupts = frame.data.__interrupt__;
+        const first: unknown = Array.isArray(interrupts) ? interrupts[0] : undefined;
+        if (isRecord(first) && typeof first.id === 'string') {
+          sequence += 1;
+          return {
+            type: 'run.interrupted',
+            checkpointId: first.id,
+            eventId,
+            nodeId: activeNodeId,
+            sequence,
+            payload: frame.data,
+          };
         }
       }
       if (frame.event === 'error') {

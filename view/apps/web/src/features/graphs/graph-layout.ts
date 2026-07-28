@@ -21,7 +21,9 @@ export function layoutGraph(topology: GraphTopologyDto): {
   const outgoing = new Map<string, string[]>();
   for (const edge of topology.edges) {
     incoming.set(edge.target, (incoming.get(edge.target) ?? 0) + 1);
-    outgoing.set(edge.source, [...(outgoing.get(edge.source) ?? []), edge.target]);
+    const targets = outgoing.get(edge.source);
+    if (targets) targets.push(edge.target);
+    else outgoing.set(edge.source, [edge.target]);
   }
 
   const levels = new Map<string, number>();
@@ -40,14 +42,20 @@ export function layoutGraph(topology: GraphTopologyDto): {
   const byLevel = new Map<number, string[]>();
   for (const node of topology.nodes) {
     const level = levels.get(node.id) ?? byLevel.size;
-    byLevel.set(level, [...(byLevel.get(level) ?? []), node.id]);
+    const peers = byLevel.get(level);
+    if (peers) peers.push(node.id);
+    else byLevel.set(level, [node.id]);
+  }
+  const indexes = new Map<string, number>();
+  for (const peers of byLevel.values()) {
+    peers.forEach((id, index) => indexes.set(id, index));
   }
 
   return {
     nodes: topology.nodes.map((node) => {
       const level = levels.get(node.id) ?? 0;
       const peers = byLevel.get(level) ?? [node.id];
-      const index = peers.indexOf(node.id);
+      const index = indexes.get(node.id) ?? 0;
       return {
         id: node.id,
         data: { label: node.name ?? node.id },

@@ -123,6 +123,8 @@ export function createConnectionService(dependencies: ConnectionServiceDependenc
           };
         }
 
+        const operations = extractOperations(openApi.data.paths);
+        const has = (method: string, path: string) => operations[path]?.includes(method) ?? false;
         const summary: ConnectionSummary = {
           id: dependencies.createId(),
           name: parsedInput.data.name,
@@ -130,8 +132,15 @@ export function createConnectionService(dependencies: ConnectionServiceDependenc
           baseUrl,
           runtime: runtime.value,
           capabilities: negotiateCapabilities({
-            operations: extractOperations(openApi.data.paths),
-            semantics: {},
+            operations,
+            semantics: {
+              fork: has('POST', '/threads/{thread_id}/copy'),
+              interrupt: has('POST', '/threads/{thread_id}/commands'),
+              replay:
+                has('GET', '/threads/{thread_id}/history') &&
+                has('POST', '/threads/{thread_id}/runs/stream'),
+              resume: has('POST', '/threads/{thread_id}/commands'),
+            },
           }),
         };
         dependencies.connectionStore.save({
