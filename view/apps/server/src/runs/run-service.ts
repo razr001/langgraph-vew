@@ -8,12 +8,20 @@ const runInputSchema = z.object({
   threadId: z.uuid().optional(),
 });
 const threadSchema = z.object({ thread_id: z.string().min(1) });
+const checkpointRunInputSchema = z.object({
+  action: z.enum(['replay', 'resume', 'step']),
+  assistantId: z.string().trim().min(1).max(256),
+  checkpointId: z.string().trim().min(1).max(512),
+  threadId: z.string().trim().min(1).max(512),
+});
 
 export interface RunInput {
   readonly assistantId: string;
   readonly input: unknown;
   readonly threadId?: string | undefined;
 }
+
+export type CheckpointRunInput = z.infer<typeof checkpointRunInputSchema>;
 
 interface UpstreamRequest {
   readonly authorization?: string | undefined;
@@ -119,6 +127,49 @@ export function createRunService(dependencies: RunServiceDependencies) {
           return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
         }
         return { ok: true, value: { threadId, response } };
+      } catch {
+        return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
+      }
+    },
+    async fromCheckpoint(connectionId: string, input: CheckpointRunInput): Promise<StartRunResult> {
+      const connection = dependencies.connectionStore.get(connectionId);
+      if (!connection) {
+        return { ok: false, error: { code: 'CONNECTION_NOT_FOUND', recoverable: true } };
+      }
+      const parsed = checkpointRunInputSchema.safeParse(input);
+      if (!parsed.success) {
+        return { ok: false, error: { code: 'RUN_INPUT_INVALID', recoverable: true } };
+      }
+      const capability =
+        parsed.data.action === 'replay'
+          ? connection.summary.capabilities.replay
+          : connection.summary.capabilities.resume;
+      const canStep =
+        parsed.data.action !== 'step' || connection.summary.capabilities.interrupt.supported;
+      if (!capability.supported || !canStep) {
+        return { ok: false, error: { code: 'RUN_INPUT_INVALID', recoverable: true } };
+      }
+      try {
+        const response = await dependencies.requestStream(
+          `${connection.summary.baseUrl}/threads/${encodeURIComponent(parsed.data.threadId)}/runs/stream`,
+          {
+            method: 'POST',
+            authorization: connection.credential ? `Bearer ${connection.credential}` : undefined,
+            body: {
+              assistant_id: parsed.data.assistantId,
+              checkpoint: { checkpoint_id: parsed.data.checkpointId },
+              ...(parsed.data.action === 'replay' ? {} : { command: { resume: null } }),
+              ...(parsed.data.action === 'step' ? { interrupt_after: '*' } : {}),
+              stream_mode: ['events', 'updates'],
+              stream_resumable: true,
+              on_disconnect: 'cancel',
+            },
+          },
+        );
+        if (!response.ok || !response.body) {
+          return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
+        }
+        return { ok: true, value: { threadId: parsed.data.threadId, response } };
       } catch {
         return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
       }

@@ -248,7 +248,7 @@ pause, continue, step-over, and stop controls.
 
 **Acceptance criteria:**
 - [x] Controls are enabled only when negotiated capabilities and run state allow.
-- [ ] A step advances exactly one graph execution boundary.
+- [x] A step advances exactly one graph execution boundary.
 - [x] Unsupported semantics show a localized explanation.
 
 **Verification:**
@@ -291,10 +291,10 @@ schema-aware state changes side by side.
 for resume, replay, and time-travel forks.
 
 **Acceptance criteria:**
-- [ ] State edits are schema-validated and previewed before submission.
-- [ ] Resume/replay/fork actions preserve original history and require
+- [x] State edits are schema-validated and previewed before submission.
+- [x] Resume/replay/fork actions preserve original history and require
   confirmation.
-- [ ] Resulting thread/run lineage is visible.
+- [x] Resulting thread/run lineage is visible.
 
 **Verification:**
 - [ ] `pnpm test:integration -- checkpoint-mutations`

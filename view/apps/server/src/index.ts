@@ -22,6 +22,7 @@ export {
 export { createGraphService, type GraphService } from './graphs/graph-service.js';
 export {
   createRunService,
+  type CheckpointRunInput,
   type RunErrorCode,
   type RunInput,
   type RunService,

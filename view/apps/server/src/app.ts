@@ -17,7 +17,12 @@ import {
 } from './connections/connection-store.js';
 import { requestJson, requestStream, resolveHost } from './connections/upstream-transport.js';
 import { createGraphService, type GraphService } from './graphs/graph-service.js';
-import { createRunService, type RunInput, type RunService } from './runs/run-service.js';
+import {
+  type CheckpointRunInput,
+  createRunService,
+  type RunInput,
+  type RunService,
+} from './runs/run-service.js';
 
 export interface AppDependencies {
   readonly connectionService?: ConnectionService;
@@ -114,6 +119,20 @@ export function buildApp(dependencies: AppDependencies = {}) {
           });
     },
   );
+  app.get<{ Params: { assistantId: string; connectionId: string } }>(
+    '/api/connections/:connectionId/graphs/:assistantId/schema',
+    async (request, reply) => {
+      const result = await graphService.getSchema(
+        request.params.connectionId,
+        request.params.assistantId,
+      );
+      return result.ok
+        ? reply.send({ data: result.value })
+        : reply.code(result.error.code === 'CONNECTION_NOT_FOUND' ? 404 : 502).send({
+            error: result.error,
+          });
+    },
+  );
   app.get<{ Params: { connectionId: string; threadId: string } }>(
     '/api/connections/:connectionId/threads/:threadId/checkpoints',
     async (request, reply) => {
@@ -126,6 +145,47 @@ export function buildApp(dependencies: AppDependencies = {}) {
         : reply.code(result.error.code === 'CONNECTION_NOT_FOUND' ? 404 : 502).send({
             error: result.error,
           });
+    },
+  );
+  app.post<{
+    Body: { values?: unknown };
+    Params: { checkpointId: string; connectionId: string; threadId: string };
+  }>(
+    '/api/connections/:connectionId/threads/:threadId/checkpoints/:checkpointId/state',
+    async (request, reply) => {
+      const result = await checkpointService.update(
+        request.params.connectionId,
+        request.params.threadId,
+        request.params.checkpointId,
+        request.body.values,
+      );
+      if (result.ok) return reply.send({ data: result.value });
+      const statusCode =
+        result.error.code === 'CONNECTION_NOT_FOUND'
+          ? 404
+          : result.error.code === 'CAPABILITY_NOT_SUPPORTED'
+            ? 409
+            : result.error.code === 'STATE_INPUT_INVALID'
+              ? 422
+              : 502;
+      return reply.code(statusCode).send({ error: result.error });
+    },
+  );
+  app.post<{ Params: { connectionId: string; threadId: string } }>(
+    '/api/connections/:connectionId/threads/:threadId/fork',
+    async (request, reply) => {
+      const result = await checkpointService.fork(
+        request.params.connectionId,
+        request.params.threadId,
+      );
+      if (result.ok) return reply.code(201).send({ data: result.value });
+      const statusCode =
+        result.error.code === 'CONNECTION_NOT_FOUND'
+          ? 404
+          : result.error.code === 'CAPABILITY_NOT_SUPPORTED'
+            ? 409
+            : 502;
+      return reply.code(statusCode).send({ error: result.error });
     },
   );
   app.post<{ Body: RunInput; Params: { connectionId: string } }>(
@@ -144,6 +204,22 @@ export function buildApp(dependencies: AppDependencies = {}) {
 
       const { response, threadId } = result.value;
       await relayStream(request, reply, response, threadId);
+    },
+  );
+  app.post<{ Body: CheckpointRunInput; Params: { connectionId: string } }>(
+    '/api/connections/:connectionId/checkpoint-runs/stream',
+    async (request, reply) => {
+      const result = await runService.fromCheckpoint(request.params.connectionId, request.body);
+      if (!result.ok) {
+        const statusCode =
+          result.error.code === 'CONNECTION_NOT_FOUND'
+            ? 404
+            : result.error.code === 'RUN_INPUT_INVALID'
+              ? 422
+              : 502;
+        return reply.code(statusCode).send({ error: result.error });
+      }
+      await relayStream(request, reply, result.value.response, result.value.threadId);
     },
   );
   app.get<{

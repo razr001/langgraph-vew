@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DebuggerEvent, NodeExecutionState } from '@langgraph-view/debugger-core';
+import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
 import { RunInspector } from '../runs/run-inspector.js';
@@ -25,17 +26,23 @@ async function getJson<Value>(url: string): Promise<Value> {
 }
 
 export function GraphWorkspace({
+  capabilities,
   connectionId,
   nodeStates = {},
   onAssistantChange,
   onNodeSelect,
+  onRunEvent,
+  onThreadChange,
   selectedEvent,
   threadId,
 }: {
+  readonly capabilities?: CapabilitySet | undefined;
   readonly connectionId?: string | undefined;
   readonly nodeStates?: Readonly<Record<string, NodeExecutionState>>;
   readonly onAssistantChange?: (assistantId: string | undefined) => void;
   readonly onNodeSelect?: (nodeId: string) => void;
+  readonly onRunEvent?: (event: DebuggerEvent) => void;
+  readonly onThreadChange?: (threadId: string) => void;
   readonly selectedEvent?: DebuggerEvent | undefined;
   readonly threadId?: string | undefined;
 }) {
@@ -138,7 +145,14 @@ export function GraphWorkspace({
         </div>
         <RunInspector event={selectedEvent} />
         {connectionId && threadId ? (
-          <CheckpointPanel connectionId={connectionId} threadId={threadId} />
+          <CheckpointPanel
+            {...(assistantId === undefined ? {} : { assistantId })}
+            {...(capabilities === undefined ? {} : { capabilities })}
+            connectionId={connectionId}
+            {...(onRunEvent === undefined ? {} : { onEvent: onRunEvent })}
+            {...(onThreadChange === undefined ? {} : { onThreadChange })}
+            threadId={threadId}
+          />
         ) : null}
       </aside>
     </div>

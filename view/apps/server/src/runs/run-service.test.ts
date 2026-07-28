@@ -15,10 +15,10 @@ function createStore() {
       capabilities: {
         discovery: { supported: true, evidence: [] },
         streaming: { supported: true, evidence: [] },
-        interrupt: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+        interrupt: { supported: true, evidence: [] },
         stateUpdate: { supported: true, evidence: [] },
-        resume: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
-        replay: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+        resume: { supported: true, evidence: [] },
+        replay: { supported: true, evidence: [] },
         fork: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
       },
     },
@@ -70,6 +70,52 @@ describe('RunService', () => {
       assistant_id: 'weather_agent',
       stream_mode: ['events', 'updates'],
       stream_resumable: true,
+    });
+  });
+
+  it('resumes from a checkpoint and steps exactly one node boundary', async () => {
+    const store = createStore();
+    const requestStream = vi.fn(
+      (
+        _url: string,
+        _init: {
+          readonly authorization?: string | undefined;
+          readonly method: 'GET' | 'POST';
+          readonly body?: unknown;
+          readonly lastEventId?: string | undefined;
+        },
+      ) => (
+        void _url,
+        void _init,
+        Promise.resolve(
+          new Response('event: values\ndata: {}\n\n', {
+            headers: { 'content-type': 'text/event-stream' },
+          }),
+        )
+      ),
+    );
+    const service = createRunService({
+      connectionStore: store,
+      requestJson: vi.fn(),
+      requestStream,
+    });
+
+    const result = await service.fromCheckpoint('connection-1', {
+      action: 'step',
+      assistantId: 'agent',
+      checkpointId: 'cp-2',
+      threadId: '00000000-0000-4000-8000-000000000001',
+    });
+
+    expect(result.ok).toBe(true);
+    const call = requestStream.mock.calls.at(0);
+    if (!call) throw new Error('Expected checkpoint stream request');
+    expect(call[0]).toContain('/threads/00000000-0000-4000-8000-000000000001/runs/stream');
+    expect(call[1].body).toMatchObject({
+      assistant_id: 'agent',
+      checkpoint: { checkpoint_id: 'cp-2' },
+      command: { resume: null },
+      interrupt_after: '*',
     });
   });
 

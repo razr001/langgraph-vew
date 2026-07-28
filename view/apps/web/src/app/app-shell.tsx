@@ -35,6 +35,15 @@ export function AppShell() {
   const [selectedEventId, setSelectedEventId] = useState<string>();
   const [activeThreadId, setActiveThreadId] = useState<string>();
   const selectedEvent = runEvents.find((event) => event.eventId === selectedEventId);
+  const activeCheckpointId = debuggerState.checkpoints.at(-1)?.checkpointId;
+
+  function handleRunEvent(event: DebuggerEvent) {
+    setRunEvents((events) => (event.type === 'run.started' ? [event] : [...events, event]));
+    setSelectedEventId(event.eventId);
+    setDebuggerState((state) =>
+      reduceDebuggerState(event.type === 'run.started' ? createDebuggerState() : state, event),
+    );
+  }
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -122,6 +131,7 @@ export function AppShell() {
         </header>
 
         <GraphWorkspace
+          capabilities={capabilities}
           connectionId={connectionId}
           nodeStates={debuggerState.nodes}
           onAssistantChange={setAssistantId}
@@ -131,6 +141,8 @@ export function AppShell() {
               .find((candidate) => 'nodeId' in candidate && candidate.nodeId === nodeId);
             setSelectedEventId(event?.eventId);
           }}
+          onRunEvent={handleRunEvent}
+          onThreadChange={setActiveThreadId}
           selectedEvent={selectedEvent}
           threadId={activeThreadId}
         />
@@ -156,21 +168,13 @@ export function AppShell() {
         <RunComposer
           assistantId={assistantId}
           capabilities={capabilities}
+          {...(activeCheckpointId ? { checkpointId: activeCheckpointId } : {})}
           connectionId={connectionId}
           debuggerStatus={debuggerState.status}
           onClose={() => {
             setIsRunComposerOpen(false);
           }}
-          onEvent={(event) => {
-            setRunEvents((events) => (event.type === 'run.started' ? [event] : [...events, event]));
-            setSelectedEventId(event.eventId);
-            setDebuggerState((state) =>
-              reduceDebuggerState(
-                event.type === 'run.started' ? createDebuggerState() : state,
-                event,
-              ),
-            );
-          }}
+          onEvent={handleRunEvent}
           onThreadChange={setActiveThreadId}
         />
       ) : null}

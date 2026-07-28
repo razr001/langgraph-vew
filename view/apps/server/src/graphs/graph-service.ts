@@ -1,7 +1,9 @@
 import {
   parseAssistant,
+  parseGraphSchema,
   parseGraphTopology,
   type Assistant,
+  type GraphSchema,
   type GraphTopology,
 } from '@langgraph-view/langgraph-client';
 import * as z from 'zod';
@@ -103,6 +105,29 @@ export function createGraphService(dependencies: GraphServiceDependencies) {
         const graph = parseGraphTopology(payload);
         return graph.ok
           ? graph
+          : {
+              ok: false,
+              error: { code: 'UPSTREAM_CONTRACT_INVALID', recoverable: true },
+            };
+      } catch {
+        return {
+          ok: false,
+          error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+        };
+      }
+    },
+
+    async getSchema(connectionId: string, assistantId: string): Promise<GraphResult<GraphSchema>> {
+      const stored = connection(connectionId);
+      if (!stored.ok) return stored;
+      try {
+        const payload = await dependencies.requestJson(
+          `${stored.value.summary.baseUrl}/assistants/${encodeURIComponent(assistantId)}/schemas`,
+          { authorization: authorization(stored.value) },
+        );
+        const schema = parseGraphSchema(payload);
+        return schema.ok
+          ? schema
           : {
               ok: false,
               error: { code: 'UPSTREAM_CONTRACT_INVALID', recoverable: true },

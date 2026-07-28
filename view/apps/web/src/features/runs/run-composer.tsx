@@ -12,6 +12,7 @@ import { DebugToolbar } from '../debugger/debug-toolbar.js';
 export function RunComposer({
   assistantId,
   capabilities,
+  checkpointId,
   connectionId,
   debuggerStatus,
   onClose,
@@ -20,6 +21,7 @@ export function RunComposer({
 }: {
   readonly assistantId: string;
   readonly capabilities: CapabilitySet;
+  readonly checkpointId?: string | undefined;
   readonly connectionId: string;
   readonly debuggerStatus: DebuggerStatus;
   readonly onClose: () => void;
@@ -147,6 +149,41 @@ export function RunComposer({
     setIsRunning(false);
   }
 
+  async function runFromCheckpoint(action: 'resume' | 'step') {
+    if (!checkpointId || !threadId) {
+      setError(t('debug.actionUnavailable'));
+      return;
+    }
+    setError(undefined);
+    setIsRunning(true);
+    try {
+      const response = await fetch(`/api/connections/${connectionId}/checkpoint-runs/stream`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action, assistantId, checkpointId, threadId }),
+      });
+      if (!response.ok || !response.body) throw new Error('CHECKPOINT_RUN_FAILED');
+      const mapper = createRunEventMapper(threadId);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let remainder = '';
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        const parsed = parseSseFrames(remainder + decoder.decode(chunk.value, { stream: true }));
+        remainder = parsed.remainder;
+        for (const frame of parsed.frames) {
+          const event = mapper.map(frame);
+          if (event) onEvent(event);
+        }
+      }
+    } catch {
+      setError(t('run.error.stream'));
+    } finally {
+      setIsRunning(false);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4">
       <section
@@ -167,13 +204,13 @@ export function RunComposer({
           <DebugToolbar
             capabilities={capabilities}
             onContinue={() => {
-              setError(t('debug.actionUnavailable'));
+              void runFromCheckpoint('resume');
             }}
             onPause={() => {
               setError(t('debug.actionUnavailable'));
             }}
             onStep={() => {
-              setError(t('debug.actionUnavailable'));
+              void runFromCheckpoint('step');
             }}
             onStop={() => {
               void cancelRun();
