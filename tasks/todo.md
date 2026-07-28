@@ -155,13 +155,13 @@ selection, search, zoom, minimap, and persisted local layout.
 stream, checkpoint, interrupt, reconnect, cancellation, and failure events.
 
 **Acceptance criteria:**
-- [ ] Every legal transition has a typed event and deterministic result.
-- [ ] Duplicate/out-of-order events cannot corrupt state.
-- [ ] Illegal transitions produce stable diagnostics.
+- [x] Every legal transition has a typed event and deterministic result.
+- [x] Duplicate/out-of-order events cannot corrupt state.
+- [x] Illegal transitions produce stable diagnostics.
 
 **Verification:**
-- [ ] `pnpm --filter debugger-core test -- --coverage`
-- [ ] Property/table-driven transition tests pass.
+- [x] `pnpm --filter debugger-core test -- --coverage`
+- [x] Property/table-driven transition tests pass.
 
 **Dependencies:** T04  
 **Files likely touched:** `view/packages/debugger-core/src/types.ts`,
