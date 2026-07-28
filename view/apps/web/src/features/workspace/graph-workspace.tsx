@@ -1,54 +1,58 @@
-import { Button, cn } from '@langgraph-view/ui';
-import { Box, Check, CircleDot, Maximize2, Search } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Box, Search } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const graphNodes = [
-  {
-    className: 'col-start-1 row-start-2',
-    label: '__start__',
-    status: 'done',
-  },
-  {
-    className: 'col-start-1 row-start-1 sm:col-start-2',
-    label: 'classify_intent',
-    status: 'done',
-  },
-  {
-    className: 'col-start-2 row-start-2 sm:row-start-3',
-    label: 'route_request',
-    status: 'active',
-  },
-  {
-    className: 'col-start-2 row-start-1 sm:col-start-3 sm:row-start-2',
-    label: 'generate_response',
-    status: 'idle',
-  },
-] as const;
+import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
 
-function GraphNode({ node }: { node: (typeof graphNodes)[number] }) {
-  return (
-    <button
-      className={cn(
-        'z-10 flex min-w-32 items-center gap-2 justify-self-center rounded-md border bg-card px-3 py-2 text-left font-mono text-xs shadow-sm transition hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        node.className,
-        node.status === 'active' && 'border-primary ring-4 ring-primary/10',
-      )}
-      type="button"
-    >
-      {node.status === 'done' ? (
-        <Check aria-hidden="true" className="size-3.5 text-emerald-600" />
-      ) : node.status === 'active' ? (
-        <CircleDot aria-hidden="true" className="size-3.5 text-primary" />
-      ) : (
-        <Box aria-hidden="true" className="size-3.5 text-muted-foreground" />
-      )}
-      {node.label}
-    </button>
-  );
+const GraphCanvas = lazy(async () => {
+  const module = await import('../graphs/graph-canvas.js');
+  return { default: module.GraphCanvas };
+});
+
+interface AssistantDto {
+  readonly assistantId: string;
+  readonly name: string;
 }
 
-export function GraphWorkspace() {
+async function getJson<Value>(url: string): Promise<Value> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('REQUEST_FAILED');
+  return ((await response.json()) as { data: Value }).data;
+}
+
+export function GraphWorkspace({ connectionId }: { readonly connectionId?: string | undefined }) {
   const { t } = useTranslation();
+  const [assistantId, setAssistantId] = useState<string>();
+  const [searchQuery, setSearchQuery] = useState('');
+  const assistants = useQuery({
+    queryKey: ['graphs', connectionId],
+    queryFn: () =>
+      getJson<readonly AssistantDto[]>(`/api/connections/${connectionId ?? ''}/graphs`),
+    enabled: connectionId !== undefined,
+  });
+  useEffect(() => {
+    setAssistantId(assistants.data?.[0]?.assistantId);
+  }, [assistants.data]);
+
+  const topology = useQuery({
+    queryKey: ['graph-topology', connectionId, assistantId],
+    queryFn: () =>
+      getJson<GraphTopologyDto>(
+        `/api/connections/${connectionId ?? ''}/graphs/${assistantId ?? ''}`,
+      ),
+    enabled: connectionId !== undefined && assistantId !== undefined,
+  });
+  const graph = useMemo(() => {
+    const layout = topology.data ? layoutGraph(topology.data) : { nodes: [], edges: [] };
+    return { ...layout, nodes: highlightGraphNodes(layout.nodes, searchQuery) };
+  }, [searchQuery, topology.data]);
+  const message =
+    assistants.isError || topology.isError
+      ? t('graph.error')
+      : connectionId
+        ? t('graph.loading')
+        : t('graph.connect');
 
   return (
     <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_19rem]">
@@ -56,22 +60,49 @@ export function GraphWorkspace() {
         aria-label={t('workspace.graphs')}
         className="relative min-h-[32rem] overflow-hidden border-b bg-muted/35 lg:border-r lg:border-b-0"
       >
-        <div className="absolute top-3 left-3 z-10 flex gap-1 rounded-md border bg-card p-1 shadow-sm">
-          <Button aria-label={t('toolbar.search')} size="icon" variant="ghost">
-            <Search aria-hidden="true" className="size-4" />
-          </Button>
-          <Button aria-label={t('toolbar.fit')} size="icon" variant="ghost">
-            <Maximize2 aria-hidden="true" className="size-4" />
-          </Button>
-        </div>
-        <div className="graph-grid absolute inset-0" />
-        <div className="relative grid h-full min-h-[32rem] grid-cols-2 grid-rows-2 items-center gap-4 p-4 sm:grid-cols-3 sm:grid-rows-3 sm:gap-8 sm:p-20">
-          {graphNodes.map((node) => (
-            <GraphNode key={node.label} node={node} />
-          ))}
-        </div>
+        {assistants.data?.length ? (
+          <>
+            <select
+              aria-label={t('graph.select')}
+              className="field-input absolute top-3 left-3 z-10 w-52 bg-card"
+              onChange={(event) => {
+                setAssistantId(event.target.value);
+              }}
+              value={assistantId}
+            >
+              {assistants.data.map((assistant) => (
+                <option key={assistant.assistantId} value={assistant.assistantId}>
+                  {assistant.name}
+                </option>
+              ))}
+            </select>
+            <label className="absolute top-3 right-3 z-10">
+              <span className="sr-only">{t('toolbar.search')}</span>
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+              />
+              <input
+                aria-label={t('toolbar.search')}
+                className="field-input w-48 bg-card pl-8"
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                }}
+                placeholder={t('toolbar.search')}
+                type="search"
+                value={searchQuery}
+              />
+            </label>
+          </>
+        ) : null}
+        {graph.nodes.length ? (
+          <Suspense fallback={<CanvasMessage message={t('graph.loading')} />}>
+            <GraphCanvas edges={graph.edges} nodes={graph.nodes} />
+          </Suspense>
+        ) : (
+          <CanvasMessage message={message} />
+        )}
       </section>
-
       <aside aria-label={t('inspector.title')} className="min-h-52 bg-card">
         <div className="border-b px-4 py-3">
           <h2 className="text-sm font-semibold">{t('inspector.title')}</h2>
@@ -86,6 +117,14 @@ export function GraphWorkspace() {
           </div>
         </div>
       </aside>
+    </div>
+  );
+}
+
+function CanvasMessage({ message }: { readonly message: string }) {
+  return (
+    <div className="grid h-full min-h-[32rem] place-items-center text-sm text-muted-foreground">
+      {message}
     </div>
   );
 }

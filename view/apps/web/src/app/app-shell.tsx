@@ -17,6 +17,7 @@ export function AppShell() {
   const { i18n, t } = useTranslation();
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [isConnectionDialogOpen, setIsConnectionDialogOpen] = useState(false);
+  const [connectionId, setConnectionId] = useState<string>();
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -96,7 +97,7 @@ export function AppShell() {
           </Button>
         </header>
 
-        <GraphWorkspace />
+        <GraphWorkspace connectionId={connectionId} />
 
         <section aria-labelledby="timeline-title" className="border-t bg-card">
           <div className="flex h-10 items-center gap-2 px-4">
@@ -109,6 +110,9 @@ export function AppShell() {
       </main>
       {isConnectionDialogOpen ? (
         <ConnectionDialog
+          onConnected={(connection) => {
+            setConnectionId(connection.id);
+          }}
           onClose={() => {
             setIsConnectionDialogOpen(false);
           }}

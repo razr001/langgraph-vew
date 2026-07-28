@@ -37,7 +37,22 @@ describe('ConnectionDialog', () => {
     const request = renderDialog(
       vi.fn().mockResolvedValue({
         ok: true,
-        json: () => Promise.resolve({ data: { name: 'Local graph' } }),
+        json: () =>
+          Promise.resolve({
+            data: {
+              id: 'connection-1',
+              name: 'Local graph',
+              capabilities: {
+                discovery: { supported: true, evidence: [] },
+                streaming: { supported: true, evidence: [] },
+                interrupt: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+                stateUpdate: { supported: true, evidence: [] },
+                resume: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+                replay: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+                fork: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+              },
+            },
+          }),
       }),
     );
 
@@ -50,6 +65,8 @@ describe('ConnectionDialog', () => {
     expect(init.method).toBe('POST');
     expect(init.body).toContain('secret-value');
     expect(await screen.findByText('Connection verified')).toBeInTheDocument();
+    expect(screen.getByText('Limited capabilities')).toBeInTheDocument();
+    expect(screen.getByText(/interrupt, resume, replay, fork/u)).toBeInTheDocument();
     expect(screen.queryByDisplayValue('secret-value')).not.toBeInTheDocument();
   });
 });

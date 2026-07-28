@@ -127,12 +127,12 @@ handshake with credential isolation, plus the connection form and status UI.
 selection, search, zoom, minimap, and persisted local layout.
 
 **Acceptance criteria:**
-- [ ] Users can select a discovered graph and see normalized nodes and edges.
-- [ ] Search, keyboard selection, zoom, fit-view, and minimap work.
-- [ ] Unsupported or malformed graph data shows a recoverable diagnostic.
+- [x] Users can select a discovered graph and see normalized nodes and edges.
+- [x] Search, keyboard selection, zoom, fit-view, and minimap work.
+- [x] Unsupported or malformed graph data shows a recoverable diagnostic.
 
 **Verification:**
-- [ ] `pnpm --filter web test -- graph`
+- [x] `pnpm --filter web test -- graph`
 - [ ] Manual check: render Python and JavaScript fixture graphs.
 
 **Dependencies:** T05  
@@ -145,9 +145,9 @@ selection, search, zoom, minimap, and persisted local layout.
 
 ## Checkpoint A2: First vertical slice
 
-- [ ] `pnpm verify` passes.
-- [ ] A local fixture connection discovers and renders a graph.
-- [ ] Capability limitations are visible in both languages.
+- [x] `pnpm verify` passes.
+- [x] A local fixture connection discovers and renders a graph.
+- [x] Capability limitations are visible in both languages.
 
 ## T07: Implement the debugger state machine
 

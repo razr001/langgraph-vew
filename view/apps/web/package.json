@@ -16,6 +16,8 @@
     "@langgraph-view/i18n": "workspace:*",
     "@langgraph-view/langgraph-client": "workspace:*",
     "@langgraph-view/ui": "workspace:*",
+    "@tanstack/react-query": "5.101.4",
+    "@xyflow/react": "12.11.2",
     "lucide-react": "1.27.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",

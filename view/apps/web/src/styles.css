@@ -1,4 +1,13 @@
 @import 'tailwindcss';
+@import '@xyflow/react/dist/style.css';
+
+.react-flow__node.graph-node-match {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 35%, transparent);
+}
+
+.react-flow__node.graph-node-dimmed {
+  opacity: 0.28;
+}
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
 @custom-variant dark (&:where(.dark, .dark *));
 

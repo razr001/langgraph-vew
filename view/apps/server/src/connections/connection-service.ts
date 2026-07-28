@@ -61,7 +61,11 @@ interface ConnectionServiceDependencies {
   readonly resolveHost: HostResolver;
   readonly requestJson: (
     url: string,
-    init: { readonly authorization?: string | undefined },
+    init: {
+      readonly authorization?: string | undefined;
+      readonly method?: 'GET' | 'POST';
+      readonly body?: unknown;
+    },
   ) => Promise<unknown>;
   readonly createId: () => string;
   readonly connectionStore: ConnectionStore;

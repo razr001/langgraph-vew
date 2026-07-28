@@ -21,7 +21,11 @@ async function readBoundedBody(response: Response): Promise<string> {
 
 export async function requestJson(
   url: string,
-  init: { readonly authorization?: string | undefined },
+  init: {
+    readonly authorization?: string | undefined;
+    readonly method?: 'GET' | 'POST';
+    readonly body?: unknown;
+  },
 ): Promise<unknown> {
   const headers = new Headers({ accept: 'application/json' });
   if (init.authorization) {
@@ -29,7 +33,9 @@ export async function requestJson(
   }
 
   const response = await fetch(url, {
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
     headers,
+    method: init.method ?? 'GET',
     redirect: 'error',
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
@@ -38,3 +44,5 @@ export async function requestJson(
   }
   return JSON.parse(await readBoundedBody(response)) as unknown;
 }
+
+export type JsonRequester = typeof requestJson;

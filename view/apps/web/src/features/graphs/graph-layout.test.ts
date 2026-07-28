@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+
+import { highlightGraphNodes, layoutGraph } from './graph-layout.js';
+
+describe('layoutGraph', () => {
+  it('creates connected React Flow nodes and deterministic edges', () => {
+    const result = layoutGraph({
+      nodes: [{ id: '__start__' }, { id: 'agent' }, { id: '__end__' }],
+      edges: [
+        { source: '__start__', target: 'agent', isConditional: false },
+        { source: 'agent', target: '__end__', isConditional: true },
+      ],
+    });
+
+    expect(result.nodes).toMatchObject([
+      { id: '__start__', position: { x: 0, y: 0 } },
+      { id: 'agent', position: { x: 0, y: 120 } },
+      { id: '__end__', position: { x: 0, y: 240 } },
+    ]);
+    expect(result.edges).toMatchObject([
+      { id: '__start__-agent-0', source: '__start__', target: 'agent' },
+      {
+        id: 'agent-__end__-1',
+        source: 'agent',
+        target: '__end__',
+        animated: true,
+      },
+    ]);
+  });
+
+  it('marks matching nodes without changing the graph topology', () => {
+    const nodes = layoutGraph({
+      nodes: [{ id: 'classify_intent' }, { id: 'generate_response' }],
+      edges: [],
+    }).nodes;
+
+    const result = highlightGraphNodes(nodes, 'CLASSIFY');
+
+    expect(result.map((node) => [node.id, node.className])).toEqual([
+      ['classify_intent', 'graph-node-match'],
+      ['generate_response', 'graph-node-dimmed'],
+    ]);
+  });
+});

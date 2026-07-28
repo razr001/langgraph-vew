@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { MessageKey } from '@langgraph-view/i18n';
+import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 import { Button } from '@langgraph-view/ui';
 import { CheckCircle2, X } from 'lucide-react';
 import { useState } from 'react';
@@ -16,6 +17,11 @@ const connectionSchema = z.object({
 
 type ConnectionForm = z.infer<typeof connectionSchema>;
 type Request = typeof fetch;
+interface ConnectionResult {
+  readonly id: string;
+  readonly name: string;
+  readonly capabilities: CapabilitySet;
+}
 
 const errorMessages = {
   CONNECTION_INPUT_INVALID: 'connection.error.CONNECTION_INPUT_INVALID',
@@ -26,13 +32,15 @@ const errorMessages = {
 
 export interface ConnectionDialogProps {
   readonly onClose: () => void;
+  readonly onConnected?: (connection: ConnectionResult) => void;
   readonly request?: Request;
 }
 
-export function ConnectionDialog({ onClose, request = fetch }: ConnectionDialogProps) {
+export function ConnectionDialog({ onClose, onConnected, request = fetch }: ConnectionDialogProps) {
   const { t } = useTranslation();
   const [errorKey, setErrorKey] = useState<MessageKey>();
   const [isVerified, setIsVerified] = useState(false);
+  const [unsupportedCapabilities, setUnsupportedCapabilities] = useState<string[]>([]);
   const {
     formState: { errors, isSubmitting },
     handleSubmit,
@@ -65,6 +73,13 @@ export function ConnectionDialog({ onClose, request = fetch }: ConnectionDialogP
         );
         return;
       }
+      const payload = (await response.json()) as { data: ConnectionResult };
+      setUnsupportedCapabilities(
+        Object.entries(payload.data.capabilities)
+          .filter(([, capability]) => !capability.supported)
+          .map(([name]) => name),
+      );
+      onConnected?.(payload.data);
       setIsVerified(true);
     } catch {
       setErrorKey('connection.error.UPSTREAM_UNREACHABLE');
@@ -96,6 +111,16 @@ export function ConnectionDialog({ onClose, request = fetch }: ConnectionDialogP
             <div>
               <CheckCircle2 aria-hidden="true" className="mx-auto size-10 text-emerald-500" />
               <p className="mt-3 font-semibold">{t('connection.success')}</p>
+              {unsupportedCapabilities.length ? (
+                <div className="mt-4 rounded-md border bg-muted/50 p-3 text-left">
+                  <p className="text-sm font-medium">{t('connection.capabilities.limited')}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {t('connection.capabilities.unsupported', {
+                      capabilities: unsupportedCapabilities.join(', '),
+                    })}
+                  </p>
+                </div>
+              ) : null}
               <Button className="mt-5" onClick={onClose} type="button">
                 {t('connection.cancel')}
               </Button>
