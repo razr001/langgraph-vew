@@ -6,17 +6,25 @@ import {
   type DebuggerState,
 } from '@langgraph-view/debugger-core';
 import type { CapabilitySet } from '@langgraph-view/langgraph-client';
-import { Check, Languages, Moon, Plus, Sun, Waypoints } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Languages, Moon, Sun, Waypoints } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ConnectionAddressBar } from '../features/connections/connection-address-bar.js';
 import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { WorkspaceSidebar } from '../features/workspace/workspace-sidebar.js';
-import { ConnectionDialog } from '../features/connections/connection-dialog.js';
 import { RunComposer } from '../features/runs/run-composer.js';
 import { RunTimeline } from '../features/runs/run-timeline.js';
 
 type Theme = 'dark' | 'light';
+
+const connectionScopedQueries = new Set([
+  'checkpoints',
+  'graph-schema',
+  'graph-topology',
+  'graphs',
+]);
 
 function readInitialTheme(): Theme {
   return localStorage.getItem('langgraph-view.theme') === 'dark' ? 'dark' : 'light';
@@ -24,8 +32,8 @@ function readInitialTheme(): Theme {
 
 export function AppShell() {
   const { i18n, t } = useTranslation();
+  const queryClient = useQueryClient();
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
-  const [isConnectionDialogOpen, setIsConnectionDialogOpen] = useState(false);
   const [connectionId, setConnectionId] = useState<string>();
   const [capabilities, setCapabilities] = useState<CapabilitySet>();
   const [assistantId, setAssistantId] = useState<string>();
@@ -45,6 +53,19 @@ export function AppShell() {
     setDebuggerState((state) =>
       reduceDebuggerState(event.type === 'run.started' ? createDebuggerState() : state, event),
     );
+  }
+
+  function resetConnectionWorkspace() {
+    setConnectionId(undefined);
+    setCapabilities(undefined);
+    setAssistantId(undefined);
+    setDebuggerState(createDebuggerState());
+    setRunEvents([]);
+    setSelectedEventId(undefined);
+    setActiveThreadId(undefined);
+    queryClient.removeQueries({
+      predicate: (query) => connectionScopedQueries.has(String(query.queryKey[0])),
+    });
   }
 
   useEffect(() => {
@@ -69,25 +90,19 @@ export function AppShell() {
 
   return (
     <div className="grid min-h-screen grid-cols-1 bg-background text-card-foreground md:grid-cols-[15rem_1fr]">
-      <WorkspaceSidebar
-        onAddConnection={() => {
-          setIsConnectionDialogOpen(true);
-        }}
-      />
+      <WorkspaceSidebar />
 
       <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto]">
         <header className="flex h-14 items-center gap-3 border-b bg-card px-3 sm:px-4">
           <Waypoints aria-hidden="true" className="size-5 text-primary md:hidden" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h1 className="truncate font-mono text-sm font-semibold">customer-support</h1>
-              <span className="hidden items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-[0.6875rem] text-muted-foreground sm:inline-flex">
-                <Check aria-hidden="true" className="size-3 text-emerald-600" />
-                {t('connection.connected')}
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">local / agent</p>
-          </div>
+          <h1 className="sr-only">{t('app.name')}</h1>
+          <ConnectionAddressBar
+            onConnected={(connection) => {
+              setConnectionId(connection.id);
+              setCapabilities(connection.capabilities);
+            }}
+            onConnecting={resetConnectionWorkspace}
+          />
 
           <Button
             aria-label={t('locale.change')}
@@ -98,17 +113,6 @@ export function AppShell() {
             variant="ghost"
           >
             <Languages aria-hidden="true" className="size-4" />
-          </Button>
-          <Button
-            aria-label={t('connection.add')}
-            className="md:hidden"
-            onClick={() => {
-              setIsConnectionDialogOpen(true);
-            }}
-            size="icon"
-            variant="ghost"
-          >
-            <Plus aria-hidden="true" className="size-4" />
           </Button>
           <Button
             aria-label={t('theme.change')}
@@ -172,17 +176,6 @@ export function AppShell() {
           selectedEventId={selectedEventId}
         />
       </main>
-      {isConnectionDialogOpen ? (
-        <ConnectionDialog
-          onConnected={(connection) => {
-            setConnectionId(connection.id);
-            setCapabilities(connection.capabilities);
-          }}
-          onClose={() => {
-            setIsConnectionDialogOpen(false);
-          }}
-        />
-      ) : null}
     </div>
   );
 }

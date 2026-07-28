@@ -4,10 +4,10 @@ import '@testing-library/jest-dom/vitest';
 
 import { createI18n } from '@langgraph-view/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AppShell } from './app-shell.js';
 
@@ -16,6 +16,7 @@ afterEach(() => {
   document.documentElement.className = '';
   document.documentElement.lang = 'en';
   localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 function renderShell() {
@@ -35,8 +36,84 @@ describe('AppShell', () => {
   it('renders the debugger workspace with a single page heading', () => {
     renderShell();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'customer-support' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'LangGraph View' })).toBeInTheDocument();
     expect(screen.getByText('Visual runtime debugger')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'LangGraph server address' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add connection' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Connected')).not.toBeInTheDocument();
+  });
+
+  it('clears the active server before a failed address switch', async () => {
+    const user = userEvent.setup();
+    const request = vi.fn((input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === '/api/workspace') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: { version: 1, connections: [], graphLayouts: {}, preferences: {} },
+            }),
+          ),
+        );
+      }
+      if (url === '/api/connections') {
+        const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as {
+          url?: string;
+        };
+        if (body.url?.endsWith(':2124')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+              }),
+              { status: 502 },
+            ),
+          );
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                id: 'connection-1',
+                name: '127.0.0.1:2024',
+                baseUrl: 'http://127.0.0.1:2024',
+                capabilities: {
+                  discovery: { supported: true, evidence: [] },
+                  streaming: { supported: true, evidence: [] },
+                  interrupt: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+                  stateUpdate: { supported: true, evidence: [] },
+                  resume: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+                  replay: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+                  fork: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+                },
+              },
+            }),
+            { status: 201 },
+          ),
+        );
+      }
+      if (url === '/api/connections/connection-1/graphs') {
+        return Promise.resolve(new Response(JSON.stringify({ data: [] })));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ data: {} })));
+    });
+    vi.stubGlobal('fetch', request);
+    renderShell();
+    const address = screen.getByRole('textbox', { name: 'LangGraph server address' });
+
+    await user.click(address);
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('Connected')).toBeInTheDocument();
+
+    await user.clear(address);
+    await user.type(address, 'http://127.0.0.1:2124');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server could not be reached.');
+    expect(screen.queryByText('Connected')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Connect to a LangGraph server to load its graphs.')).toBeVisible();
+    });
   });
 
   it('switches the complete shell to Simplified Chinese', async () => {
