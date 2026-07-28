@@ -1,0 +1,10 @@
+AGENTS.md
+docs/
+
+coverage/
+dist/
+node_modules/
+playwright-report/
+test-results/
+
+scripts/cli-reference.sha256

@@ -2,6 +2,7 @@
   "name": "langgraph-view",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "A production-grade visual debugger for LangGraph",
   "license": "MIT",
   "packageManager": "pnpm@11.17.0",
@@ -12,12 +13,24 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "turbo run lint",
-    "test": "turbo run test",
-    "typecheck": "turbo run typecheck"
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "turbo run typecheck",
+    "verify": "pnpm verify:cli && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build",
+    "verify:cli": "node scripts/verify-cli-readonly.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@vitest/coverage-v8": "4.1.10",
+    "eslint": "10.8.0",
+    "globals": "17.8.0",
+    "prettier": "3.9.6",
     "turbo": "2.10.7",
-    "typescript": "7.0.2"
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.65.0",
+    "vitest": "4.1.10"
   }
 }

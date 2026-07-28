@@ -26,20 +26,20 @@ TypeScript configuration, application/package manifests, and root scripts.
 (application boundaries), and T01c (shared package boundaries) so every
 increment remained independently buildable and reviewable.
 
-## T02: Establish quality and test gates
+## T02: Establish quality and test gates — Complete
 
 **Description:** Configure linting, formatting, Vitest, coverage thresholds, and
 the composite verification command.
 
 **Acceptance criteria:**
-- [ ] Lint, format check, typecheck, unit test, and coverage commands fail
+- [x] Lint, format check, typecheck, unit test, and coverage commands fail
   correctly on violations.
-- [ ] Core-package coverage gates are set to 90% line and branch coverage.
-- [ ] Generated shadcn code exclusions are explicit and narrow.
+- [x] Core-package coverage gates are set to 90% line and branch coverage.
+- [x] Generated shadcn code exclusions are explicit and narrow.
 
 **Verification:**
-- [ ] `pnpm lint && pnpm format:check && pnpm test -- --coverage`
-- [ ] `pnpm verify`
+- [x] `pnpm lint && pnpm format:check && pnpm test -- --coverage`
+- [x] `pnpm verify`
 
 **Dependencies:** T01  
 **Files likely touched:** `view/eslint.config.js`, `view/prettier.config.mjs`,
