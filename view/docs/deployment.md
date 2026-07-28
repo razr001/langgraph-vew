@@ -1,18 +1,25 @@
 # Deployment / 部署
 
-Set a strong secret key and start the production stack:
+Start the production stack and verify the health endpoint:
 
 ```bash
-export LANGGRAPH_VIEW_SECRET_KEY="$(openssl rand -hex 32)"
 docker compose up --build -d
 curl --fail http://127.0.0.1:3030/api/health
 ```
 
-Open `http://127.0.0.1:3030`, add a `docker` connection, and use
-`http://fixture:2024` for the bundled representative service. Persist `/data`
-and back it up before upgrades. The container runs as the unprivileged `node`
-user and exposes health checks.
+Open `http://127.0.0.1:3030`, enter `http://fixture:2024` in the address bar,
+and press Enter. The active connection handle and its credentials are held only
+in server memory and are replaced when another address is opened. `/data`
+persists graph layouts and interface preferences; back it up before upgrades.
+The container runs as the unprivileged `node` user.
 
-设置高强度 `LANGGRAPH_VIEW_SECRET_KEY` 后启动 Compose。浏览器访问 3030
-端口；容器内 LangGraph 地址使用 `http://fixture:2024`。升级前备份 `/data`。
-远程连接必须使用 HTTPS，密钥仅在服务端加密保存。
+启动生产环境并检查健康状态：
+
+```bash
+docker compose up --build -d
+curl --fail http://127.0.0.1:3030/api/health
+```
+
+访问 `http://127.0.0.1:3030`，在地址栏输入 `http://fixture:2024` 并按回车。
+活动连接句柄及其凭据仅保存在服务端内存中，打开其他地址时会被替换。`/data`
+仅持久化图布局和界面偏好；升级前请先备份。容器使用非特权 `node` 用户运行。

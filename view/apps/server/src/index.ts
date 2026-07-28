@@ -16,7 +16,6 @@ export {
 } from './connections/connection-service.js';
 export {
   createInMemoryConnectionStore,
-  createWorkspaceConnectionStore,
   type ConnectionStore,
   type StoredConnection,
 } from './connections/connection-store.js';

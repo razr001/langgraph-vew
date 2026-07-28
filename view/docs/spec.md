@@ -86,8 +86,10 @@ Out of scope for the first release:
   unsupported debugging actions with an explanation.
 - The address bar may target local development, Docker-hosted, or remote
   LangGraph API servers. The BFF creates an opaque server-side connection handle
-  after each successful navigation. API keys and other secrets are configured
-  server-side and must never be exposed to browser persistence, URLs, or logs.
+  after each successful navigation. Only that active handle is retained in
+  process memory; a later successful navigation invalidates the previous handle.
+  API keys and other secrets are configured server-side and must never be
+  exposed to browser persistence, URLs, logs, or workspace files.
 
 ### Initial reference baseline
 
@@ -126,8 +128,9 @@ boundaries:
 The browser must communicate with LangGraph servers through the BFF. The BFF
 owns credentials, normalizes API versions, enforces outbound connection policy,
 and relays streams. Workspace metadata uses a storage interface: file/SQLite
-for local mode, with a future shared-service database adapter. Runtime data is
-not duplicated as an authoritative store.
+for local mode, with a future shared-service database adapter. It persists only
+graph layouts and interface preferences; connection and runtime data remain
+session-scoped and are not duplicated as an authoritative store.
 
 ## Commands
 

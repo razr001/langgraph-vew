@@ -51,7 +51,7 @@ describe('AppShell', () => {
         return Promise.resolve(
           new Response(
             JSON.stringify({
-              data: { version: 1, connections: [], graphLayouts: {}, preferences: {} },
+              data: { version: 2, graphLayouts: {}, preferences: {} },
             }),
           ),
         );

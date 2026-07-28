@@ -1,8 +1,6 @@
 services:
   studio:
     build: .
-    environment:
-      LANGGRAPH_VIEW_SECRET_KEY: ${LANGGRAPH_VIEW_SECRET_KEY:?set LANGGRAPH_VIEW_SECRET_KEY}
     ports:
       - '3030:3030'
     volumes:

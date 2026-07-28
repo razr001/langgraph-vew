@@ -16,7 +16,9 @@ describe('platform integration', () => {
     expect(health.headers['x-content-type-options']).toBe('nosniff');
 
     const workspace = await app.inject({ method: 'GET', url: '/api/workspace' });
-    expect(workspace.json()).toMatchObject({ data: { version: 1, connections: [] } });
+    expect(workspace.json()).toEqual({
+      data: { version: 2, graphLayouts: {}, preferences: {} },
+    });
   });
 
   it('rejects oversized and malformed workspace payloads', async () => {
@@ -25,7 +27,11 @@ describe('platform integration', () => {
     const malformed = await app.inject({
       method: 'PUT',
       url: '/api/workspace',
-      payload: { connections: [{ credential: 'secret' }] },
+      payload: {
+        connections: [{ credential: 'secret' }],
+        graphLayouts: {},
+        preferences: {},
+      },
     });
     expect(malformed.statusCode).toBe(422);
 

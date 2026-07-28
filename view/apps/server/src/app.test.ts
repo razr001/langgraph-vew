@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildApp } from './app.js';
 import type { ConnectionService } from './connections/connection-service.js';
+import { createInMemoryConnectionStore } from './connections/connection-store.js';
 import type { RunService } from './runs/run-service.js';
 
 describe('connection route', () => {
@@ -68,6 +69,35 @@ describe('connection route', () => {
     expect(response.statusCode).toBe(502);
     expect(response.json()).toEqual({
       error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+    });
+    await app.close();
+  });
+
+  it('rejects a connection handle after a newer session becomes active', async () => {
+    const connectionStore = createInMemoryConnectionStore();
+    const createStoredConnection = (id: string, port: number) => ({
+      summary: {
+        id,
+        name: id,
+        kind: 'local' as const,
+        baseUrl: `http://127.0.0.1:${String(port)}`,
+        runtime: { serverVersion: '1', hostKind: 'self-hosted' as const, flags: {} },
+        capabilities: {} as never,
+      },
+      source: { kind: 'local' as const, url: `http://127.0.0.1:${String(port)}` },
+    });
+    connectionStore.save(createStoredConnection('first', 2024));
+    connectionStore.save(createStoredConnection('second', 2124));
+    const app = buildApp({ connectionStore });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/connections/first/graphs',
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toMatchObject({
+      error: { code: 'CONNECTION_NOT_FOUND', recoverable: true },
     });
     await app.close();
   });

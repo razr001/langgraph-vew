@@ -5,21 +5,16 @@ import * as z from 'zod';
 
 const pointSchema = z.object({ x: z.number(), y: z.number() });
 const graphLayoutSchema = z.record(z.string(), pointSchema);
-const connectionSchema = z.object({
-  id: z.string().min(1),
-  kind: z.enum(['local', 'docker', 'remote']),
-  name: z.string().min(1),
-  url: z.string().min(1),
-});
-const workspaceSchema = z.object({
-  version: z.literal(1),
-  connections: z.array(connectionSchema),
-  graphLayouts: z.record(z.string(), graphLayoutSchema),
-  preferences: z.object({
-    locale: z.enum(['en', 'zh-CN']).optional(),
-    theme: z.enum(['dark', 'light']).optional(),
-  }),
-});
+const workspaceSchema = z
+  .object({
+    version: z.literal(2),
+    graphLayouts: z.record(z.string(), graphLayoutSchema),
+    preferences: z.object({
+      locale: z.enum(['en', 'zh-CN']).optional(),
+      theme: z.enum(['dark', 'light']).optional(),
+    }),
+  })
+  .strict();
 const workspaceUpdateSchema = workspaceSchema.omit({ version: true });
 
 export type WorkspaceSnapshot = z.infer<typeof workspaceSchema>;
@@ -37,8 +32,7 @@ export function parseWorkspaceUpdate(input: unknown): WorkspaceUpdate | undefine
 }
 
 const emptyWorkspace = (): WorkspaceSnapshot => ({
-  version: 1,
-  connections: [],
+  version: 2,
   graphLayouts: {},
   preferences: {},
 });
@@ -48,15 +42,15 @@ function migrate(input: unknown): WorkspaceSnapshot {
   if (current.success) return current.data;
   const legacy = z
     .object({
-      connections: z.array(connectionSchema).optional(),
+      version: z.literal(1).optional(),
+      connections: z.array(z.unknown()).optional(),
       graphLayouts: z.record(z.string(), graphLayoutSchema).optional(),
       preferences: workspaceSchema.shape.preferences.optional(),
     })
     .safeParse(input);
   return legacy.success
     ? {
-        version: 1,
-        connections: legacy.data.connections ?? [],
+        version: 2,
         graphLayouts: legacy.data.graphLayouts ?? {},
         preferences: legacy.data.preferences ?? {},
       }
@@ -68,9 +62,12 @@ export function createFileWorkspaceStore(
   dependencies: { readonly readText?: (() => string) | undefined } = {},
 ) {
   let snapshot = emptyWorkspace();
+  let migrated = false;
   try {
     const source = dependencies.readText?.() ?? readFileSync(path, 'utf8');
-    snapshot = migrate(JSON.parse(source) as unknown);
+    const parsed = JSON.parse(source) as unknown;
+    snapshot = migrate(parsed);
+    migrated = !workspaceSchema.safeParse(parsed).success;
   } catch {
     snapshot = emptyWorkspace();
   }
@@ -84,6 +81,8 @@ export function createFileWorkspaceStore(
     });
     renameSync(temporaryPath, path);
   }
+
+  if (migrated) persist();
 
   const store: WorkspaceStore = {
     read(): WorkspaceSnapshot {
@@ -107,7 +106,7 @@ export function createFileWorkspaceStore(
       return true;
     },
     update(update: WorkspaceUpdate): void {
-      snapshot = workspaceSchema.parse({ ...update, version: 1 });
+      snapshot = workspaceSchema.parse({ ...update, version: 2 });
       persist();
     },
   };
@@ -134,7 +133,7 @@ export function createInMemoryWorkspaceStore(): WorkspaceStore {
       return true;
     },
     update(update) {
-      snapshot = workspaceSchema.parse({ ...update, version: 1 });
+      snapshot = workspaceSchema.parse({ ...update, version: 2 });
     },
   };
 }
