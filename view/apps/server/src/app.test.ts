@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildApp } from './app.js';
 import type { ConnectionService } from './connections/connection-service.js';
+import type { RunService } from './runs/run-service.js';
 
 describe('connection route', () => {
   it('maps service success to a created response without credentials', async () => {
@@ -68,6 +69,35 @@ describe('connection route', () => {
     expect(response.json()).toEqual({
       error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
     });
+    await app.close();
+  });
+});
+
+describe('run stream route', () => {
+  it('relays upstream SSE and exposes only the thread identifier', async () => {
+    const runService: RunService = {
+      start: () =>
+        Promise.resolve({
+          ok: true,
+          value: {
+            threadId: 'thread-1',
+            response: new Response('event: values\ndata: {"answer":"ok"}\n\n', {
+              headers: { 'content-type': 'text/event-stream' },
+            }),
+          },
+        }),
+    };
+    const app = buildApp({ runService });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/connections/connection-1/runs/stream',
+      payload: { assistantId: 'agent', input: { message: 'hello' } },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['x-thread-id']).toBe('thread-1');
+    expect(response.body).toContain('event: values');
     await app.close();
   });
 });

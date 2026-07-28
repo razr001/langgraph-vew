@@ -1,0 +1,111 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { createInMemoryConnectionStore } from '../connections/connection-store.js';
+import { createRunService } from './run-service.js';
+
+function createStore() {
+  const store = createInMemoryConnectionStore();
+  store.save({
+    summary: {
+      id: 'connection-1',
+      name: 'Local',
+      kind: 'local',
+      baseUrl: 'http://127.0.0.1:2024',
+      runtime: { serverVersion: '1.0.0', hostKind: 'local', flags: {} },
+      capabilities: {
+        discovery: { supported: true, evidence: [] },
+        streaming: { supported: true, evidence: [] },
+        interrupt: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+        stateUpdate: { supported: true, evidence: [] },
+        resume: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+        replay: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+        fork: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+      },
+    },
+    credential: 'server-secret',
+    source: { kind: 'local', url: 'http://127.0.0.1:2024' },
+  });
+  return store;
+}
+
+describe('RunService', () => {
+  it('creates a thread and starts a resumable upstream event stream', async () => {
+    const requestJson = vi.fn().mockResolvedValue({ thread_id: 'thread-1' });
+    const response = new Response('event: metadata\ndata: {"run_id":"run-1"}\n\n', {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+    const requestStream = vi.fn(
+      (
+        _url: string,
+        _init: {
+          readonly authorization?: string | undefined;
+          readonly method: 'POST';
+          readonly body: unknown;
+        },
+      ) => {
+        void _url;
+        void _init;
+        return Promise.resolve(response);
+      },
+    );
+    const service = createRunService({
+      connectionStore: createStore(),
+      requestJson,
+      requestStream,
+    });
+
+    const result = await service.start('connection-1', {
+      assistantId: 'weather_agent',
+      input: { messages: [{ role: 'user', content: 'Hello' }] },
+    });
+
+    expect(result).toMatchObject({ ok: true, value: { threadId: 'thread-1' } });
+    const streamCall = requestStream.mock.calls.at(0);
+    if (!streamCall) throw new Error('Expected the upstream stream request');
+    const [streamUrl, streamRequest] = streamCall;
+    expect(streamUrl).toBe('http://127.0.0.1:2024/threads/thread-1/runs/stream');
+    expect(streamRequest.authorization).toBe('Bearer server-secret');
+    expect(streamRequest.body).toMatchObject({
+      assistant_id: 'weather_agent',
+      stream_mode: ['events', 'updates'],
+      stream_resumable: true,
+    });
+  });
+
+  it.each([
+    ['missing connection', 'missing', { assistantId: 'agent', input: {} }, 'CONNECTION_NOT_FOUND'],
+    ['invalid input', 'connection-1', { assistantId: '', input: {} }, 'RUN_INPUT_INVALID'],
+  ])('returns a stable recoverable diagnostic for %s', async (_name, connectionId, input, code) => {
+    const service = createRunService({
+      connectionStore: createStore(),
+      requestJson: vi.fn(),
+      requestStream: vi.fn(),
+    });
+
+    const result = await service.start(connectionId, input);
+
+    expect(result).toEqual({ ok: false, error: { code, recoverable: true } });
+  });
+
+  it('maps malformed and failed upstream responses without exposing credentials', async () => {
+    const malformed = createRunService({
+      connectionStore: createStore(),
+      requestJson: vi.fn().mockResolvedValue({ id: 'wrong-shape' }),
+      requestStream: vi.fn(),
+    });
+    const unreachable = createRunService({
+      connectionStore: createStore(),
+      requestJson: vi.fn().mockRejectedValue(new Error('Bearer server-secret')),
+      requestStream: vi.fn(),
+    });
+
+    expect(await malformed.start('connection-1', { assistantId: 'agent', input: {} })).toEqual({
+      ok: false,
+      error: { code: 'UPSTREAM_CONTRACT_INVALID', recoverable: true },
+    });
+    expect(await unreachable.start('connection-1', { assistantId: 'agent', input: {} })).toEqual({
+      ok: false,
+      error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+    });
+  });
+});

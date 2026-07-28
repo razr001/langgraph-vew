@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+
+import { createRunEventMapper, parseSseFrames } from './run-stream.js';
+
+describe('run stream adapter', () => {
+  it('parses fragmented SSE frames without losing the trailing buffer', () => {
+    const parsed = parseSseFrames(
+      'event: metadata\ndata: {"run_id":"r1"}\n\nevent: events\ndata: {"event":"on_chain_start"',
+    );
+
+    expect(parsed.frames).toEqual([{ event: 'metadata', data: { run_id: 'r1' } }]);
+    expect(parsed.remainder).toContain('on_chain_start');
+  });
+
+  it('maps LangChain lifecycle events to ordered debugger events', () => {
+    const mapper = createRunEventMapper('thread-1');
+
+    expect(mapper.map({ event: 'metadata', data: { run_id: 'run-1' } })).toMatchObject({
+      type: 'run.started',
+      sequence: 1,
+    });
+    expect(
+      mapper.map({
+        event: 'events',
+        data: { event: 'on_chain_start', name: 'agent' },
+      }),
+    ).toMatchObject({ type: 'node.started', nodeId: 'agent', sequence: 2 });
+    expect(
+      mapper.map({
+        event: 'events',
+        data: { event: 'on_chain_end', name: 'agent' },
+      }),
+    ).toMatchObject({ type: 'node.completed', nodeId: 'agent', sequence: 3 });
+  });
+
+  it('ignores unsupported chunks and maps stream errors recoverably', () => {
+    const mapper = createRunEventMapper('thread-1');
+
+    expect(mapper.map({ event: 'updates', data: { agent: { answer: 'ok' } } })).toBeUndefined();
+    expect(
+      mapper.map({
+        event: 'error',
+        data: { error: 'MODEL_ERROR', message: 'provider failed' },
+      }),
+    ).toMatchObject({ type: 'run.failed', code: 'MODEL_ERROR' });
+  });
+});

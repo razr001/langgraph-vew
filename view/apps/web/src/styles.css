@@ -8,6 +8,19 @@
 .react-flow__node.graph-node-dimmed {
   opacity: 0.28;
 }
+
+.react-flow__node.graph-node-running {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 18%, transparent);
+}
+
+.react-flow__node.graph-node-completed {
+  border-color: var(--color-emerald-500);
+}
+
+.react-flow__node.graph-node-failed {
+  border-color: var(--color-red-500);
+}
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
 @custom-variant dark (&:where(.dark, .dark *));
 

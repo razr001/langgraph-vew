@@ -11,13 +11,15 @@ import {
   createInMemoryConnectionStore,
   type ConnectionStore,
 } from './connections/connection-store.js';
-import { requestJson, resolveHost } from './connections/upstream-transport.js';
+import { requestJson, requestStream, resolveHost } from './connections/upstream-transport.js';
 import { createGraphService, type GraphService } from './graphs/graph-service.js';
+import { createRunService, type RunInput, type RunService } from './runs/run-service.js';
 
 export interface AppDependencies {
   readonly connectionService?: ConnectionService;
   readonly connectionStore?: ConnectionStore;
   readonly graphService?: GraphService;
+  readonly runService?: RunService;
 }
 
 export function buildApp(dependencies: AppDependencies = {}) {
@@ -37,6 +39,8 @@ export function buildApp(dependencies: AppDependencies = {}) {
     });
   const graphService =
     dependencies.graphService ?? createGraphService({ connectionStore, requestJson });
+  const runService =
+    dependencies.runService ?? createRunService({ connectionStore, requestJson, requestStream });
 
   app.get('/api/health', () => ({ status: 'ok' }));
   app.post<{ Body: ConnectionInput }>('/api/connections', async (request, reply) => {
@@ -74,6 +78,42 @@ export function buildApp(dependencies: AppDependencies = {}) {
         : reply.code(result.error.code === 'CONNECTION_NOT_FOUND' ? 404 : 502).send({
             error: result.error,
           });
+    },
+  );
+  app.post<{ Body: RunInput; Params: { connectionId: string } }>(
+    '/api/connections/:connectionId/runs/stream',
+    async (request, reply) => {
+      const result = await runService.start(request.params.connectionId, request.body);
+      if (!result.ok) {
+        const statusCode =
+          result.error.code === 'CONNECTION_NOT_FOUND'
+            ? 404
+            : result.error.code === 'RUN_INPUT_INVALID'
+              ? 422
+              : 502;
+        return reply.code(statusCode).send({ error: result.error });
+      }
+
+      const { response, threadId } = result.value;
+      reply.hijack();
+      reply.raw.writeHead(response.status, {
+        'cache-control': 'no-cache, no-transform',
+        'content-type': response.headers.get('content-type') ?? 'text/event-stream',
+        'x-thread-id': threadId,
+      });
+      const reader = response.body?.getReader();
+      request.raw.once('close', () => void reader?.cancel());
+      try {
+        if (reader) {
+          while (!reply.raw.destroyed) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            reply.raw.write(chunk.value);
+          }
+        }
+      } finally {
+        if (!reply.raw.destroyed) reply.raw.end();
+      }
     },
   );
 

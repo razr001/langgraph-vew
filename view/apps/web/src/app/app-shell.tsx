@@ -1,4 +1,9 @@
 import { Button } from '@langgraph-view/ui';
+import {
+  createDebuggerState,
+  reduceDebuggerState,
+  type DebuggerState,
+} from '@langgraph-view/debugger-core';
 import { Check, Languages, Moon, Play, Plus, Sun, Waypoints } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { WorkspaceSidebar } from '../features/workspace/workspace-sidebar.js';
 import { ConnectionDialog } from '../features/connections/connection-dialog.js';
+import { RunComposer } from '../features/runs/run-composer.js';
 
 type Theme = 'dark' | 'light';
 
@@ -18,6 +24,9 @@ export function AppShell() {
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [isConnectionDialogOpen, setIsConnectionDialogOpen] = useState(false);
   const [connectionId, setConnectionId] = useState<string>();
+  const [assistantId, setAssistantId] = useState<string>();
+  const [debuggerState, setDebuggerState] = useState<DebuggerState>(createDebuggerState);
+  const [isRunComposerOpen, setIsRunComposerOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -91,20 +100,33 @@ export function AppShell() {
               <Moon aria-hidden="true" className="size-4" />
             )}
           </Button>
-          <Button aria-label={t('run.start')} size="sm">
+          <Button
+            aria-label={t('run.start')}
+            disabled={!connectionId || !assistantId}
+            onClick={() => {
+              setIsRunComposerOpen(true);
+            }}
+            size="sm"
+          >
             <Play aria-hidden="true" className="size-3.5 fill-current" />
             <span className="hidden sm:inline">{t('run.start')}</span>
           </Button>
         </header>
 
-        <GraphWorkspace connectionId={connectionId} />
+        <GraphWorkspace
+          connectionId={connectionId}
+          nodeStates={debuggerState.nodes}
+          onAssistantChange={setAssistantId}
+        />
 
         <section aria-labelledby="timeline-title" className="border-t bg-card">
           <div className="flex h-10 items-center gap-2 px-4">
             <h2 className="text-xs font-semibold" id="timeline-title">
               {t('timeline.title')}
             </h2>
-            <span className="text-xs text-muted-foreground">{t('timeline.empty')}</span>
+            <span className="text-xs text-muted-foreground">
+              {debuggerState.status === 'idle' ? t('timeline.empty') : debuggerState.status}
+            </span>
           </div>
         </section>
       </main>
@@ -115,6 +137,23 @@ export function AppShell() {
           }}
           onClose={() => {
             setIsConnectionDialogOpen(false);
+          }}
+        />
+      ) : null}
+      {isRunComposerOpen && connectionId && assistantId ? (
+        <RunComposer
+          assistantId={assistantId}
+          connectionId={connectionId}
+          onClose={() => {
+            setIsRunComposerOpen(false);
+          }}
+          onEvent={(event) => {
+            setDebuggerState((state) =>
+              reduceDebuggerState(
+                event.type === 'run.started' ? createDebuggerState() : state,
+                event,
+              ),
+            );
           }}
         />
       ) : null}

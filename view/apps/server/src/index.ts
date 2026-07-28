@@ -15,6 +15,13 @@ export {
   type StoredConnection,
 } from './connections/connection-store.js';
 export { createGraphService, type GraphService } from './graphs/graph-service.js';
+export {
+  createRunService,
+  type RunErrorCode,
+  type RunInput,
+  type RunService,
+  type StartRunResult,
+} from './runs/run-service.js';
 
 export interface ServiceContext {
   connectionId: LangGraphConnectionId;

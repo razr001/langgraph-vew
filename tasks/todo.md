@@ -176,13 +176,13 @@ stream, checkpoint, interrupt, reconnect, cancellation, and failure events.
 and display live node status on the graph.
 
 **Acceptance criteria:**
-- [ ] Users can create/select a thread and start a streamed run.
-- [ ] Events update graph nodes through the debugger reducer.
-- [ ] Invalid input and upstream failures remain recoverable.
+- [x] Users can create/select a thread and start a streamed run.
+- [x] Events update graph nodes through the debugger reducer.
+- [x] Invalid input and upstream failures remain recoverable.
 
 **Verification:**
 - [ ] `pnpm test:integration -- run-stream`
-- [ ] Manual check: run a fixture graph to completion.
+- [x] Manual check: run a fixture graph to completion.
 
 **Dependencies:** T06, T07  
 **Files likely touched:** `view/apps/server/src/routes/runs.ts`,

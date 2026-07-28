@@ -46,3 +46,33 @@ export async function requestJson(
 }
 
 export type JsonRequester = typeof requestJson;
+
+export async function requestStream(
+  url: string,
+  init: {
+    readonly authorization?: string | undefined;
+    readonly method: 'POST';
+    readonly body: unknown;
+  },
+): Promise<Response> {
+  const headers = new Headers({
+    accept: 'text/event-stream',
+    'content-type': 'application/json',
+  });
+  if (init.authorization) headers.set('authorization', init.authorization);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 30_000);
+  try {
+    return await fetch(url, {
+      method: init.method,
+      headers,
+      body: JSON.stringify(init.body),
+      redirect: 'error',
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}

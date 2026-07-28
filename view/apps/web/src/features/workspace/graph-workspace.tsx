@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Box, Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { NodeExecutionState } from '@langgraph-view/debugger-core';
 
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
 
@@ -21,7 +22,15 @@ async function getJson<Value>(url: string): Promise<Value> {
   return ((await response.json()) as { data: Value }).data;
 }
 
-export function GraphWorkspace({ connectionId }: { readonly connectionId?: string | undefined }) {
+export function GraphWorkspace({
+  connectionId,
+  nodeStates = {},
+  onAssistantChange,
+}: {
+  readonly connectionId?: string | undefined;
+  readonly nodeStates?: Readonly<Record<string, NodeExecutionState>>;
+  readonly onAssistantChange?: (assistantId: string | undefined) => void;
+}) {
   const { t } = useTranslation();
   const [assistantId, setAssistantId] = useState<string>();
   const [searchQuery, setSearchQuery] = useState('');
@@ -34,6 +43,9 @@ export function GraphWorkspace({ connectionId }: { readonly connectionId?: strin
   useEffect(() => {
     setAssistantId(assistants.data?.[0]?.assistantId);
   }, [assistants.data]);
+  useEffect(() => {
+    onAssistantChange?.(assistantId);
+  }, [assistantId, onAssistantChange]);
 
   const topology = useQuery({
     queryKey: ['graph-topology', connectionId, assistantId],
@@ -45,8 +57,17 @@ export function GraphWorkspace({ connectionId }: { readonly connectionId?: strin
   });
   const graph = useMemo(() => {
     const layout = topology.data ? layoutGraph(topology.data) : { nodes: [], edges: [] };
-    return { ...layout, nodes: highlightGraphNodes(layout.nodes, searchQuery) };
-  }, [searchQuery, topology.data]);
+    const searched = highlightGraphNodes(layout.nodes, searchQuery);
+    return {
+      ...layout,
+      nodes: searched.map((node) => {
+        const status = nodeStates[node.id]?.status;
+        return status
+          ? { ...node, className: `${node.className ?? ''} graph-node-${status}`.trim() }
+          : node;
+      }),
+    };
+  }, [nodeStates, searchQuery, topology.data]);
   const message =
     assistants.isError || topology.isError
       ? t('graph.error')
