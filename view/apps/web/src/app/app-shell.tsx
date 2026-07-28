@@ -5,6 +5,7 @@ import {
   type DebuggerEvent,
   type DebuggerState,
 } from '@langgraph-view/debugger-core';
+import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 import { Check, Languages, Moon, Play, Plus, Sun, Waypoints } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +27,7 @@ export function AppShell() {
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [isConnectionDialogOpen, setIsConnectionDialogOpen] = useState(false);
   const [connectionId, setConnectionId] = useState<string>();
+  const [capabilities, setCapabilities] = useState<CapabilitySet>();
   const [assistantId, setAssistantId] = useState<string>();
   const [debuggerState, setDebuggerState] = useState<DebuggerState>(createDebuggerState);
   const [isRunComposerOpen, setIsRunComposerOpen] = useState(false);
@@ -141,16 +143,19 @@ export function AppShell() {
         <ConnectionDialog
           onConnected={(connection) => {
             setConnectionId(connection.id);
+            setCapabilities(connection.capabilities);
           }}
           onClose={() => {
             setIsConnectionDialogOpen(false);
           }}
         />
       ) : null}
-      {isRunComposerOpen && connectionId && assistantId ? (
+      {isRunComposerOpen && connectionId && assistantId && capabilities ? (
         <RunComposer
           assistantId={assistantId}
+          capabilities={capabilities}
           connectionId={connectionId}
+          debuggerStatus={debuggerState.status}
           onClose={() => {
             setIsRunComposerOpen(false);
           }}

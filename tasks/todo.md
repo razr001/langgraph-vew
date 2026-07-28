@@ -247,9 +247,9 @@ bounded backoff and event deduplication.
 pause, continue, step-over, and stop controls.
 
 **Acceptance criteria:**
-- [ ] Controls are enabled only when negotiated capabilities and run state allow.
+- [x] Controls are enabled only when negotiated capabilities and run state allow.
 - [ ] A step advances exactly one graph execution boundary.
-- [ ] Unsupported semantics show a localized explanation.
+- [x] Unsupported semantics show a localized explanation.
 
 **Verification:**
 - [ ] `pnpm test:integration -- debugger-controls`

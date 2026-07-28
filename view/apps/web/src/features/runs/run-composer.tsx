@@ -1,19 +1,26 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
+import type { DebuggerStatus } from '@langgraph-view/debugger-core';
+import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 import { Button } from '@langgraph-view/ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createRunEventMapper, parseSseFrames } from './run-stream.js';
 import { retryStream } from './stream-recovery.js';
+import { DebugToolbar } from '../debugger/debug-toolbar.js';
 
 export function RunComposer({
   assistantId,
+  capabilities,
   connectionId,
+  debuggerStatus,
   onClose,
   onEvent,
 }: {
   readonly assistantId: string;
+  readonly capabilities: CapabilitySet;
   readonly connectionId: string;
+  readonly debuggerStatus: DebuggerStatus;
   readonly onClose: () => void;
   readonly onEvent: (event: DebuggerEvent) => void;
 }) {
@@ -154,6 +161,22 @@ export function RunComposer({
           </p>
         </header>
         <div className="space-y-3 p-5">
+          <DebugToolbar
+            capabilities={capabilities}
+            onContinue={() => {
+              setError(t('debug.actionUnavailable'));
+            }}
+            onPause={() => {
+              setError(t('debug.actionUnavailable'));
+            }}
+            onStep={() => {
+              setError(t('debug.actionUnavailable'));
+            }}
+            onStop={() => {
+              void cancelRun();
+            }}
+            status={debuggerStatus}
+          />
           <label className="grid gap-1.5 text-sm font-medium">
             {t('run.input')}
             <textarea
