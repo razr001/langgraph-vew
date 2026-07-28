@@ -28,6 +28,7 @@ export function layoutGraph(topology: GraphTopologyDto): {
 
   const levels = new Map<string, number>();
   const queue = topology.nodes.filter((node) => incoming.get(node.id) === 0).map((node) => node.id);
+  for (const id of queue) levels.set(id, 0);
   while (queue.length > 0) {
     const id = queue.shift();
     if (!id) continue;
@@ -39,9 +40,18 @@ export function layoutGraph(topology: GraphTopologyDto): {
     }
   }
 
+  let highestLevel = -1;
+  for (const level of levels.values()) highestLevel = Math.max(highestLevel, level);
+
+  const unresolvedNodes = topology.nodes.filter((node) => !levels.has(node.id));
+  const fallbackNodesPerLevel = Math.max(1, Math.ceil(Math.sqrt(unresolvedNodes.length)));
+  unresolvedNodes.forEach((node, index) => {
+    levels.set(node.id, highestLevel + 1 + Math.floor(index / fallbackNodesPerLevel));
+  });
+
   const byLevel = new Map<number, string[]>();
   for (const node of topology.nodes) {
-    const level = levels.get(node.id) ?? byLevel.size;
+    const level = levels.get(node.id) ?? 0;
     const peers = byLevel.get(level);
     if (peers) peers.push(node.id);
     else byLevel.set(level, [node.id]);

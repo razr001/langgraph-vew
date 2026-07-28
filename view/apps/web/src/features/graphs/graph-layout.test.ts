@@ -28,6 +28,26 @@ describe('layoutGraph', () => {
     ]);
   });
 
+  it('assigns distinct positions when the graph contains a cycle', () => {
+    const result = layoutGraph({
+      nodes: [{ id: 'route' }, { id: 'review' }, { id: 'retry' }, { id: 'finish' }],
+      edges: [
+        { source: 'route', target: 'review', isConditional: false },
+        { source: 'review', target: 'retry', isConditional: false },
+        { source: 'retry', target: 'route', isConditional: true },
+        { source: 'review', target: 'finish', isConditional: false },
+      ],
+    });
+
+    const positions = result.nodes.map(
+      (node) => `${String(node.position.x)},${String(node.position.y)}`,
+    );
+
+    expect(new Set(positions).size).toBe(result.nodes.length);
+    expect(result.nodes.every((node) => Number.isFinite(node.position.x))).toBe(true);
+    expect(result.nodes.every((node) => Number.isFinite(node.position.y))).toBe(true);
+  });
+
   it('lays out a 1,000-node graph within the interaction budget', () => {
     const nodes = Array.from({ length: 1_000 }, (_, index) => ({ id: `node-${String(index)}` }));
     const edges = nodes.slice(1).map((node, index) => ({
