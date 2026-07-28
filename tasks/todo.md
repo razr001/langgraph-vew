@@ -440,15 +440,15 @@ construction, and stable diagnostic mapping for the address-bar flow while
 preserving the BFF security boundary.
 
 **Acceptance criteria:**
-- [ ] Loopback, recognized Docker, and public HTTPS addresses produce canonical,
+- [x] Loopback, recognized Docker, and public HTTPS addresses produce canonical,
   validated connection requests; unsupported protocols and URL credentials are rejected.
-- [ ] Only the last successful URL is persistable; credentials and connection IDs
+- [x] Only the last successful URL is persistable; credentials and connection IDs
   never enter browser storage.
-- [ ] Superseded connection attempts cannot activate an older response.
+- [x] Superseded connection attempts cannot activate an older response.
 
 **Verification:**
-- [ ] `pnpm --filter @langgraph-view/web test -- connection-address`
-- [ ] `pnpm --filter @langgraph-view/web typecheck`
+- [x] `pnpm vitest run apps/web/src/features/connections/connection-address.test.ts`
+- [x] `pnpm --filter @langgraph-view/web typecheck`
 
 **Dependencies:** T05, T16
 **Files likely touched:** `view/apps/web/src/features/connections/connection-address.ts`,
@@ -460,8 +460,8 @@ preserving the BFF security boundary.
 
 ## Checkpoint E1: Address boundary
 
-- [ ] Focused URL and race-condition tests pass.
-- [ ] Existing server-side SSRF and credential-redaction tests remain green.
+- [x] Focused URL and race-condition tests pass.
+- [x] Existing server-side SSRF and credential-redaction tests remain green.
 
 ## T20: Build the browser-style address bar
 
