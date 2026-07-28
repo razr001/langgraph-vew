@@ -75,4 +75,35 @@ describe('RunComposer', () => {
     expect(screen.getByRole('textbox', { name: 'City' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('reports an input schema error without claiming the graph failed to load', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(null, { status: 502 }))),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <QueryClientProvider client={queryClient}>
+          <RunComposer
+            assistantId="assistant-1"
+            capabilities={capabilities}
+            connectionId="connection-1"
+            debuggerStatus="idle"
+            onEvent={() => undefined}
+            onThreadChange={() => undefined}
+          />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+
+    expect(
+      await screen.findByText('The graph input schema could not be loaded.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry input schema' })).toBeInTheDocument();
+    expect(screen.queryByText('The graph could not be loaded.')).not.toBeInTheDocument();
+  });
 });

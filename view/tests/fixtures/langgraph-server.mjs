@@ -86,6 +86,8 @@ const server = createServer(async (request, response) => {
           city: { type: 'string', title: 'City' },
         },
       },
+      config_schema: {},
+      context_schema: null,
     });
   }
   if (url.pathname === '/threads' && request.method === 'POST') {

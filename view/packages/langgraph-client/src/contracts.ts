@@ -48,11 +48,11 @@ const graphTopologySchema = z.object({
 
 const graphSchemaSchema = z.object({
   graph_id: z.string().min(1),
-  input_schema: jsonObjectSchema.optional(),
-  output_schema: jsonObjectSchema.optional(),
+  input_schema: jsonObjectSchema.nullish(),
+  output_schema: jsonObjectSchema.nullish(),
   state_schema: jsonObjectSchema,
-  config_schema: jsonObjectSchema.optional(),
-  context_schema: jsonObjectSchema.optional(),
+  config_schema: jsonObjectSchema.nullish(),
+  context_schema: jsonObjectSchema.nullish(),
 });
 
 const threadStateSchema = z.object({
@@ -197,11 +197,11 @@ export function parseGraphTopology(input: unknown): ContractResult<GraphTopology
 export function parseGraphSchema(input: unknown): ContractResult<GraphSchema> {
   return parseContract(graphSchemaSchema, input, 'graph-schema', (value) => ({
     graphId: value.graph_id,
-    input: value.input_schema,
-    output: value.output_schema,
+    input: value.input_schema ?? undefined,
+    output: value.output_schema ?? undefined,
     state: value.state_schema,
-    config: value.config_schema,
-    context: value.context_schema,
+    config: value.config_schema ?? undefined,
+    context: value.context_schema ?? undefined,
   }));
 }
 

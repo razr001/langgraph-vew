@@ -1,6 +1,7 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
 import type { DebuggerStatus } from '@langgraph-view/debugger-core';
 import type { CapabilitySet, GraphSchema } from '@langgraph-view/langgraph-client';
+import { Button } from '@langgraph-view/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -220,14 +221,25 @@ export function RunComposer({
 
   if (graphSchema.isPending) {
     return (
-      <p className="border-t bg-card p-4 text-xs text-muted-foreground">{t('graph.loading')}</p>
+      <p className="border-t bg-card p-4 text-xs text-muted-foreground">
+        {t('run.input.schemaLoading')}
+      </p>
     );
   }
   if (graphSchema.isError) {
     return (
-      <p className="border-t bg-card p-4 text-xs text-red-600" role="alert">
-        {t('graph.error')}
-      </p>
+      <div className="flex items-center justify-between gap-3 border-t bg-card p-4" role="alert">
+        <p className="text-xs text-red-600">{t('run.input.schemaError')}</p>
+        <Button
+          onClick={() => {
+            void graphSchema.refetch();
+          }}
+          size="sm"
+          variant="outline"
+        >
+          {t('run.input.schemaRetry')}
+        </Button>
+      </div>
     );
   }
 

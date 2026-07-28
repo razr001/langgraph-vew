@@ -74,6 +74,35 @@ describe('LangGraph contract parsing', () => {
     });
   });
 
+  it('accepts nullable optional schemas returned by LangGraph CLI', () => {
+    const result = parseGraphSchema({
+      graph_id: 'weather_agent',
+      input_schema: {
+        type: 'object',
+        properties: { messages: { type: 'array' } },
+      },
+      output_schema: null,
+      state_schema: { type: 'object' },
+      config_schema: {},
+      context_schema: null,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        graphId: 'weather_agent',
+        input: {
+          type: 'object',
+          properties: { messages: { type: 'array' } },
+        },
+        output: undefined,
+        state: { type: 'object' },
+        config: {},
+        context: undefined,
+      },
+    });
+  });
+
   it('preserves available checkpoint ancestry and optional task data', () => {
     const fixture = fixtures.python?.threadState as Record<string, unknown>;
     const result = parseThreadState({
