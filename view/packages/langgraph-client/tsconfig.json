@@ -6,7 +6,8 @@
     "moduleResolution": "NodeNext",
     "outDir": "dist",
     "rootDir": "src",
-    "target": "ES2024"
+    "target": "ES2024",
+    "types": ["node"]
   },
   "include": ["src/**/*.ts"]
 }

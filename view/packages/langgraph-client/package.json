@@ -12,10 +12,15 @@
   },
   "scripts": {
     "build": "tsc --build",
+    "test": "vitest run",
     "typecheck": "tsc --build --pretty false"
   },
   "devDependencies": {
     "@langgraph-view/config": "workspace:*",
+    "@types/node": "25.5.0",
     "typescript": "catalog:"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
   }
 }

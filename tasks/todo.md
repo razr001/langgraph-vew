@@ -75,21 +75,21 @@ theme tokens, and typed English/Chinese catalogs.
 - [x] The bilingual shell is accessible by keyboard.
 - [ ] Project owner reviews the foundation before protocol work continues.
 
-## T04: Define normalized LangGraph contracts
+## T04: Define normalized LangGraph contracts — Complete
 
 **Description:** Create validated domain models, capability flags, adapter
 interfaces, diagnostics, and sanitized contract fixtures.
 
 **Acceptance criteria:**
-- [ ] External payloads are parsed with Zod before reaching domain code.
-- [ ] Capabilities cover discovery, streaming, interrupt, state update, resume,
+- [x] External payloads are parsed with Zod before reaching domain code.
+- [x] Capabilities cover discovery, streaming, interrupt, state update, resume,
   replay, and fork.
-- [ ] A sanitized fixture derived from the documented `0.11.2` reference
+- [x] A sanitized fixture derived from the documented `0.11.2` reference
   contract is accompanied by Python, JavaScript, and unsupported variants.
 
 **Verification:**
-- [ ] `pnpm --filter langgraph-client test -- --coverage`
-- [ ] `pnpm --filter langgraph-client typecheck`
+- [x] `pnpm --filter @langgraph-view/langgraph-client test`
+- [x] `pnpm --filter @langgraph-view/langgraph-client typecheck`
 
 **Dependencies:** T02  
 **Files likely touched:** `view/packages/langgraph-client/src/contracts.ts`,

@@ -1,0 +1,87 @@
+{
+  "python": {
+    "runtimeInfo": {
+      "version": "0.11.2",
+      "langgraph_py_version": "1.2.9",
+      "flags": { "assistants": true },
+      "host": { "kind": "self-hosted" }
+    },
+    "assistant": {
+      "assistant_id": "11111111-1111-4111-8111-111111111111",
+      "graph_id": "weather_agent",
+      "config": {},
+      "created_at": "2026-07-29T00:00:00Z",
+      "updated_at": "2026-07-29T00:00:00Z",
+      "metadata": {},
+      "name": "Weather agent",
+      "description": null
+    },
+    "graph": {
+      "nodes": [
+        { "id": "__start__", "type": "runnable", "data": { "name": "__start__" } },
+        { "id": "agent", "type": "runnable", "data": { "name": "agent" } },
+        { "id": "__end__" }
+      ],
+      "edges": [
+        { "source": "__start__", "target": "agent" },
+        { "source": "agent", "target": "__end__", "conditional": true }
+      ]
+    },
+    "graphSchema": {
+      "graph_id": "weather_agent",
+      "input_schema": { "type": "object" },
+      "output_schema": { "type": "object" },
+      "state_schema": { "type": "object" }
+    },
+    "threadState": {
+      "values": { "messages": [] },
+      "next": ["agent"],
+      "tasks": [],
+      "checkpoint": {
+        "thread_id": "22222222-2222-4222-8222-222222222222",
+        "checkpoint_ns": "",
+        "checkpoint_id": "checkpoint-python"
+      },
+      "metadata": {},
+      "created_at": "2026-07-29T00:00:01Z",
+      "parent_checkpoint": null,
+      "interrupts": []
+    }
+  },
+  "javascript": {
+    "runtimeInfo": {
+      "version": "0.11.2",
+      "langgraph_js_version": "1.0.0",
+      "flags": { "assistants": true },
+      "host": { "kind": "self-hosted" }
+    },
+    "assistant": {
+      "assistant_id": "33333333-3333-4333-8333-333333333333",
+      "graph_id": "support_graph",
+      "config": {},
+      "created_at": "2026-07-29T00:00:00Z",
+      "updated_at": "2026-07-29T00:00:00Z",
+      "metadata": {}
+    },
+    "graph": {
+      "nodes": [{ "id": "router", "data": { "name": "router" } }],
+      "edges": []
+    },
+    "graphSchema": {
+      "graph_id": "support_graph",
+      "state_schema": { "type": "object" }
+    }
+  },
+  "unsupported": {
+    "runtimeInfo": {
+      "version": "0.8.0",
+      "flags": {},
+      "host": { "kind": "self-hosted" }
+    },
+    "operations": {
+      "/info": ["GET"],
+      "/assistants/search": ["POST"]
+    },
+    "semantics": {}
+  }
+}
