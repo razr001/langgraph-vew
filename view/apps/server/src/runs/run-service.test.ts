@@ -39,8 +39,9 @@ describe('RunService', () => {
         _url: string,
         _init: {
           readonly authorization?: string | undefined;
-          readonly method: 'POST';
-          readonly body: unknown;
+          readonly method: 'GET' | 'POST';
+          readonly body?: unknown;
+          readonly lastEventId?: string | undefined;
         },
       ) => {
         void _url;
@@ -107,5 +108,43 @@ describe('RunService', () => {
       ok: false,
       error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
     });
+  });
+
+  it('resumes from the last event cursor and cancels without rolling back history', async () => {
+    const requestJson = vi.fn().mockResolvedValue({});
+    const requestStream = vi.fn(
+      (
+        _url: string,
+        _init: {
+          readonly authorization?: string | undefined;
+          readonly method: 'GET' | 'POST';
+          readonly body?: unknown;
+          readonly lastEventId?: string | undefined;
+        },
+      ) => {
+        void _url;
+        void _init;
+        return Promise.resolve(new Response('event: end\ndata: null\n\n'));
+      },
+    );
+    const service = createRunService({
+      connectionStore: createStore(),
+      requestJson,
+      requestStream,
+    });
+
+    const resumed = await service.resume('connection-1', 'thread-1', 'run-1', 'event-7');
+    const cancelled = await service.cancel('connection-1', 'thread-1', 'run-1');
+
+    expect(resumed.ok).toBe(true);
+    expect(requestStream).toHaveBeenCalledWith(
+      'http://127.0.0.1:2024/threads/thread-1/runs/run-1/stream',
+      expect.objectContaining({ method: 'GET', lastEventId: 'event-7' }),
+    );
+    expect(requestJson).toHaveBeenCalledWith(
+      'http://127.0.0.1:2024/threads/thread-1/runs/run-1/cancel?action=interrupt&wait=true',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(cancelled).toEqual({ ok: true, value: undefined });
   });
 });

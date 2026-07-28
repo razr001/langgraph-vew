@@ -86,6 +86,12 @@ describe('run stream route', () => {
             }),
           },
         }),
+      resume: () =>
+        Promise.resolve({
+          ok: false,
+          error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+        }),
+      cancel: () => Promise.resolve({ ok: true, value: undefined }),
     };
     const app = buildApp({ runService });
 

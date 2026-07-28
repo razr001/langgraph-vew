@@ -1,9 +1,10 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
 import { Button } from '@langgraph-view/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createRunEventMapper, parseSseFrames } from './run-stream.js';
+import { retryStream } from './stream-recovery.js';
 
 export function RunComposer({
   assistantId,
@@ -23,6 +24,14 @@ export function RunComposer({
   const [threadId, setThreadId] = useState<string>();
   const [error, setError] = useState<string>();
   const [isRunning, setIsRunning] = useState(false);
+  const activeRun = useRef<{
+    readonly mapper: ReturnType<typeof createRunEventMapper>;
+    readonly runId: string;
+    readonly threadId: string;
+  } | null>(null);
+  const abortController = useRef<AbortController | null>(null);
+  const cancellationRequested = useRef(false);
+  const wasCancelled = () => cancellationRequested.current;
 
   async function startRun() {
     setError(undefined);
@@ -34,17 +43,16 @@ export function RunComposer({
       return;
     }
     setIsRunning(true);
-    try {
-      const response = await fetch(`/api/connections/${connectionId}/runs/stream`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ assistantId, input: parsedInput, threadId }),
-      });
-      if (!response.ok || !response.body) throw new Error('RUN_STREAM_FAILED');
-      const nextThreadId = response.headers.get('x-thread-id');
-      if (!nextThreadId) throw new Error('THREAD_ID_MISSING');
-      setThreadId(nextThreadId);
-      const mapper = createRunEventMapper(nextThreadId);
+    cancellationRequested.current = false;
+    const controller = new AbortController();
+    abortController.current = controller;
+    let nextThreadId: string | undefined;
+    let runId: string | undefined;
+    let lastEventId = '-1';
+    let mapper: ReturnType<typeof createRunEventMapper> | undefined;
+
+    async function consume(response: Response) {
+      if (!response.body || !mapper) throw new Error('RUN_STREAM_FAILED');
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let remainder = '';
@@ -54,21 +62,79 @@ export function RunComposer({
         const parsed = parseSseFrames(remainder + decoder.decode(chunk.value, { stream: true }));
         remainder = parsed.remainder;
         for (const frame of parsed.frames) {
+          if (frame.id) lastEventId = frame.id;
           const event = mapper.map(frame);
+          if (event?.type === 'run.started') {
+            runId = event.runId;
+            if (nextThreadId) {
+              activeRun.current = { mapper, runId, threadId: nextThreadId };
+            }
+          }
           if (event) onEvent(event);
           if (event?.type === 'run.completed' || event?.type === 'run.failed') completed = true;
         }
         chunk = await reader.read();
       }
-      if (!completed) {
-        const event = mapper.map({ event: 'end', data: null });
-        if (event) onEvent(event);
-      }
+      if (!completed) throw new Error('STREAM_DISCONNECTED');
+    }
+
+    try {
+      const response = await fetch(`/api/connections/${connectionId}/runs/stream`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ assistantId, input: parsedInput, threadId }),
+        signal: controller.signal,
+      });
+      if (!response.ok || !response.body) throw new Error('RUN_STREAM_FAILED');
+      nextThreadId = response.headers.get('x-thread-id') ?? undefined;
+      if (!nextThreadId) throw new Error('THREAD_ID_MISSING');
+      setThreadId(nextThreadId);
+      mapper = createRunEventMapper(nextThreadId);
+      await consume(response);
     } catch {
-      setError(t('run.error.stream'));
+      const run = activeRun.current;
+      if (!wasCancelled() && run) {
+        const recovered = await retryStream({
+          initialCursor: lastEventId,
+          maxAttempts: 3,
+          connect: async (cursor) => {
+            const response = await fetch(
+              `/api/connections/${connectionId}/threads/${run.threadId}/runs/${run.runId}/stream?lastEventId=${encodeURIComponent(cursor)}`,
+              { signal: controller.signal },
+            );
+            if (!response.ok) throw new Error('RECONNECT_FAILED');
+            await consume(response);
+            return lastEventId;
+          },
+        });
+        if (!recovered.ok) setError(t('run.error.recovery'));
+      }
+      if (!wasCancelled() && !run) {
+        setError(t('run.error.stream'));
+      }
     } finally {
       setIsRunning(false);
+      activeRun.current = null;
     }
+  }
+
+  async function cancelRun() {
+    const run = activeRun.current;
+    if (!run) return;
+    cancellationRequested.current = true;
+    onEvent(run.mapper.control('run.cancel.requested'));
+    const response = await fetch(
+      `/api/connections/${connectionId}/threads/${run.threadId}/runs/${run.runId}/cancel`,
+      { method: 'POST' },
+    );
+    if (!response.ok) {
+      setError(t('run.error.cancel'));
+      cancellationRequested.current = false;
+      return;
+    }
+    abortController.current?.abort();
+    onEvent(run.mapper.control('run.cancelled'));
+    setIsRunning(false);
   }
 
   return (
@@ -109,6 +175,17 @@ export function RunComposer({
           <Button onClick={onClose} type="button" variant="ghost">
             {t('connection.cancel')}
           </Button>
+          {isRunning ? (
+            <Button
+              onClick={() => {
+                void cancelRun();
+              }}
+              type="button"
+              variant="destructive"
+            >
+              {t('run.cancel')}
+            </Button>
+          ) : null}
           <Button
             disabled={isRunning}
             onClick={() => {

@@ -44,4 +44,19 @@ describe('run stream adapter', () => {
       }),
     ).toMatchObject({ type: 'run.failed', code: 'MODEL_ERROR' });
   });
+
+  it('deduplicates replayed SSE IDs before assigning debugger sequence numbers', () => {
+    const mapper = createRunEventMapper('thread-1');
+    const metadata = { id: '1', event: 'metadata', data: { run_id: 'run-1' } };
+
+    expect(mapper.map(metadata)).toMatchObject({ sequence: 1 });
+    expect(mapper.map(metadata)).toBeUndefined();
+    expect(
+      mapper.map({
+        id: '2',
+        event: 'events',
+        data: { event: 'on_chain_start', name: 'agent' },
+      }),
+    ).toMatchObject({ sequence: 2 });
+  });
 });

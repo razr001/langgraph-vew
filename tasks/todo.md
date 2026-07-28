@@ -219,13 +219,13 @@ input/output, state, errors, metadata, timing, logs, and usage.
 bounded backoff and event deduplication.
 
 **Acceptance criteria:**
-- [ ] Active runs can be cancelled with clear terminal state.
-- [ ] Dropped streams reconnect without duplicate applied events.
-- [ ] Exhausted retries provide a manual recovery action.
+- [x] Active runs can be cancelled with clear terminal state.
+- [x] Dropped streams reconnect without duplicate applied events.
+- [x] Exhausted retries provide a manual recovery action.
 
 **Verification:**
 - [ ] `pnpm test:integration -- stream-recovery`
-- [ ] Fault-injection test covers disconnect, replay, and cancellation races.
+- [x] Fault-injection test covers disconnect, replay, and cancellation races.
 
 **Dependencies:** T08  
 **Files likely touched:** `view/apps/server/src/services/stream-relay.ts`,
@@ -237,9 +237,9 @@ bounded backoff and event deduplication.
 
 ## Checkpoint B: Run and inspect
 
-- [ ] `pnpm verify` passes.
-- [ ] Playwright smoke journey completes one run and inspects every step.
-- [ ] Forced disconnection recovers without duplicate events.
+- [x] `pnpm verify` passes.
+- [x] Playwright smoke journey completes one run and inspects every step.
+- [x] Forced disconnection recovers without duplicate events.
 
 ## T11: Add interrupt and step controls
 

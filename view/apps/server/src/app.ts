@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import Fastify, { LogController } from 'fastify';
+import Fastify, { LogController, type FastifyReply, type FastifyRequest } from 'fastify';
 
 import {
   createConnectionService,
@@ -20,6 +20,33 @@ export interface AppDependencies {
   readonly connectionStore?: ConnectionStore;
   readonly graphService?: GraphService;
   readonly runService?: RunService;
+}
+
+async function relayStream(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  response: Response,
+  threadId: string,
+) {
+  reply.hijack();
+  reply.raw.writeHead(response.status, {
+    'cache-control': 'no-cache, no-transform',
+    'content-type': response.headers.get('content-type') ?? 'text/event-stream',
+    'x-thread-id': threadId,
+  });
+  const reader = response.body?.getReader();
+  request.raw.once('close', () => void reader?.cancel());
+  try {
+    if (reader) {
+      while (!reply.raw.destroyed) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        reply.raw.write(chunk.value);
+      }
+    }
+  } finally {
+    if (!reply.raw.destroyed) reply.raw.end();
+  }
 }
 
 export function buildApp(dependencies: AppDependencies = {}) {
@@ -95,25 +122,44 @@ export function buildApp(dependencies: AppDependencies = {}) {
       }
 
       const { response, threadId } = result.value;
-      reply.hijack();
-      reply.raw.writeHead(response.status, {
-        'cache-control': 'no-cache, no-transform',
-        'content-type': response.headers.get('content-type') ?? 'text/event-stream',
-        'x-thread-id': threadId,
-      });
-      const reader = response.body?.getReader();
-      request.raw.once('close', () => void reader?.cancel());
-      try {
-        if (reader) {
-          while (!reply.raw.destroyed) {
-            const chunk = await reader.read();
-            if (chunk.done) break;
-            reply.raw.write(chunk.value);
-          }
-        }
-      } finally {
-        if (!reply.raw.destroyed) reply.raw.end();
+      await relayStream(request, reply, response, threadId);
+    },
+  );
+  app.get<{
+    Params: { connectionId: string; runId: string; threadId: string };
+    Querystring: { lastEventId?: string };
+  }>(
+    '/api/connections/:connectionId/threads/:threadId/runs/:runId/stream',
+    async (request, reply) => {
+      const result = await runService.resume(
+        request.params.connectionId,
+        request.params.threadId,
+        request.params.runId,
+        request.query.lastEventId ?? '-1',
+      );
+      if (!result.ok) {
+        return reply.code(result.error.code === 'CONNECTION_NOT_FOUND' ? 404 : 502).send({
+          error: result.error,
+        });
       }
+      await relayStream(request, reply, result.value.response, result.value.threadId);
+    },
+  );
+  app.post<{
+    Params: { connectionId: string; runId: string; threadId: string };
+  }>(
+    '/api/connections/:connectionId/threads/:threadId/runs/:runId/cancel',
+    async (request, reply) => {
+      const result = await runService.cancel(
+        request.params.connectionId,
+        request.params.threadId,
+        request.params.runId,
+      );
+      return result.ok
+        ? reply.send({ data: null })
+        : reply.code(result.error.code === 'CONNECTION_NOT_FOUND' ? 404 : 502).send({
+            error: result.error,
+          });
     },
   );
 

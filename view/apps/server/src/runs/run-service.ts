@@ -17,8 +17,9 @@ export interface RunInput {
 
 interface UpstreamRequest {
   readonly authorization?: string | undefined;
-  readonly method: 'POST';
-  readonly body: unknown;
+  readonly method: 'GET' | 'POST';
+  readonly body?: unknown;
+  readonly lastEventId?: string | undefined;
 }
 
 interface RunServiceDependencies {
@@ -91,6 +92,61 @@ export function createRunService(dependencies: RunServiceDependencies) {
           return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
         }
         return { ok: true, value: { threadId, response } };
+      } catch {
+        return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
+      }
+    },
+    async resume(
+      connectionId: string,
+      threadId: string,
+      runId: string,
+      lastEventId: string,
+    ): Promise<StartRunResult> {
+      const connection = dependencies.connectionStore.get(connectionId);
+      if (!connection) {
+        return { ok: false, error: { code: 'CONNECTION_NOT_FOUND', recoverable: true } };
+      }
+      try {
+        const response = await dependencies.requestStream(
+          `${connection.summary.baseUrl}/threads/${encodeURIComponent(threadId)}/runs/${encodeURIComponent(runId)}/stream`,
+          {
+            method: 'GET',
+            authorization: connection.credential ? `Bearer ${connection.credential}` : undefined,
+            lastEventId,
+          },
+        );
+        if (!response.ok || !response.body) {
+          return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
+        }
+        return { ok: true, value: { threadId, response } };
+      } catch {
+        return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
+      }
+    },
+    async cancel(
+      connectionId: string,
+      threadId: string,
+      runId: string,
+    ): Promise<
+      | { readonly ok: true; readonly value: undefined }
+      | {
+          readonly ok: false;
+          readonly error: { readonly code: RunErrorCode; readonly recoverable: true };
+        }
+    > {
+      const connection = dependencies.connectionStore.get(connectionId);
+      if (!connection) {
+        return { ok: false, error: { code: 'CONNECTION_NOT_FOUND', recoverable: true } };
+      }
+      try {
+        await dependencies.requestJson(
+          `${connection.summary.baseUrl}/threads/${encodeURIComponent(threadId)}/runs/${encodeURIComponent(runId)}/cancel?action=interrupt&wait=true`,
+          {
+            method: 'POST',
+            authorization: connection.credential ? `Bearer ${connection.credential}` : undefined,
+          },
+        );
+        return { ok: true, value: undefined };
       } catch {
         return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
       }

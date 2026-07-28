@@ -51,15 +51,15 @@ export async function requestStream(
   url: string,
   init: {
     readonly authorization?: string | undefined;
-    readonly method: 'POST';
-    readonly body: unknown;
+    readonly method: 'GET' | 'POST';
+    readonly body?: unknown;
+    readonly lastEventId?: string | undefined;
   },
 ): Promise<Response> {
-  const headers = new Headers({
-    accept: 'text/event-stream',
-    'content-type': 'application/json',
-  });
+  const headers = new Headers({ accept: 'text/event-stream' });
+  if (init.body !== undefined) headers.set('content-type', 'application/json');
   if (init.authorization) headers.set('authorization', init.authorization);
+  if (init.lastEventId) headers.set('last-event-id', init.lastEventId);
   const controller = new AbortController();
   const timeout = setTimeout(() => {
     controller.abort();
@@ -68,7 +68,7 @@ export async function requestStream(
     return await fetch(url, {
       method: init.method,
       headers,
-      body: JSON.stringify(init.body),
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
       redirect: 'error',
       signal: controller.signal,
     });
