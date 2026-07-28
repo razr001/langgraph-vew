@@ -99,19 +99,19 @@ interfaces, diagnostics, and sanitized contract fixtures.
 `view/tests/fixtures/langgraph-contracts.json`  
 **Estimated scope:** Medium (5 files)
 
-## T05: Deliver secure connection setup
+## T05: Deliver secure connection setup — Complete
 
 **Description:** Implement server-side connection creation and capability
 handshake with credential isolation, plus the connection form and status UI.
 
 **Acceptance criteria:**
-- [ ] Local, Docker, and remote URLs can be validated and tested.
-- [ ] Secrets remain server-side and are redacted from responses/logs.
-- [ ] Failed/limited connections return localized, stable diagnostics.
+- [x] Local, Docker, and remote URLs can be validated and tested.
+- [x] Secrets remain server-side and are redacted from responses/logs.
+- [x] Failed/limited connections return localized, stable diagnostics.
 
 **Verification:**
-- [ ] `pnpm test:integration -- connection`
-- [ ] Manual check: add valid, invalid, and capability-limited connections.
+- [x] `pnpm --filter @langgraph-view/server test`
+- [x] Manual check: add valid, invalid, and capability-limited connections.
 
 **Dependencies:** T03, T04  
 **Files likely touched:** `view/apps/server/src/routes/connections.ts`,

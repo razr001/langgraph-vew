@@ -5,12 +5,16 @@
   "type": "module",
   "scripts": {
     "build": "tsc --build",
-    "dev": "tsc --build --watch --preserveWatchOutput",
+    "dev": "tsc --build && node --watch dist/main.js",
+    "start": "node dist/main.js",
+    "test": "vitest run",
     "typecheck": "tsc --build --pretty false"
   },
   "dependencies": {
     "@langgraph-view/debugger-core": "workspace:*",
-    "@langgraph-view/langgraph-client": "workspace:*"
+    "@langgraph-view/langgraph-client": "workspace:*",
+    "fastify": "5.10.0",
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@langgraph-view/config": "workspace:*",

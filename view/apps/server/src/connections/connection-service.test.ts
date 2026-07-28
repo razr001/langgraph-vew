@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+
+import { createConnectionService } from './connection-service.js';
+
+const openApi = {
+  paths: {
+    '/assistants/search': { post: {} },
+    '/assistants/{assistant_id}/graph': { get: {} },
+    '/assistants/{assistant_id}/schemas': { get: {} },
+    '/threads/{thread_id}/runs/stream': { post: {} },
+  },
+};
+
+describe('connection service', () => {
+  it('returns a sanitized connection and forwards credentials only upstream', async () => {
+    const requests: { url: string; authorization?: string | undefined }[] = [];
+    const stored: unknown[] = [];
+    const service = createConnectionService({
+      connectionStore: {
+        get: () => undefined,
+        save: (connection) => stored.push(connection),
+      },
+      resolveHost: () => Promise.resolve(['127.0.0.1']),
+      requestJson: (url, init) => {
+        requests.push({ url, authorization: init.authorization });
+        return Promise.resolve(
+          url.endsWith('/info')
+            ? { version: '0.11.2', flags: {}, host: { kind: 'self-hosted' } }
+            : openApi,
+        );
+      },
+      createId: () => 'connection-1',
+    });
+
+    const result = await service.create({
+      name: 'Local graph',
+      kind: 'local',
+      url: 'http://127.0.0.1:2024',
+      apiKey: 'secret-value',
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        id: 'connection-1',
+        name: 'Local graph',
+        baseUrl: 'http://127.0.0.1:2024',
+        runtime: { serverVersion: '0.11.2' },
+        capabilities: { discovery: { supported: true } },
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain('secret-value');
+    expect(stored).toMatchObject([
+      {
+        summary: { id: 'connection-1' },
+        credential: 'secret-value',
+      },
+    ]);
+    expect(requests).toEqual([
+      {
+        url: 'http://127.0.0.1:2024/info',
+        authorization: 'Bearer secret-value',
+      },
+      {
+        url: 'http://127.0.0.1:2024/openapi.json',
+        authorization: 'Bearer secret-value',
+      },
+    ]);
+  });
+
+  it('maps invalid input and upstream failures to stable diagnostics', async () => {
+    const service = createConnectionService({
+      connectionStore: { get: () => undefined, save: () => undefined },
+      resolveHost: () => Promise.resolve(['127.0.0.1']),
+      requestJson: () => Promise.reject(new Error('secret upstream detail')),
+      createId: () => 'connection-1',
+    });
+
+    await expect(
+      service.create({ name: '', kind: 'local', url: 'not-a-url' }),
+    ).resolves.toMatchObject({ ok: false, error: { code: 'CONNECTION_INPUT_INVALID' } });
+    const failed = await service.create({
+      name: 'Local graph',
+      kind: 'local',
+      url: 'http://127.0.0.1:2024',
+    });
+    expect(failed).toEqual({
+      ok: false,
+      error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+    });
+    expect(JSON.stringify(failed)).not.toContain('secret upstream detail');
+  });
+});

@@ -1,5 +1,5 @@
 import { cn } from '@langgraph-view/ui';
-import { Activity, ChevronDown, Clock3, GitBranch, Waypoints } from 'lucide-react';
+import { Activity, ChevronDown, Clock3, GitBranch, Plus, Waypoints } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 const navigation = [
@@ -9,7 +9,7 @@ const navigation = [
   { icon: Clock3, key: 'workspace.checkpoints' },
 ] as const;
 
-export function WorkspaceSidebar() {
+export function WorkspaceSidebar({ onAddConnection }: { readonly onAddConnection: () => void }) {
   const { t } = useTranslation();
 
   return (
@@ -41,6 +41,14 @@ export function WorkspaceSidebar() {
       </nav>
 
       <div className="border-t border-white/8 p-3">
+        <button
+          className="mb-2 flex h-9 w-full items-center justify-center gap-2 rounded-md border border-white/12 text-xs font-medium text-white/75 hover:bg-white/6 hover:text-white"
+          onClick={onAddConnection}
+          type="button"
+        >
+          <Plus aria-hidden="true" className="size-3.5" />
+          {t('connection.add')}
+        </button>
         <div className="flex items-center gap-2 rounded-md bg-white/5 px-3 py-2">
           <span className="relative flex size-2" aria-hidden="true">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-40" />

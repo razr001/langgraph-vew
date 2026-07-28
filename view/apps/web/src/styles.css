@@ -77,6 +77,22 @@
   }
 }
 
+.field-input {
+  width: 100%;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  padding: 0 0.75rem;
+  color: var(--card-foreground);
+  outline: none;
+}
+
+.field-input:focus {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 25%, transparent);
+}
+
 .graph-grid {
   background-image:
     linear-gradient(

@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildApp } from './app.js';
+import type { ConnectionService } from './connections/connection-service.js';
+
+describe('connection route', () => {
+  it('maps service success to a created response without credentials', async () => {
+    const service: ConnectionService = {
+      create: () =>
+        Promise.resolve({
+          ok: true,
+          value: {
+            id: 'connection-1',
+            name: 'Local graph',
+            kind: 'local',
+            baseUrl: 'http://127.0.0.1:2024',
+            runtime: { serverVersion: '0.11.2', hostKind: 'self-hosted', flags: {} },
+            capabilities: {
+              discovery: { supported: true, evidence: [] },
+              streaming: { supported: true, evidence: [] },
+              interrupt: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+              stateUpdate: { supported: true, evidence: [] },
+              resume: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+              replay: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+              fork: { supported: false, reason: 'SEMANTIC_PROBE_REQUIRED' },
+            },
+          },
+        }),
+    };
+    const app = buildApp({ connectionService: service });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/connections',
+      payload: {
+        name: 'Local graph',
+        kind: 'local',
+        url: 'http://127.0.0.1:2024',
+        apiKey: 'secret-value',
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      data: { id: 'connection-1', capabilities: { discovery: { supported: true } } },
+    });
+    expect(response.body).not.toContain('secret-value');
+    await app.close();
+  });
+
+  it('maps recoverable service failures to stable HTTP errors', async () => {
+    const service: ConnectionService = {
+      create: () =>
+        Promise.resolve({
+          ok: false,
+          error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+        }),
+    };
+    const app = buildApp({ connectionService: service });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/connections',
+      payload: { name: 'Graph', kind: 'remote', url: 'https://graphs.example.com' },
+    });
+
+    expect(response.statusCode).toBe(502);
+    expect(response.json()).toEqual({
+      error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+    });
+    await app.close();
+  });
+});

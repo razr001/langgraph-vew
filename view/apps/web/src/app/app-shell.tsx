@@ -1,10 +1,11 @@
 import { Button } from '@langgraph-view/ui';
-import { Check, Languages, Moon, Play, Sun, Waypoints } from 'lucide-react';
+import { Check, Languages, Moon, Play, Plus, Sun, Waypoints } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { WorkspaceSidebar } from '../features/workspace/workspace-sidebar.js';
+import { ConnectionDialog } from '../features/connections/connection-dialog.js';
 
 type Theme = 'dark' | 'light';
 
@@ -15,6 +16,7 @@ function readInitialTheme(): Theme {
 export function AppShell() {
   const { i18n, t } = useTranslation();
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
+  const [isConnectionDialogOpen, setIsConnectionDialogOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -33,7 +35,11 @@ export function AppShell() {
 
   return (
     <div className="grid min-h-screen grid-cols-1 bg-background text-card-foreground md:grid-cols-[15rem_1fr]">
-      <WorkspaceSidebar />
+      <WorkspaceSidebar
+        onAddConnection={() => {
+          setIsConnectionDialogOpen(true);
+        }}
+      />
 
       <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto]">
         <header className="flex h-14 items-center gap-3 border-b bg-card px-3 sm:px-4">
@@ -58,6 +64,17 @@ export function AppShell() {
             variant="ghost"
           >
             <Languages aria-hidden="true" className="size-4" />
+          </Button>
+          <Button
+            aria-label={t('connection.add')}
+            className="md:hidden"
+            onClick={() => {
+              setIsConnectionDialogOpen(true);
+            }}
+            size="icon"
+            variant="ghost"
+          >
+            <Plus aria-hidden="true" className="size-4" />
           </Button>
           <Button
             aria-label={t('theme.change')}
@@ -90,6 +107,13 @@ export function AppShell() {
           </div>
         </section>
       </main>
+      {isConnectionDialogOpen ? (
+        <ConnectionDialog
+          onClose={() => {
+            setIsConnectionDialogOpen(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

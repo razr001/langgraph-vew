@@ -1,6 +1,20 @@
 import type { DebuggerSessionId } from '@langgraph-view/debugger-core';
 import type { LangGraphConnectionId } from '@langgraph-view/langgraph-client';
 
+export { buildApp, type AppDependencies } from './app.js';
+export {
+  createConnectionService,
+  type ConnectionInput,
+  type ConnectionService,
+  type ConnectionSummary,
+  type CreateConnectionResult,
+} from './connections/connection-service.js';
+export {
+  createInMemoryConnectionStore,
+  type ConnectionStore,
+  type StoredConnection,
+} from './connections/connection-store.js';
+
 export interface ServiceContext {
   connectionId: LangGraphConnectionId;
   sessionId?: DebuggerSessionId;
