@@ -6,6 +6,7 @@ import type { DebuggerEvent, NodeExecutionState } from '@langgraph-view/debugger
 
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
 import { RunInspector } from '../runs/run-inspector.js';
+import { CheckpointPanel } from '../debugger/checkpoint-panel.js';
 
 const GraphCanvas = lazy(async () => {
   const module = await import('../graphs/graph-canvas.js');
@@ -29,12 +30,14 @@ export function GraphWorkspace({
   onAssistantChange,
   onNodeSelect,
   selectedEvent,
+  threadId,
 }: {
   readonly connectionId?: string | undefined;
   readonly nodeStates?: Readonly<Record<string, NodeExecutionState>>;
   readonly onAssistantChange?: (assistantId: string | undefined) => void;
   readonly onNodeSelect?: (nodeId: string) => void;
   readonly selectedEvent?: DebuggerEvent | undefined;
+  readonly threadId?: string | undefined;
 }) {
   const { t } = useTranslation();
   const [assistantId, setAssistantId] = useState<string>();
@@ -134,6 +137,9 @@ export function GraphWorkspace({
           <h2 className="text-sm font-semibold">{t('inspector.title')}</h2>
         </div>
         <RunInspector event={selectedEvent} />
+        {connectionId && threadId ? (
+          <CheckpointPanel connectionId={connectionId} threadId={threadId} />
+        ) : null}
       </aside>
     </div>
   );

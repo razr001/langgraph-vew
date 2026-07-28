@@ -3,6 +3,11 @@ import type { LangGraphConnectionId } from '@langgraph-view/langgraph-client';
 
 export { buildApp, type AppDependencies } from './app.js';
 export {
+  createCheckpointService,
+  type CheckpointService,
+  type CheckpointSummary,
+} from './checkpoints/checkpoint-service.js';
+export {
   createConnectionService,
   type ConnectionInput,
   type ConnectionService,

@@ -33,6 +33,7 @@ export function AppShell() {
   const [isRunComposerOpen, setIsRunComposerOpen] = useState(false);
   const [runEvents, setRunEvents] = useState<readonly DebuggerEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>();
+  const [activeThreadId, setActiveThreadId] = useState<string>();
   const selectedEvent = runEvents.find((event) => event.eventId === selectedEventId);
 
   useEffect(() => {
@@ -131,6 +132,7 @@ export function AppShell() {
             setSelectedEventId(event?.eventId);
           }}
           selectedEvent={selectedEvent}
+          threadId={activeThreadId}
         />
 
         <RunTimeline
@@ -169,6 +171,7 @@ export function AppShell() {
               ),
             );
           }}
+          onThreadChange={setActiveThreadId}
         />
       ) : null}
     </div>

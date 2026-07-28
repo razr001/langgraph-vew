@@ -3,6 +3,10 @@ import { randomUUID } from 'node:crypto';
 import Fastify, { LogController, type FastifyReply, type FastifyRequest } from 'fastify';
 
 import {
+  createCheckpointService,
+  type CheckpointService,
+} from './checkpoints/checkpoint-service.js';
+import {
   createConnectionService,
   type ConnectionInput,
   type ConnectionService,
@@ -17,6 +21,7 @@ import { createRunService, type RunInput, type RunService } from './runs/run-ser
 
 export interface AppDependencies {
   readonly connectionService?: ConnectionService;
+  readonly checkpointService?: CheckpointService;
   readonly connectionStore?: ConnectionStore;
   readonly graphService?: GraphService;
   readonly runService?: RunService;
@@ -56,6 +61,8 @@ export function buildApp(dependencies: AppDependencies = {}) {
     logger: false,
   });
   const connectionStore = dependencies.connectionStore ?? createInMemoryConnectionStore();
+  const checkpointService =
+    dependencies.checkpointService ?? createCheckpointService({ connectionStore, requestJson });
   const connectionService =
     dependencies.connectionService ??
     createConnectionService({
@@ -99,6 +106,20 @@ export function buildApp(dependencies: AppDependencies = {}) {
       const result = await graphService.getTopology(
         request.params.connectionId,
         request.params.assistantId,
+      );
+      return result.ok
+        ? reply.send({ data: result.value })
+        : reply.code(result.error.code === 'CONNECTION_NOT_FOUND' ? 404 : 502).send({
+            error: result.error,
+          });
+    },
+  );
+  app.get<{ Params: { connectionId: string; threadId: string } }>(
+    '/api/connections/:connectionId/threads/:threadId/checkpoints',
+    async (request, reply) => {
+      const result = await checkpointService.list(
+        request.params.connectionId,
+        request.params.threadId,
       );
       return result.ok
         ? reply.send({ data: result.value })

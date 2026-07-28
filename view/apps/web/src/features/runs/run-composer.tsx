@@ -16,6 +16,7 @@ export function RunComposer({
   debuggerStatus,
   onClose,
   onEvent,
+  onThreadChange,
 }: {
   readonly assistantId: string;
   readonly capabilities: CapabilitySet;
@@ -23,6 +24,7 @@ export function RunComposer({
   readonly debuggerStatus: DebuggerStatus;
   readonly onClose: () => void;
   readonly onEvent: (event: DebuggerEvent) => void;
+  readonly onThreadChange: (threadId: string) => void;
 }) {
   const { t } = useTranslation();
   const [input, setInput] = useState(
@@ -96,6 +98,7 @@ export function RunComposer({
       nextThreadId = response.headers.get('x-thread-id') ?? undefined;
       if (!nextThreadId) throw new Error('THREAD_ID_MISSING');
       setThreadId(nextThreadId);
+      onThreadChange(nextThreadId);
       mapper = createRunEventMapper(nextThreadId);
       await consume(response);
     } catch {

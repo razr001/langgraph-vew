@@ -269,12 +269,12 @@ pause, continue, step-over, and stop controls.
 schema-aware state changes side by side.
 
 **Acceptance criteria:**
-- [ ] Checkpoint ancestry and active position are visible.
-- [ ] Added, removed, and changed state paths are distinguishable.
-- [ ] Large histories and states are virtualized.
+- [x] Checkpoint ancestry and active position are visible.
+- [x] Added, removed, and changed state paths are distinguishable.
+- [x] Large histories and states are virtualized.
 
 **Verification:**
-- [ ] `pnpm --filter web test -- checkpoint`
+- [x] `pnpm --filter web test -- checkpoint`
 - [ ] Manual check: inspect branched and large-state fixtures.
 
 **Dependencies:** T09, T11  
