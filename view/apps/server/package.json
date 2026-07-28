@@ -1,0 +1,20 @@
+{
+  "name": "@langgraph-view/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --build",
+    "dev": "tsc --build --watch --preserveWatchOutput",
+    "typecheck": "tsc --build --pretty false"
+  },
+  "dependencies": {
+    "@langgraph-view/debugger-core": "workspace:*",
+    "@langgraph-view/langgraph-client": "workspace:*"
+  },
+  "devDependencies": {
+    "@langgraph-view/config": "workspace:*",
+    "@types/node": "26.1.2",
+    "typescript": "catalog:"
+  }
+}

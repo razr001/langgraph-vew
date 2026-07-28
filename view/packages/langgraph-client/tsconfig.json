@@ -1,0 +1,12 @@
+{
+  "extends": "@langgraph-view/config/typescript/base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
+    "rootDir": "src",
+    "target": "ES2024"
+  },
+  "include": ["src/**/*.ts"]
+}
