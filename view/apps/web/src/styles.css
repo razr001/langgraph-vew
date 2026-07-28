@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+@source "../../../packages/ui/src/**/*.{ts,tsx}";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-background: var(--background);
+  --color-border: var(--border);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --font-sans: 'IBM Plex Sans Variable', sans-serif;
+  --radius-md: 0.375rem;
+}
+
+:root {
+  color-scheme: light;
+  --accent: oklch(0.94 0.016 196);
+  --accent-foreground: oklch(0.25 0.025 215);
+  --background: oklch(0.985 0.004 220);
+  --border: oklch(0.89 0.009 220);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.018 230);
+  --muted: oklch(0.96 0.006 220);
+  --muted-foreground: oklch(0.5 0.018 225);
+  --primary: oklch(0.5 0.105 190);
+  --primary-foreground: oklch(0.99 0.002 190);
+  --ring: oklch(0.59 0.11 190);
+  --sidebar: oklch(0.2 0.022 230);
+  --sidebar-foreground: oklch(0.92 0.008 220);
+}
+
+.dark {
+  color-scheme: dark;
+  --accent: oklch(0.28 0.027 220);
+  --accent-foreground: oklch(0.92 0.01 210);
+  --background: oklch(0.16 0.016 230);
+  --border: oklch(0.29 0.018 225);
+  --card: oklch(0.2 0.018 230);
+  --card-foreground: oklch(0.92 0.008 220);
+  --muted: oklch(0.235 0.017 225);
+  --muted-foreground: oklch(0.68 0.014 220);
+  --primary: oklch(0.7 0.115 185);
+  --primary-foreground: oklch(0.17 0.018 225);
+  --ring: oklch(0.7 0.115 185);
+  --sidebar: oklch(0.12 0.014 230);
+  --sidebar-foreground: oklch(0.86 0.01 220);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background: var(--background);
+    color: var(--card-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings:
+      'ss02' 1,
+      'cv11' 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+}
+
+.graph-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--border) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--border) 55%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 24px 24px;
+}

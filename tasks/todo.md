@@ -47,21 +47,21 @@ the composite verification command.
 `view/package.json`  
 **Estimated scope:** Medium (5 files)
 
-## T03: Build the bilingual application shell
+## T03: Build the bilingual application shell — Complete
 
 **Description:** Add Tailwind CSS, shadcn/ui foundations, responsive navigation,
 theme tokens, and typed English/Chinese catalogs.
 
 **Acceptance criteria:**
-- [ ] Shell supports keyboard navigation, light/dark themes, and responsive
+- [x] Shell supports keyboard navigation, light/dark themes, and responsive
   layouts.
-- [ ] Language switching covers every visible shell message and persists as a
+- [x] Language switching covers every visible shell message and persists as a
   preference.
-- [ ] Catalog parity validation fails on missing keys.
+- [x] Catalog parity validation fails on missing keys.
 
 **Verification:**
-- [ ] `pnpm --filter web test`
-- [ ] Manual check: switch locale/theme at desktop and narrow widths.
+- [x] `pnpm --filter @langgraph-view/web test`
+- [x] Manual check: switch locale/theme at 320, 768, 1024, and 1440 pixels.
 
 **Dependencies:** T01, T02  
 **Files likely touched:** `view/apps/web/src/app.tsx`,
@@ -71,8 +71,8 @@ theme tokens, and typed English/Chinese catalogs.
 
 ## Checkpoint A1: Foundation
 
-- [ ] `pnpm verify` passes from a clean install.
-- [ ] The bilingual shell is accessible by keyboard.
+- [x] `pnpm verify` passes from a clean install.
+- [x] The bilingual shell is accessible by keyboard.
 - [ ] Project owner reviews the foundation before protocol work continues.
 
 ## T04: Define normalized LangGraph contracts

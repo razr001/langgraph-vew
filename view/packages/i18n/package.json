@@ -5,13 +5,17 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
       "default": "./dist/index.js"
     }
   },
   "scripts": {
     "build": "tsc --build",
     "typecheck": "tsc --build --pretty false"
+  },
+  "dependencies": {
+    "i18next": "26.3.6"
   },
   "devDependencies": {
     "@langgraph-view/config": "workspace:*",

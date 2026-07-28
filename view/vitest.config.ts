@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    exclude: ['**/dist/**', '**/node_modules/**'],
     coverage: {
       exclude: ['**/*.d.ts', '**/*.test.{ts,tsx}', 'packages/ui/src/components/ui/**'],
       include: [
