@@ -48,6 +48,7 @@ export function createRunEventMapper(threadId: string) {
           sequence,
           runId,
           threadId,
+          payload: frame.data,
         };
       }
       if (frame.event === 'events' && isRecord(frame.data)) {
@@ -61,12 +62,14 @@ export function createRunEventMapper(threadId: string) {
                 eventId: `stream-${String(sequence)}`,
                 sequence,
                 nodeId: name,
+                payload: frame.data,
               }
             : {
                 type: 'node.completed',
                 eventId: `stream-${String(sequence)}`,
                 sequence,
                 nodeId: name,
+                payload: frame.data,
               };
         }
       }
@@ -79,6 +82,7 @@ export function createRunEventMapper(threadId: string) {
           sequence,
           code: typeof data.error === 'string' ? data.error : 'UPSTREAM_STREAM_FAILED',
           message: typeof data.message === 'string' ? data.message : 'The run stream failed.',
+          payload: frame.data,
         };
       }
       if (frame.event === 'end') {

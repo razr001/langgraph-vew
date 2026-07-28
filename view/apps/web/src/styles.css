@@ -21,6 +21,11 @@
 .react-flow__node.graph-node-failed {
   border-color: var(--color-red-500);
 }
+
+.timeline-event {
+  content-visibility: auto;
+  contain-intrinsic-size: 11rem 2.5rem;
+}
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
 @custom-variant dark (&:where(.dark, .dark *));
 

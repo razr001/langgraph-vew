@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Box, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { NodeExecutionState } from '@langgraph-view/debugger-core';
+import type { DebuggerEvent, NodeExecutionState } from '@langgraph-view/debugger-core';
 
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
+import { RunInspector } from '../runs/run-inspector.js';
 
 const GraphCanvas = lazy(async () => {
   const module = await import('../graphs/graph-canvas.js');
@@ -26,10 +27,14 @@ export function GraphWorkspace({
   connectionId,
   nodeStates = {},
   onAssistantChange,
+  onNodeSelect,
+  selectedEvent,
 }: {
   readonly connectionId?: string | undefined;
   readonly nodeStates?: Readonly<Record<string, NodeExecutionState>>;
   readonly onAssistantChange?: (assistantId: string | undefined) => void;
+  readonly onNodeSelect?: (nodeId: string) => void;
+  readonly selectedEvent?: DebuggerEvent | undefined;
 }) {
   const { t } = useTranslation();
   const [assistantId, setAssistantId] = useState<string>();
@@ -118,7 +123,7 @@ export function GraphWorkspace({
         ) : null}
         {graph.nodes.length ? (
           <Suspense fallback={<CanvasMessage message={t('graph.loading')} />}>
-            <GraphCanvas edges={graph.edges} nodes={graph.nodes} />
+            <GraphCanvas edges={graph.edges} nodes={graph.nodes} onNodeSelect={onNodeSelect} />
           </Suspense>
         ) : (
           <CanvasMessage message={message} />
@@ -128,15 +133,7 @@ export function GraphWorkspace({
         <div className="border-b px-4 py-3">
           <h2 className="text-sm font-semibold">{t('inspector.title')}</h2>
         </div>
-        <div className="grid min-h-44 place-items-center p-6 text-center">
-          <div>
-            <Box aria-hidden="true" className="mx-auto mb-3 size-8 text-muted-foreground/55" />
-            <h3 className="text-sm font-medium">{t('inspector.empty.title')}</h3>
-            <p className="mx-auto mt-1 max-w-52 text-xs leading-5 text-muted-foreground">
-              {t('inspector.empty.description')}
-            </p>
-          </div>
-        </div>
+        <RunInspector event={selectedEvent} />
       </aside>
     </div>
   );

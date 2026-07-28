@@ -2,6 +2,7 @@ import { Button } from '@langgraph-view/ui';
 import {
   createDebuggerState,
   reduceDebuggerState,
+  type DebuggerEvent,
   type DebuggerState,
 } from '@langgraph-view/debugger-core';
 import { Check, Languages, Moon, Play, Plus, Sun, Waypoints } from 'lucide-react';
@@ -12,6 +13,7 @@ import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { WorkspaceSidebar } from '../features/workspace/workspace-sidebar.js';
 import { ConnectionDialog } from '../features/connections/connection-dialog.js';
 import { RunComposer } from '../features/runs/run-composer.js';
+import { RunTimeline } from '../features/runs/run-timeline.js';
 
 type Theme = 'dark' | 'light';
 
@@ -27,6 +29,9 @@ export function AppShell() {
   const [assistantId, setAssistantId] = useState<string>();
   const [debuggerState, setDebuggerState] = useState<DebuggerState>(createDebuggerState);
   const [isRunComposerOpen, setIsRunComposerOpen] = useState(false);
+  const [runEvents, setRunEvents] = useState<readonly DebuggerEvent[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState<string>();
+  const selectedEvent = runEvents.find((event) => event.eventId === selectedEventId);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -117,18 +122,20 @@ export function AppShell() {
           connectionId={connectionId}
           nodeStates={debuggerState.nodes}
           onAssistantChange={setAssistantId}
+          onNodeSelect={(nodeId) => {
+            const event = [...runEvents]
+              .reverse()
+              .find((candidate) => 'nodeId' in candidate && candidate.nodeId === nodeId);
+            setSelectedEventId(event?.eventId);
+          }}
+          selectedEvent={selectedEvent}
         />
 
-        <section aria-labelledby="timeline-title" className="border-t bg-card">
-          <div className="flex h-10 items-center gap-2 px-4">
-            <h2 className="text-xs font-semibold" id="timeline-title">
-              {t('timeline.title')}
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              {debuggerState.status === 'idle' ? t('timeline.empty') : debuggerState.status}
-            </span>
-          </div>
-        </section>
+        <RunTimeline
+          events={runEvents}
+          onSelect={setSelectedEventId}
+          selectedEventId={selectedEventId}
+        />
       </main>
       {isConnectionDialogOpen ? (
         <ConnectionDialog
@@ -148,6 +155,8 @@ export function AppShell() {
             setIsRunComposerOpen(false);
           }}
           onEvent={(event) => {
+            setRunEvents((events) => (event.type === 'run.started' ? [event] : [...events, event]));
+            setSelectedEventId(event.eventId);
             setDebuggerState((state) =>
               reduceDebuggerState(
                 event.type === 'run.started' ? createDebuggerState() : state,

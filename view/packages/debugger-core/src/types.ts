@@ -49,6 +49,7 @@ export interface DebuggerState {
 interface EventEnvelope {
   readonly eventId: string;
   readonly sequence: number;
+  readonly payload?: unknown;
 }
 
 export type DebuggerEvent =

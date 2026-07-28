@@ -198,12 +198,12 @@ and display live node status on the graph.
 input/output, state, errors, metadata, timing, logs, and usage.
 
 **Acceptance criteria:**
-- [ ] Selecting an event or node reveals all available normalized details.
-- [ ] Missing optional metrics are represented explicitly.
-- [ ] Large payload rendering remains responsive and copyable.
+- [x] Selecting an event or node reveals all available normalized details.
+- [x] Missing optional metrics are represented explicitly.
+- [x] Large payload rendering remains responsive and copyable.
 
 **Verification:**
-- [ ] `pnpm --filter web test -- run-inspector`
+- [x] `pnpm --filter web test -- run-inspector`
 - [ ] Manual check: inspect success, error, and large-payload fixtures.
 
 **Dependencies:** T08  
