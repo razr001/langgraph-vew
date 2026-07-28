@@ -43,6 +43,14 @@ export function createRunEventMapper(threadId: string) {
   const seenFrameIds = new Set<string>();
 
   return {
+    complete(): DebuggerEvent {
+      sequence += 1;
+      return {
+        type: 'run.completed',
+        eventId: `stream-${String(sequence)}`,
+        sequence,
+      };
+    },
     control(type: 'run.cancel.requested' | 'run.cancelled'): DebuggerEvent {
       sequence += 1;
       return {

@@ -38,6 +38,18 @@ function fieldType(schema: JsonObject): string {
   return isJsonObject(schema.properties) ? 'object' : 'string';
 }
 
+const messageInputSchema: JsonObject = {
+  type: 'array',
+  items: {
+    type: 'object',
+    required: ['role', 'content'],
+    properties: {
+      role: { type: 'string' },
+      content: { type: 'string' },
+    },
+  },
+};
+
 export function createRunInputModel(
   inputSchema: JsonObject | undefined,
   stateSchema: JsonObject | undefined,
@@ -47,6 +59,12 @@ export function createRunInputModel(
     Object.entries(properties(stateSchema)).filter(([key]) => !(key in inputProperties)),
   );
   const mergedProperties = { ...inputProperties, ...stateOnlyProperties };
+  const validationProperties = Object.fromEntries(
+    Object.entries(mergedProperties).map(([key, schema]) => [
+      key,
+      key === 'messages' ? messageInputSchema : schema,
+    ]),
+  );
   const required = new Set([...requiredKeys(stateSchema), ...requiredKeys(inputSchema)]);
   const fields = Object.entries(mergedProperties).flatMap(([key, candidate]) => {
     if (!isJsonObject(candidate)) return [];
@@ -65,7 +83,7 @@ export function createRunInputModel(
     fields,
     schema: {
       type: 'object',
-      properties: mergedProperties,
+      properties: validationProperties,
       ...(required.size > 0 ? { required: [...required] } : {}),
     },
   };

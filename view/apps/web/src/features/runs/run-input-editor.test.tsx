@@ -41,6 +41,54 @@ function renderEditor(onSubmit: (value: Readonly<Record<string, unknown>>) => vo
 }
 
 describe('RunInputEditor', () => {
+  it('accepts the role/content shorthand used by LangGraph message inputs', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <RunInputEditor
+          inputSchema={{
+            $defs: {
+              HumanMessage: {
+                type: 'object',
+                required: ['content'],
+                properties: {
+                  content: { type: 'string' },
+                  type: { const: 'human', default: 'human', type: 'string' },
+                },
+              },
+              AIMessage: {
+                type: 'object',
+                required: ['content'],
+                properties: {
+                  content: { type: 'string' },
+                  type: { const: 'ai', default: 'ai', type: 'string' },
+                },
+              },
+            },
+            type: 'object',
+            properties: {
+              messages: {
+                type: 'array',
+                items: {
+                  oneOf: [{ $ref: '#/$defs/HumanMessage' }, { $ref: '#/$defs/AIMessage' }],
+                },
+              },
+            },
+          }}
+          onSubmit={onSubmit}
+        />
+      </I18nextProvider>,
+    );
+
+    await user.type(screen.getByRole('textbox', { name: 'Message 1 content' }), 'Hello agent');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      messages: [{ role: 'user', content: 'Hello agent' }],
+    });
+  });
+
   it('places input fields before state-only fields while preserving input definitions', () => {
     const model = createRunInputModel(
       {

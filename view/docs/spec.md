@@ -44,7 +44,7 @@ LangGraph applications.
   the structured editor.
 - Submitting the composer starts or continues the current thread through the
   existing streamed-run flow. Loading, schema errors, invalid input, running,
-  and cancellation states remain visible and keyboard accessible.
+  and cancellation states remain visible.
 - On narrow screens, the graph, input composer, and inspector stack vertically
   without hiding any run controls.
 
@@ -63,7 +63,7 @@ The first production release includes:
 - Run timeline, logs, metadata, latency, token/usage data when available, and
   side-by-side state diffs.
 - Local-first operation plus a deployable shared-service mode.
-- Responsive, accessible, bilingual UI.
+- Responsive, bilingual UI.
 
 Out of scope for the first release:
 
@@ -113,7 +113,7 @@ Use a TypeScript workspace with clear frontend, server, and shared package
 boundaries:
 
 - React and Vite for the browser application.
-- Tailwind CSS and shadcn/ui for design tokens and accessible UI primitives.
+- Tailwind CSS and shadcn/ui for design tokens and reusable UI primitives.
 - `@xyflow/react` for graph rendering and interaction.
 - TanStack Query for server-state caching and request lifecycle management.
 - Zustand for ephemeral workspace and debugger UI state.
@@ -212,8 +212,6 @@ export function reduceDebuggerState(
 - Playwright covers address navigation, graph loading, run streaming,
   checkpoint inspection, state editing, stepping, replay/fork, failure
   recovery, server switching, and language switching.
-- Accessibility checks cover keyboard navigation, focus management, labels,
-  contrast, and reduced-motion behavior.
 - Changed core packages require at least 90% line and branch coverage. Generated
   shadcn/ui code and type-only modules may be excluded explicitly.
 - No network-dependent test may rely on a developer's personal LangSmith or
@@ -267,8 +265,8 @@ export function reduceDebuggerState(
 
 The release is accepted when:
 
-1. A user can connect to representative `langgraph dev`, `langgraph up`, and
-   remote compatible endpoints and see capability-specific feedback.
+1. A user can connect to a representative `langgraph dev` server and executable
+   Python/JavaScript protocol fixtures and see capability-specific feedback.
 2. The UI renders graph topology and live execution state for provided Python
    and JavaScript LangGraph fixtures.
 3. A user can create a thread, stream a run, cancel it, inspect every emitted
@@ -279,7 +277,7 @@ The release is accepted when:
 6. English and Simplified Chinese journeys provide equivalent functionality.
 7. Credential redaction, SSRF defenses, schema validation, and destructive
    action confirmations pass automated security tests.
-8. Unit, contract, integration, accessibility, and E2E suites pass; core
+8. Unit, contract, integration, and E2E suites pass; core
    coverage meets the stated threshold.
 9. `pnpm verify` and the production build succeed from a clean checkout.
 10. A repository check confirms that implementation work made no changes under

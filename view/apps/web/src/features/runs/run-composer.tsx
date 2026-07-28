@@ -96,7 +96,8 @@ export function RunComposer({
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let remainder = '';
-      let completed = false;
+      let started = false;
+      let terminal = false;
       let chunk = await reader.read();
       while (!chunk.done) {
         if (!isCurrent()) {
@@ -109,17 +110,27 @@ export function RunComposer({
           if (frame.id) lastEventId = frame.id;
           const event = mapper.map(frame);
           if (event?.type === 'run.started') {
+            started = true;
             runId = event.runId;
             if (nextThreadId && isCurrent()) {
               activeRun.current = { mapper, runId, threadId: nextThreadId };
             }
           }
           if (event && isCurrent()) onEvent(event);
-          if (event?.type === 'run.completed' || event?.type === 'run.failed') completed = true;
+          if (
+            event?.type === 'run.completed' ||
+            event?.type === 'run.failed' ||
+            event?.type === 'run.interrupted'
+          ) {
+            terminal = true;
+          }
         }
         chunk = await reader.read();
       }
-      if (!completed) throw new Error('STREAM_DISCONNECTED');
+      if (!terminal) {
+        if (!started) throw new Error('STREAM_DISCONNECTED');
+        if (isCurrent()) onEvent(mapper.complete());
+      }
     }
 
     try {
@@ -211,6 +222,8 @@ export function RunComposer({
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let remainder = '';
+      let started = false;
+      let terminal = false;
       for (;;) {
         const chunk = await reader.read();
         if (chunk.done) break;
@@ -222,9 +235,18 @@ export function RunComposer({
         remainder = parsed.remainder;
         for (const frame of parsed.frames) {
           const event = mapper.map(frame);
+          if (event?.type === 'run.started') started = true;
+          if (
+            event?.type === 'run.completed' ||
+            event?.type === 'run.failed' ||
+            event?.type === 'run.interrupted'
+          ) {
+            terminal = true;
+          }
           if (event && isCurrent()) onEvent(event);
         }
       }
+      if (started && !terminal && isCurrent()) onEvent(mapper.complete());
     } catch {
       if (isCurrent()) setError(t('run.error.stream'));
     } finally {

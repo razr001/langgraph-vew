@@ -165,15 +165,12 @@ describe('RunComposer', () => {
 
     view.unmount();
     resolveRun?.(
-      new Response(
-        ['id: 1', 'event: metadata', 'data: {"run_id":"late-run"}', '', ''].join('\n'),
-        {
-          headers: {
-            'content-type': 'text/event-stream',
-            'x-thread-id': 'late-thread',
-          },
+      new Response(['id: 1', 'event: metadata', 'data: {"run_id":"late-run"}', '', ''].join('\n'), {
+        headers: {
+          'content-type': 'text/event-stream',
+          'x-thread-id': 'late-thread',
         },
-      ),
+      }),
     );
     await waitFor(() => {
       expect(runSignal?.aborted).toBe(true);
@@ -193,17 +190,7 @@ describe('RunComposer', () => {
         Promise.resolve(
           init?.method
             ? new Response(
-                [
-                  'id: 1',
-                  'event: metadata',
-                  'data: {"run_id":"active-run"}',
-                  '',
-                  'id: 2',
-                  'event: end',
-                  'data: {}',
-                  '',
-                  '',
-                ].join('\n'),
+                ['id: 1', 'event: metadata', 'data: {"run_id":"active-run"}', '', ''].join('\n'),
                 { headers: { 'x-thread-id': 'active-thread' } },
               )
             : new Response(
@@ -248,5 +235,8 @@ describe('RunComposer', () => {
     expect(onEvent).toHaveBeenCalledWith(
       expect.objectContaining({ runId: 'active-run', type: 'run.started' }),
     );
+    await waitFor(() => {
+      expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'run.completed' }));
+    });
   });
 });
