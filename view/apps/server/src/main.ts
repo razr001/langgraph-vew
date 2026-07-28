@@ -1,8 +1,17 @@
+import { join } from 'node:path';
+
 import { buildApp } from './app.js';
+import { createWorkspaceConnectionStore } from './connections/connection-store.js';
+import { createFileWorkspaceStore } from './storage/workspace-store.js';
 
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 3030);
-const app = buildApp();
+const dataDirectory = process.env.LANGGRAPH_VIEW_DATA_DIR ?? join(process.cwd(), '.data');
+const workspaceStore = createFileWorkspaceStore(join(dataDirectory, 'workspace.json'));
+const app = buildApp({
+  workspaceStore,
+  connectionStore: createWorkspaceConnectionStore(workspaceStore),
+});
 
 await app.listen({ host, port });
 

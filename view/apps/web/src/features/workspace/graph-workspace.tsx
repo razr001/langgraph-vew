@@ -18,6 +18,11 @@ interface AssistantDto {
   readonly assistantId: string;
   readonly name: string;
 }
+interface WorkspaceDto {
+  readonly graphLayouts: Readonly<
+    Record<string, Readonly<Record<string, { readonly x: number; readonly y: number }>>>
+  >;
+}
 
 async function getJson<Value>(url: string): Promise<Value> {
   const response = await fetch(url);
@@ -70,19 +75,29 @@ export function GraphWorkspace({
       ),
     enabled: connectionId !== undefined && assistantId !== undefined,
   });
+  const workspace = useQuery({
+    queryKey: ['workspace'],
+    queryFn: () => getJson<WorkspaceDto>('/api/workspace'),
+  });
   const graph = useMemo(() => {
     const layout = topology.data ? layoutGraph(topology.data) : { nodes: [], edges: [] };
+    const savedLayout = assistantId ? workspace.data?.graphLayouts[assistantId] : undefined;
     const searched = highlightGraphNodes(layout.nodes, searchQuery);
     return {
       ...layout,
       nodes: searched.map((node) => {
+        const position = savedLayout?.[node.id] ?? node.position;
         const status = nodeStates[node.id]?.status;
         return status
-          ? { ...node, className: `${node.className ?? ''} graph-node-${status}`.trim() }
-          : node;
+          ? {
+              ...node,
+              position,
+              className: `${node.className ?? ''} graph-node-${status}`.trim(),
+            }
+          : { ...node, position };
       }),
     };
-  }, [nodeStates, searchQuery, topology.data]);
+  }, [assistantId, nodeStates, searchQuery, topology.data, workspace.data?.graphLayouts]);
   const message =
     assistants.isError || topology.isError
       ? t('graph.error')
@@ -133,7 +148,19 @@ export function GraphWorkspace({
         ) : null}
         {graph.nodes.length ? (
           <Suspense fallback={<CanvasMessage message={t('graph.loading')} />}>
-            <GraphCanvas edges={graph.edges} nodes={graph.nodes} onNodeSelect={onNodeSelect} />
+            <GraphCanvas
+              edges={graph.edges}
+              nodes={graph.nodes}
+              onLayoutChange={(layout) => {
+                if (!assistantId) return;
+                void fetch(`/api/workspace/layouts/${encodeURIComponent(assistantId)}`, {
+                  method: 'PUT',
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify(layout),
+                });
+              }}
+              onNodeSelect={onNodeSelect}
+            />
           </Suspense>
         ) : (
           <CanvasMessage message={message} />

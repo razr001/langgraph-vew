@@ -315,13 +315,13 @@ metadata, preferences, and graph layouts, excluding runtime truth and plaintext
 secrets.
 
 **Acceptance criteria:**
-- [ ] Restart preserves non-secret workspace settings and layout.
-- [ ] Storage versioning supports forward migrations and recovery.
-- [ ] Runtime thread/run/checkpoint data is not treated as authoritative.
+- [x] Restart preserves non-secret workspace settings and layout.
+- [x] Storage versioning supports forward migrations and recovery.
+- [x] Runtime thread/run/checkpoint data is not treated as authoritative.
 
 **Verification:**
-- [ ] `pnpm --filter server test -- workspace-store`
-- [ ] Restart integration test confirms persistence and secret exclusion.
+- [x] `pnpm --filter server test -- workspace-store`
+- [x] Restart integration test confirms persistence and secret exclusion.
 
 **Dependencies:** T05, T06  
 **Files likely touched:** `view/apps/server/src/storage/workspace-store.ts`,

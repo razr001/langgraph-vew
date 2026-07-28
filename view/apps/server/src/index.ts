@@ -16,6 +16,7 @@ export {
 } from './connections/connection-service.js';
 export {
   createInMemoryConnectionStore,
+  createWorkspaceConnectionStore,
   type ConnectionStore,
   type StoredConnection,
 } from './connections/connection-store.js';
@@ -28,6 +29,12 @@ export {
   type RunService,
   type StartRunResult,
 } from './runs/run-service.js';
+export {
+  createFileWorkspaceStore,
+  createInMemoryWorkspaceStore,
+  type WorkspaceSnapshot,
+  type WorkspaceStore,
+} from './storage/workspace-store.js';
 
 export interface ServiceContext {
   connectionId: LangGraphConnectionId;

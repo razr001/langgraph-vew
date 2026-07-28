@@ -23,6 +23,11 @@ import {
   type RunInput,
   type RunService,
 } from './runs/run-service.js';
+import {
+  createInMemoryWorkspaceStore,
+  parseWorkspaceUpdate,
+  type WorkspaceStore,
+} from './storage/workspace-store.js';
 
 export interface AppDependencies {
   readonly connectionService?: ConnectionService;
@@ -30,6 +35,7 @@ export interface AppDependencies {
   readonly connectionStore?: ConnectionStore;
   readonly graphService?: GraphService;
   readonly runService?: RunService;
+  readonly workspaceStore?: WorkspaceStore;
 }
 
 async function relayStream(
@@ -80,8 +86,33 @@ export function buildApp(dependencies: AppDependencies = {}) {
     dependencies.graphService ?? createGraphService({ connectionStore, requestJson });
   const runService =
     dependencies.runService ?? createRunService({ connectionStore, requestJson, requestStream });
+  const workspaceStore = dependencies.workspaceStore ?? createInMemoryWorkspaceStore();
 
   app.get('/api/health', () => ({ status: 'ok' }));
+  app.get('/api/workspace', () => ({ data: workspaceStore.read() }));
+  app.put<{ Body: unknown }>('/api/workspace', async (request, reply) => {
+    const update = parseWorkspaceUpdate(request.body);
+    if (!update) {
+      return reply
+        .code(422)
+        .send({ error: { code: 'WORKSPACE_INPUT_INVALID', recoverable: true } });
+    }
+    workspaceStore.update(update);
+    return reply.send({ data: workspaceStore.read() });
+  });
+  app.patch<{ Body: unknown }>('/api/workspace/preferences', async (request, reply) => {
+    return workspaceStore.setPreferences(request.body)
+      ? reply.send({ data: workspaceStore.read().preferences })
+      : reply.code(422).send({ error: { code: 'WORKSPACE_INPUT_INVALID', recoverable: true } });
+  });
+  app.put<{ Body: unknown; Params: { graphId: string } }>(
+    '/api/workspace/layouts/:graphId',
+    async (request, reply) => {
+      return workspaceStore.setGraphLayout(request.params.graphId, request.body)
+        ? reply.send({ data: workspaceStore.read().graphLayouts[request.params.graphId] })
+        : reply.code(422).send({ error: { code: 'WORKSPACE_INPUT_INVALID', recoverable: true } });
+    },
+  );
   app.post<{ Body: ConnectionInput }>('/api/connections', async (request, reply) => {
     const result = await connectionService.create(request.body);
     if (!result.ok) {

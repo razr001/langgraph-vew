@@ -58,6 +58,11 @@ export function AppShell() {
     const locale = i18n.resolvedLanguage === 'zh-CN' ? 'en' : 'zh-CN';
     await i18n.changeLanguage(locale);
     localStorage.setItem('langgraph-view.locale', locale);
+    await fetch('/api/workspace/preferences', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ locale }),
+    }).catch(() => undefined);
   }
 
   return (
@@ -106,7 +111,15 @@ export function AppShell() {
           <Button
             aria-label={t('theme.change')}
             onClick={() => {
-              setTheme((current) => (current === 'dark' ? 'light' : 'dark'));
+              setTheme((current) => {
+                const next = current === 'dark' ? 'light' : 'dark';
+                void fetch('/api/workspace/preferences', {
+                  method: 'PATCH',
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({ theme: next }),
+                }).catch(() => undefined);
+                return next;
+              });
             }}
             size="icon"
             variant="ghost"
