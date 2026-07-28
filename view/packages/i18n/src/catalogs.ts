@@ -1,6 +1,10 @@
 const en = {
   'app.name': 'LangGraph View',
   'app.tagline': 'Visual runtime debugger',
+  'connection.address.connect': 'Connect to server',
+  'connection.address.form': 'Server navigation',
+  'connection.address.label': 'LangGraph server address',
+  'connection.address.placeholder': 'http://127.0.0.1:2024',
   'connection.add': 'Add connection',
   'connection.apiKey': 'API key (optional)',
   'connection.cancel': 'Cancel',
@@ -118,6 +122,10 @@ export type MessageKey = keyof typeof en;
 
 const zhCN = {
   'app.name': 'LangGraph View',
+  'connection.address.connect': '连接服务器',
+  'connection.address.form': '服务器导航',
+  'connection.address.label': 'LangGraph 服务器地址',
+  'connection.address.placeholder': 'http://127.0.0.1:2024',
   'connection.capabilities.limited': '部分能力受限',
   'connection.capabilities.unsupported': '暂不可用：{{capabilities}}',
   'checkpoint.diff': '状态变更',

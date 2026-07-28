@@ -70,7 +70,7 @@ export type ConnectToAddressResult =
   | { readonly ok: true; readonly value: ConnectedServer }
   | { readonly ok: false; readonly code: ConnectionErrorCode };
 
-type Request = (input: string, init?: RequestInit) => Promise<Response>;
+export type ConnectionRequest = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type CoordinatedConnectionResult =
   | { readonly status: 'completed'; readonly result: ConnectToAddressResult }
@@ -79,7 +79,7 @@ export type CoordinatedConnectionResult =
 export async function connectToAddress(
   address: string,
   options: {
-    readonly request?: Request;
+    readonly request?: ConnectionRequest;
     readonly signal?: AbortSignal;
   } = {},
 ): Promise<ConnectToAddressResult> {
@@ -115,7 +115,9 @@ export async function connectToAddress(
     : { ok: false, code: 'UPSTREAM_CONTRACT_INVALID' };
 }
 
-export function createConnectionRequestCoordinator(options: { readonly request?: Request } = {}) {
+export function createConnectionRequestCoordinator(
+  options: { readonly request?: ConnectionRequest } = {},
+) {
   let activeController: AbortController | undefined;
   let generation = 0;
 
