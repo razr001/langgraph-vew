@@ -142,7 +142,7 @@ Implementation starts only after the project owner approves this plan and
 Replace the connection-management dialog and sidebar action with a single
 browser-style address bar in the application header. A user enters a LangGraph
 server URL and presses Enter to connect. The BFF still creates an opaque,
-in-memory connection handle so upstream traffic remains server-side and all
+server-side connection handle so upstream traffic remains server-side and all
 existing graph, run, and checkpoint APIs keep their security boundary.
 
 ### Architecture Decisions

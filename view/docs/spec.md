@@ -17,8 +17,8 @@ LangGraph applications.
 
 ### Core user journeys
 
-1. Add a connection to a server started with `langgraph dev`, `langgraph up`,
-   or a compatible remote LangGraph API endpoint.
+1. Enter the address of a server started with `langgraph dev`, `langgraph up`,
+   or a compatible remote LangGraph API endpoint, then press Enter to connect.
 2. Discover projects and graphs, then inspect a graph as an interactive
    node-and-edge canvas.
 3. Create or select a thread, provide structured input, and stream a run.
@@ -52,7 +52,8 @@ LangGraph applications.
 
 The first production release includes:
 
-- Multiple saved connections, projects, graphs, threads, and runs.
+- One active address-driven server workspace with projects, graphs, threads,
+  and runs. Server addresses are navigation state, not saved connection records.
 - Graph visualization with search, zoom, minimap, selection, and execution
   status overlays.
 - Schema-aware JSON input and state editors.
@@ -83,9 +84,10 @@ Out of scope for the first release:
   not leak into UI components.
 - A connection capability handshake must detect supported endpoints and disable
   unsupported debugging actions with an explanation.
-- Connections may target local development, Docker-hosted, or remote LangGraph
-  API servers. API keys and other secrets must never be exposed to browser
-  persistence or logs.
+- The address bar may target local development, Docker-hosted, or remote
+  LangGraph API servers. The BFF creates an opaque server-side connection handle
+  after each successful navigation. API keys and other secrets are configured
+  server-side and must never be exposed to browser persistence, URLs, or logs.
 
 ### Initial reference baseline
 
@@ -204,9 +206,9 @@ export function reduceDebuggerState(
   supported LangGraph API variants.
 - Integration tests verify the BFF, capability handshake, stream relay,
   reconnection, cancellation, and credential redaction.
-- Playwright covers connection setup, graph loading, run streaming, checkpoint
-  inspection, state editing, stepping, replay/fork, failure recovery, and
-  language switching.
+- Playwright covers address navigation, graph loading, run streaming,
+  checkpoint inspection, state editing, stepping, replay/fork, failure
+  recovery, server switching, and language switching.
 - Accessibility checks cover keyboard navigation, focus management, labels,
   contrast, and reduced-motion behavior.
 - Changed core packages require at least 90% line and branch coverage. Generated

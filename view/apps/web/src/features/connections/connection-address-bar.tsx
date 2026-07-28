@@ -76,8 +76,18 @@ export function ConnectionAddressBar({
     onConnected(connection);
   }
 
+  const announcedStatus =
+    status === 'connecting'
+      ? t('connection.connecting')
+      : status === 'connected'
+        ? t(hasLimitedCapabilities ? 'connection.connectedLimited' : 'connection.connected')
+        : '';
+
   return (
     <div className="relative min-w-0 flex-1 md:max-w-2xl">
+      <p className="sr-only" role="status">
+        {announcedStatus}
+      </p>
       <form
         aria-busy={status === 'connecting'}
         aria-label={t('connection.address.form')}
@@ -113,7 +123,7 @@ export function ConnectionAddressBar({
         />
 
         <div
-          aria-live="polite"
+          aria-hidden="true"
           className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground sm:flex"
         >
           {status === 'connecting' ? (

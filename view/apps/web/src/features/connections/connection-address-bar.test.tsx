@@ -117,5 +117,6 @@ describe('ConnectionAddressBar', () => {
     await user.click(screen.getByRole('button', { name: 'Connect to server' }));
 
     expect(await screen.findByText('Limited capabilities')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Connected, limited capabilities');
   });
 });

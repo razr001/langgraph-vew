@@ -2,10 +2,15 @@ import { expect, test } from '@playwright/test';
 
 test('connects, renders a graph, streams a run, and switches locale', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Add connection' }).first().click();
-  await page.getByLabel('Server URL').fill('http://127.0.0.1:2124');
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  const address = page.getByRole('textbox', { name: 'LangGraph server address' });
+  await address.fill('http://127.0.0.1:1');
+  await address.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('The server could not be reached.');
+  await address.fill('http://127.0.0.1:2124');
+  await address.press('Enter');
+  await expect(
+    page.getByLabel('Server navigation').getByText('Connected', { exact: true }),
+  ).toBeVisible();
 
   await expect(page.getByLabel('Select graph')).toHaveValue('11111111-1111-4111-8111-111111111111');
   await expect(page.getByText('agent', { exact: true })).toBeVisible();
