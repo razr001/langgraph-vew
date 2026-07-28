@@ -42,7 +42,11 @@ export function createRunInputModel(
   inputSchema: JsonObject | undefined,
   stateSchema: JsonObject | undefined,
 ): RunInputModel {
-  const mergedProperties = { ...properties(stateSchema), ...properties(inputSchema) };
+  const inputProperties = properties(inputSchema);
+  const stateOnlyProperties = Object.fromEntries(
+    Object.entries(properties(stateSchema)).filter(([key]) => !(key in inputProperties)),
+  );
+  const mergedProperties = { ...inputProperties, ...stateOnlyProperties };
   const required = new Set([...requiredKeys(stateSchema), ...requiredKeys(inputSchema)]);
   const fields = Object.entries(mergedProperties).flatMap(([key, candidate]) => {
     if (!isJsonObject(candidate)) return [];

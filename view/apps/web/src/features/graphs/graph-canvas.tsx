@@ -24,6 +24,7 @@ export function GraphCanvas({
     <ReactFlow
       edges={[...edges]}
       fitView
+      fitViewOptions={{ padding: 0.25 }}
       nodes={visibleNodes}
       nodesConnectable={false}
       onNodeDragStop={() => {
@@ -42,7 +43,7 @@ export function GraphCanvas({
     >
       <Background />
       <Controls />
-      <MiniMap pannable zoomable />
+      <MiniMap className="hidden sm:block" pannable zoomable />
     </ReactFlow>
   );
 }

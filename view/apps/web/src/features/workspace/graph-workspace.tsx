@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DebuggerEvent, NodeExecutionState } from '@langgraph-view/debugger-core';
 import type { CapabilitySet } from '@langgraph-view/langgraph-client';
+import type { ReactNode } from 'react';
 
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
 import { RunInspector } from '../runs/run-inspector.js';
@@ -38,6 +39,7 @@ export function GraphWorkspace({
   onNodeSelect,
   onRunEvent,
   onThreadChange,
+  inputPanel,
   selectedEvent,
   threadId,
 }: {
@@ -48,6 +50,7 @@ export function GraphWorkspace({
   readonly onNodeSelect?: (nodeId: string) => void;
   readonly onRunEvent?: (event: DebuggerEvent) => void;
   readonly onThreadChange?: (threadId: string) => void;
+  readonly inputPanel?: ReactNode | undefined;
   readonly selectedEvent?: DebuggerEvent | undefined;
   readonly threadId?: string | undefined;
 }) {
@@ -106,66 +109,69 @@ export function GraphWorkspace({
         : t('graph.connect');
 
   return (
-    <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_19rem]">
-      <section
-        aria-label={t('workspace.graphs')}
-        className="relative min-h-[32rem] overflow-hidden border-b bg-muted/35 lg:border-r lg:border-b-0"
-      >
-        {assistants.data?.length ? (
-          <>
-            <select
-              aria-label={t('graph.select')}
-              className="field-input absolute top-3 left-3 z-10 w-52 bg-card"
-              onChange={(event) => {
-                setAssistantId(event.target.value);
-              }}
-              value={assistantId}
-            >
-              {assistants.data.map((assistant) => (
-                <option key={assistant.assistantId} value={assistant.assistantId}>
-                  {assistant.name}
-                </option>
-              ))}
-            </select>
-            <label className="absolute top-3 right-3 z-10">
-              <span className="sr-only">{t('toolbar.search')}</span>
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
-              />
-              <input
-                aria-label={t('toolbar.search')}
-                className="field-input w-48 bg-card pl-8"
+    <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
+      <div className="grid min-h-0 grid-rows-[minmax(28rem,1fr)_auto] lg:border-r">
+        <section
+          aria-label={t('workspace.graphs')}
+          className="relative min-h-[28rem] overflow-hidden bg-muted/35"
+        >
+          {assistants.data?.length ? (
+            <>
+              <select
+                aria-label={t('graph.select')}
+                className="field-input absolute top-3 left-3 z-10 w-40 bg-card sm:w-52"
                 onChange={(event) => {
-                  setSearchQuery(event.target.value);
+                  setAssistantId(event.target.value);
                 }}
-                placeholder={t('toolbar.search')}
-                type="search"
-                value={searchQuery}
+                value={assistantId}
+              >
+                {assistants.data.map((assistant) => (
+                  <option key={assistant.assistantId} value={assistant.assistantId}>
+                    {assistant.name}
+                  </option>
+                ))}
+              </select>
+              <label className="absolute top-3 right-3 z-10">
+                <span className="sr-only">{t('toolbar.search')}</span>
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+                />
+                <input
+                  aria-label={t('toolbar.search')}
+                  className="field-input w-40 bg-card pl-8 sm:w-48"
+                  onChange={(event) => {
+                    setSearchQuery(event.target.value);
+                  }}
+                  placeholder={t('toolbar.search')}
+                  type="search"
+                  value={searchQuery}
+                />
+              </label>
+            </>
+          ) : null}
+          {graph.nodes.length ? (
+            <Suspense fallback={<CanvasMessage message={t('graph.loading')} />}>
+              <GraphCanvas
+                edges={graph.edges}
+                nodes={graph.nodes}
+                onLayoutChange={(layout) => {
+                  if (!assistantId) return;
+                  void fetch(`/api/workspace/layouts/${encodeURIComponent(assistantId)}`, {
+                    method: 'PUT',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify(layout),
+                  });
+                }}
+                onNodeSelect={onNodeSelect}
               />
-            </label>
-          </>
-        ) : null}
-        {graph.nodes.length ? (
-          <Suspense fallback={<CanvasMessage message={t('graph.loading')} />}>
-            <GraphCanvas
-              edges={graph.edges}
-              nodes={graph.nodes}
-              onLayoutChange={(layout) => {
-                if (!assistantId) return;
-                void fetch(`/api/workspace/layouts/${encodeURIComponent(assistantId)}`, {
-                  method: 'PUT',
-                  headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify(layout),
-                });
-              }}
-              onNodeSelect={onNodeSelect}
-            />
-          </Suspense>
-        ) : (
-          <CanvasMessage message={message} />
-        )}
-      </section>
+            </Suspense>
+          ) : (
+            <CanvasMessage message={message} />
+          )}
+        </section>
+        {inputPanel}
+      </div>
       <aside aria-label={t('inspector.title')} className="min-h-52 bg-card">
         <div className="border-b px-4 py-3">
           <h2 className="text-sm font-semibold">{t('inspector.title')}</h2>

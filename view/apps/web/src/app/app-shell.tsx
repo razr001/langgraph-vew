@@ -6,7 +6,7 @@ import {
   type DebuggerState,
 } from '@langgraph-view/debugger-core';
 import type { CapabilitySet } from '@langgraph-view/langgraph-client';
-import { Check, Languages, Moon, Play, Plus, Sun, Waypoints } from 'lucide-react';
+import { Check, Languages, Moon, Plus, Sun, Waypoints } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -30,7 +30,6 @@ export function AppShell() {
   const [capabilities, setCapabilities] = useState<CapabilitySet>();
   const [assistantId, setAssistantId] = useState<string>();
   const [debuggerState, setDebuggerState] = useState<DebuggerState>(createDebuggerState);
-  const [isRunComposerOpen, setIsRunComposerOpen] = useState(false);
   const [runEvents, setRunEvents] = useState<readonly DebuggerEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>();
   const [activeThreadId, setActiveThreadId] = useState<string>();
@@ -133,17 +132,6 @@ export function AppShell() {
               <Moon aria-hidden="true" className="size-4" />
             )}
           </Button>
-          <Button
-            aria-label={t('run.start')}
-            disabled={!connectionId || !assistantId}
-            onClick={() => {
-              setIsRunComposerOpen(true);
-            }}
-            size="sm"
-          >
-            <Play aria-hidden="true" className="size-3.5 fill-current" />
-            <span className="hidden sm:inline">{t('run.start')}</span>
-          </Button>
         </header>
 
         <GraphWorkspace
@@ -159,6 +147,21 @@ export function AppShell() {
           }}
           onRunEvent={handleRunEvent}
           onThreadChange={setActiveThreadId}
+          inputPanel={
+            connectionId && assistantId && capabilities ? (
+              <RunComposer
+                activeNodeId={activeNodeId}
+                assistantId={assistantId}
+                capabilities={capabilities}
+                checkpointId={activeCheckpointId}
+                connectionId={connectionId}
+                debuggerStatus={debuggerState.status}
+                key={`${connectionId}:${assistantId}`}
+                onEvent={handleRunEvent}
+                onThreadChange={setActiveThreadId}
+              />
+            ) : null
+          }
           selectedEvent={selectedEvent}
           threadId={activeThreadId}
         />
@@ -178,21 +181,6 @@ export function AppShell() {
           onClose={() => {
             setIsConnectionDialogOpen(false);
           }}
-        />
-      ) : null}
-      {isRunComposerOpen && connectionId && assistantId && capabilities ? (
-        <RunComposer
-          assistantId={assistantId}
-          {...(activeNodeId ? { activeNodeId } : {})}
-          capabilities={capabilities}
-          {...(activeCheckpointId ? { checkpointId: activeCheckpointId } : {})}
-          connectionId={connectionId}
-          debuggerStatus={debuggerState.status}
-          onClose={() => {
-            setIsRunComposerOpen(false);
-          }}
-          onEvent={handleRunEvent}
-          onThreadChange={setActiveThreadId}
         />
       ) : null}
     </div>

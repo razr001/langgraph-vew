@@ -71,11 +71,20 @@ const server = createServer(async (request, response) => {
   if (url.pathname === `/assistants/${assistantId}/schemas`) {
     return json(response, 200, {
       graph_id: 'weather_agent',
-      input_schema: { type: 'object' },
+      input_schema: {
+        type: 'object',
+        required: ['messages'],
+        properties: {
+          messages: { type: 'array', title: 'Messages' },
+        },
+      },
       output_schema: { type: 'object' },
       state_schema: {
         type: 'object',
-        properties: { answer: { type: 'string' } },
+        properties: {
+          answer: { type: 'string', title: 'Answer' },
+          city: { type: 'string', title: 'City' },
+        },
       },
     });
   }

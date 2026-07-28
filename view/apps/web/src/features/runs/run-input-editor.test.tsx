@@ -9,6 +9,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RunInputEditor } from './run-input-editor.js';
+import { createRunInputModel } from './run-input-schema.js';
 
 afterEach(cleanup);
 
@@ -40,6 +41,31 @@ function renderEditor(onSubmit: (value: Readonly<Record<string, unknown>>) => vo
 }
 
 describe('RunInputEditor', () => {
+  it('places input fields before state-only fields while preserving input definitions', () => {
+    const model = createRunInputModel(
+      {
+        type: 'object',
+        properties: {
+          messages: { type: 'array' },
+          city: { type: 'string', title: 'Input city' },
+        },
+      },
+      {
+        type: 'object',
+        properties: {
+          answer: { type: 'string' },
+          city: { type: 'string', title: 'State city' },
+        },
+      },
+    );
+
+    expect(model.fields.map((field) => [field.key, field.label])).toEqual([
+      ['messages', 'messages'],
+      ['city', 'Input city'],
+      ['answer', 'answer'],
+    ]);
+  });
+
   it('submits messages with typed input and state-only fields', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

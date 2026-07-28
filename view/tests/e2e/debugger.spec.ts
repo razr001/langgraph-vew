@@ -9,8 +9,12 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
 
   await expect(page.getByLabel('Select graph')).toHaveValue('11111111-1111-4111-8111-111111111111');
   await expect(page.getByText('agent', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Start run' }).click();
-  await page.getByRole('button', { name: 'Start run', exact: true }).last().click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.react-flow__minimap')).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole('textbox', { name: 'Message 1 content' }).fill('Hello agent');
+  await page.getByRole('textbox', { name: 'City' }).fill('Shanghai');
+  await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByRole('button', { name: 'Step over' })).toBeEnabled();
@@ -20,7 +24,6 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
 
   await expect(page.getByText('run.completed').first()).toBeVisible();
   await expect(page.getByText('Checkpoint history')).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   await page.getByLabel('Edited state (JSON)').fill('{"answer":42}');
   await page.getByRole('button', { name: 'Preview changes' }).click();
   await expect(page.getByRole('alert')).toContainText('Enter valid JSON state.');

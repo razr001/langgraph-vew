@@ -1,12 +1,13 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
 import type { DebuggerStatus } from '@langgraph-view/debugger-core';
-import type { CapabilitySet } from '@langgraph-view/langgraph-client';
-import { Button } from '@langgraph-view/ui';
+import type { CapabilitySet, GraphSchema } from '@langgraph-view/langgraph-client';
+import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createRunEventMapper, parseSseFrames } from './run-stream.js';
 import { retryStream } from './stream-recovery.js';
+import { RunInputEditor } from './run-input-editor.js';
 import { DebugToolbar } from '../debugger/debug-toolbar.js';
 
 export function RunComposer({
@@ -16,7 +17,6 @@ export function RunComposer({
   activeNodeId,
   connectionId,
   debuggerStatus,
-  onClose,
   onEvent,
   onThreadChange,
 }: {
@@ -26,17 +26,24 @@ export function RunComposer({
   readonly activeNodeId?: string | undefined;
   readonly connectionId: string;
   readonly debuggerStatus: DebuggerStatus;
-  readonly onClose: () => void;
   readonly onEvent: (event: DebuggerEvent) => void;
   readonly onThreadChange: (threadId: string) => void;
 }) {
   const { t } = useTranslation();
-  const [input, setInput] = useState(
-    JSON.stringify({ messages: [{ role: 'user', content: 'Hello' }] }, null, 2),
-  );
   const [threadId, setThreadId] = useState<string>();
   const [error, setError] = useState<string>();
   const [isRunning, setIsRunning] = useState(false);
+  const showDebugControls = ['running', 'interrupted', 'reconnecting', 'cancelling'].includes(
+    debuggerStatus,
+  );
+  const graphSchema = useQuery({
+    queryKey: ['graph-schema', connectionId, assistantId],
+    queryFn: async () => {
+      const response = await fetch(`/api/connections/${connectionId}/graphs/${assistantId}/schema`);
+      if (!response.ok) throw new Error('GRAPH_SCHEMA_FAILED');
+      return ((await response.json()) as { data: GraphSchema }).data;
+    },
+  });
   const activeRun = useRef<{
     readonly mapper: ReturnType<typeof createRunEventMapper>;
     readonly runId: string;
@@ -46,15 +53,8 @@ export function RunComposer({
   const cancellationRequested = useRef(false);
   const wasCancelled = () => cancellationRequested.current;
 
-  async function startRun() {
+  async function startRun(input: Readonly<Record<string, unknown>>) {
     setError(undefined);
-    let parsedInput: unknown;
-    try {
-      parsedInput = JSON.parse(input) as unknown;
-    } catch {
-      setError(t('run.error.input'));
-      return;
-    }
     setIsRunning(true);
     cancellationRequested.current = false;
     const controller = new AbortController();
@@ -95,7 +95,7 @@ export function RunComposer({
       const response = await fetch(`/api/connections/${connectionId}/runs/stream`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ assistantId, input: parsedInput, threadId }),
+        body: JSON.stringify({ assistantId, input, threadId }),
         signal: controller.signal,
       });
       if (!response.ok || !response.body) throw new Error('RUN_STREAM_FAILED');
@@ -218,23 +218,34 @@ export function RunComposer({
     setIsRunning(false);
   }
 
+  if (graphSchema.isPending) {
+    return (
+      <p className="border-t bg-card p-4 text-xs text-muted-foreground">{t('graph.loading')}</p>
+    );
+  }
+  if (graphSchema.isError) {
+    return (
+      <p className="border-t bg-card p-4 text-xs text-red-600" role="alert">
+        {t('graph.error')}
+      </p>
+    );
+  }
+
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4">
-      <section
-        aria-labelledby="run-composer-title"
-        aria-modal="true"
-        className="w-full max-w-xl rounded-lg border bg-card shadow-2xl"
-        role="dialog"
-      >
-        <header className="border-b px-5 py-4">
-          <h2 className="font-semibold" id="run-composer-title">
-            {t('run.composer.title')}
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {threadId ? t('run.thread.current', { threadId }) : t('run.thread.new')}
-          </p>
-        </header>
-        <div className="space-y-3 p-5">
+    <section aria-label={t('run.composer.title')} className="border-t bg-card">
+      <RunInputEditor
+        disabled={isRunning}
+        inputSchema={graphSchema.data.input}
+        onSubmit={(input) => {
+          void startRun(input);
+        }}
+        stateSchema={graphSchema.data.state}
+      />
+      <div className="space-y-3 border-t px-4 py-3">
+        <p className="truncate text-xs text-muted-foreground">
+          {threadId ? t('run.thread.current', { threadId }) : t('run.thread.new')}
+        </p>
+        {showDebugControls ? (
           <DebugToolbar
             capabilities={capabilities}
             onContinue={() => {
@@ -251,49 +262,13 @@ export function RunComposer({
             }}
             status={debuggerStatus}
           />
-          <label className="grid gap-1.5 text-sm font-medium">
-            {t('run.input')}
-            <textarea
-              className="field-input min-h-52 resize-y font-mono text-xs"
-              onChange={(event) => {
-                setInput(event.target.value);
-              }}
-              spellCheck={false}
-              value={input}
-            />
-          </label>
-          {error ? (
-            <p className="text-sm text-red-600" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
-        <footer className="flex justify-end gap-2 border-t px-5 py-4">
-          <Button onClick={onClose} type="button" variant="ghost">
-            {t('connection.cancel')}
-          </Button>
-          {isRunning ? (
-            <Button
-              onClick={() => {
-                void cancelRun();
-              }}
-              type="button"
-              variant="destructive"
-            >
-              {t('run.cancel')}
-            </Button>
-          ) : null}
-          <Button
-            disabled={isRunning}
-            onClick={() => {
-              void startRun();
-            }}
-            type="button"
-          >
-            {isRunning ? t('run.running') : t('run.start')}
-          </Button>
-        </footer>
-      </section>
-    </div>
+        ) : null}
+        {error ? (
+          <p className="text-sm text-red-600" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </section>
   );
 }

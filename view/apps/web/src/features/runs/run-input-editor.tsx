@@ -124,7 +124,7 @@ export function RunInputEditor({
         </Button>
       </header>
 
-      <div className="max-h-72 overflow-y-auto px-4 py-3">
+      <div className="max-h-96 overflow-y-auto px-4 py-3">
         {rawMode ? (
           <label className="grid gap-1.5 text-xs font-medium">
             {t('run.input')}
