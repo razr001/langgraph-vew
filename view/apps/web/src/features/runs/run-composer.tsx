@@ -57,17 +57,17 @@ export function RunComposer({
   const wasCancelled = () => cancellationRequested.current;
   const isMounted = () => mounted.current;
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
       mounted.current = false;
       operationGeneration.current += 1;
       cancellationRequested.current = true;
       abortController.current?.abort();
       abortController.current = null;
       activeRun.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   function beginStreamOperation() {
     abortController.current?.abort();

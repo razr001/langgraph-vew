@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RunComposer } from './run-composer.js';
@@ -141,18 +142,20 @@ describe('RunComposer', () => {
       defaultOptions: { queries: { retry: false } },
     });
     const view = render(
-      <I18nextProvider i18n={createI18n()}>
-        <QueryClientProvider client={queryClient}>
-          <RunComposer
-            assistantId="assistant-1"
-            capabilities={capabilities}
-            connectionId="connection-1"
-            debuggerStatus="idle"
-            onEvent={onEvent}
-            onThreadChange={onThreadChange}
-          />
-        </QueryClientProvider>
-      </I18nextProvider>,
+      <StrictMode>
+        <I18nextProvider i18n={createI18n()}>
+          <QueryClientProvider client={queryClient}>
+            <RunComposer
+              assistantId="assistant-1"
+              capabilities={capabilities}
+              connectionId="connection-1"
+              debuggerStatus="idle"
+              onEvent={onEvent}
+              onThreadChange={onThreadChange}
+            />
+          </QueryClientProvider>
+        </I18nextProvider>
+      </StrictMode>,
     );
     await screen.findByRole('heading', { name: 'Input' });
     await user.click(screen.getByRole('button', { name: 'Submit' }));
@@ -178,5 +181,72 @@ describe('RunComposer', () => {
 
     expect(onEvent).not.toHaveBeenCalled();
     expect(onThreadChange).not.toHaveBeenCalled();
+  });
+
+  it('processes the active stream after the Strict Mode effect probe', async () => {
+    const user = userEvent.setup();
+    const onEvent = vi.fn();
+    const onThreadChange = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_input: string | URL | Request, init?: RequestInit) =>
+        Promise.resolve(
+          init?.method
+            ? new Response(
+                [
+                  'id: 1',
+                  'event: metadata',
+                  'data: {"run_id":"active-run"}',
+                  '',
+                  'id: 2',
+                  'event: end',
+                  'data: {}',
+                  '',
+                  '',
+                ].join('\n'),
+                { headers: { 'x-thread-id': 'active-thread' } },
+              )
+            : new Response(
+                JSON.stringify({
+                  data: {
+                    input: {
+                      type: 'object',
+                      properties: { messages: { type: 'array' } },
+                    },
+                    state: { type: 'object', properties: {} },
+                  },
+                }),
+              ),
+        ),
+      ),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <StrictMode>
+        <I18nextProvider i18n={createI18n()}>
+          <QueryClientProvider client={queryClient}>
+            <RunComposer
+              assistantId="assistant-1"
+              capabilities={capabilities}
+              connectionId="connection-1"
+              debuggerStatus="idle"
+              onEvent={onEvent}
+              onThreadChange={onThreadChange}
+            />
+          </QueryClientProvider>
+        </I18nextProvider>
+      </StrictMode>,
+    );
+    await screen.findByRole('heading', { name: 'Input' });
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => {
+      expect(onThreadChange).toHaveBeenCalledWith('active-thread');
+    });
+    expect(onEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: 'active-run', type: 'run.started' }),
+    );
   });
 });
