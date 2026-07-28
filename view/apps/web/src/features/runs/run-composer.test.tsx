@@ -5,7 +5,8 @@ import '@testing-library/jest-dom/vitest';
 import { createI18n } from '@langgraph-view/i18n';
 import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -105,5 +106,77 @@ describe('RunComposer', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry input schema' })).toBeInTheDocument();
     expect(screen.queryByText('The graph could not be loaded.')).not.toBeInTheDocument();
+  });
+
+  it('aborts an active stream and ignores its late response after unmount', async () => {
+    const user = userEvent.setup();
+    let resolveRun: ((response: Response) => void) | undefined;
+    let runSignal: AbortSignal | undefined;
+    const onEvent = vi.fn();
+    const onThreadChange = vi.fn();
+    const request = vi.fn((_input: string | URL | Request, init?: RequestInit) => {
+      if (!init?.method) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                input: {
+                  type: 'object',
+                  properties: { messages: { type: 'array' } },
+                },
+                state: { type: 'object', properties: {} },
+              },
+            }),
+            { headers: { 'content-type': 'application/json' }, status: 200 },
+          ),
+        );
+      }
+      runSignal = init.signal ?? undefined;
+      return new Promise<Response>((resolve) => {
+        resolveRun = resolve;
+      });
+    });
+    vi.stubGlobal('fetch', request);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const view = render(
+      <I18nextProvider i18n={createI18n()}>
+        <QueryClientProvider client={queryClient}>
+          <RunComposer
+            assistantId="assistant-1"
+            capabilities={capabilities}
+            connectionId="connection-1"
+            debuggerStatus="idle"
+            onEvent={onEvent}
+            onThreadChange={onThreadChange}
+          />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+    await screen.findByRole('heading', { name: 'Input' });
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await waitFor(() => {
+      expect(runSignal).toBeDefined();
+    });
+
+    view.unmount();
+    resolveRun?.(
+      new Response(
+        ['id: 1', 'event: metadata', 'data: {"run_id":"late-run"}', '', ''].join('\n'),
+        {
+          headers: {
+            'content-type': 'text/event-stream',
+            'x-thread-id': 'late-thread',
+          },
+        },
+      ),
+    );
+    await waitFor(() => {
+      expect(runSignal?.aborted).toBe(true);
+    });
+
+    expect(onEvent).not.toHaveBeenCalled();
+    expect(onThreadChange).not.toHaveBeenCalled();
   });
 });

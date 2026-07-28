@@ -3,7 +3,7 @@ import type { DebuggerStatus } from '@langgraph-view/debugger-core';
 import type { CapabilitySet, GraphSchema } from '@langgraph-view/langgraph-client';
 import { Button } from '@langgraph-view/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createRunEventMapper, parseSseFrames } from './run-stream.js';
@@ -52,14 +52,40 @@ export function RunComposer({
   } | null>(null);
   const abortController = useRef<AbortController | null>(null);
   const cancellationRequested = useRef(false);
+  const operationGeneration = useRef(0);
+  const mounted = useRef(true);
   const wasCancelled = () => cancellationRequested.current;
+  const isMounted = () => mounted.current;
+
+  useEffect(
+    () => () => {
+      mounted.current = false;
+      operationGeneration.current += 1;
+      cancellationRequested.current = true;
+      abortController.current?.abort();
+      abortController.current = null;
+      activeRun.current = null;
+    },
+    [],
+  );
+
+  function beginStreamOperation() {
+    abortController.current?.abort();
+    const controller = new AbortController();
+    const generation = operationGeneration.current + 1;
+    operationGeneration.current = generation;
+    abortController.current = controller;
+    cancellationRequested.current = false;
+    return {
+      controller,
+      isCurrent: () => isMounted() && operationGeneration.current === generation,
+    };
+  }
 
   async function startRun(input: Readonly<Record<string, unknown>>) {
     setError(undefined);
     setIsRunning(true);
-    cancellationRequested.current = false;
-    const controller = new AbortController();
-    abortController.current = controller;
+    const { controller, isCurrent } = beginStreamOperation();
     let nextThreadId: string | undefined;
     let runId: string | undefined;
     let lastEventId = '-1';
@@ -73,6 +99,10 @@ export function RunComposer({
       let completed = false;
       let chunk = await reader.read();
       while (!chunk.done) {
+        if (!isCurrent()) {
+          await reader.cancel();
+          return;
+        }
         const parsed = parseSseFrames(remainder + decoder.decode(chunk.value, { stream: true }));
         remainder = parsed.remainder;
         for (const frame of parsed.frames) {
@@ -80,11 +110,11 @@ export function RunComposer({
           const event = mapper.map(frame);
           if (event?.type === 'run.started') {
             runId = event.runId;
-            if (nextThreadId) {
+            if (nextThreadId && isCurrent()) {
               activeRun.current = { mapper, runId, threadId: nextThreadId };
             }
           }
-          if (event) onEvent(event);
+          if (event && isCurrent()) onEvent(event);
           if (event?.type === 'run.completed' || event?.type === 'run.failed') completed = true;
         }
         chunk = await reader.read();
@@ -99,6 +129,7 @@ export function RunComposer({
         body: JSON.stringify({ assistantId, input, threadId }),
         signal: controller.signal,
       });
+      if (!isCurrent()) return;
       if (!response.ok || !response.body) throw new Error('RUN_STREAM_FAILED');
       nextThreadId = response.headers.get('x-thread-id') ?? undefined;
       if (!nextThreadId) throw new Error('THREAD_ID_MISSING');
@@ -107,29 +138,35 @@ export function RunComposer({
       mapper = createRunEventMapper(nextThreadId);
       await consume(response);
     } catch {
+      if (!isCurrent()) return;
       const run = activeRun.current;
       if (!wasCancelled() && run) {
         const recovered = await retryStream({
           initialCursor: lastEventId,
           maxAttempts: 3,
           connect: async (cursor) => {
+            if (!isCurrent()) throw new Error('STREAM_CANCELLED');
             const response = await fetch(
               `/api/connections/${connectionId}/threads/${run.threadId}/runs/${run.runId}/stream?lastEventId=${encodeURIComponent(cursor)}`,
               { signal: controller.signal },
             );
+            if (!isCurrent()) throw new Error('STREAM_CANCELLED');
             if (!response.ok) throw new Error('RECONNECT_FAILED');
             await consume(response);
             return lastEventId;
           },
         });
-        if (!recovered.ok) setError(t('run.error.recovery'));
+        if (isCurrent() && !recovered.ok) setError(t('run.error.recovery'));
       }
-      if (!wasCancelled() && !run) {
+      if (isCurrent() && !wasCancelled() && !run) {
         setError(t('run.error.stream'));
       }
     } finally {
-      setIsRunning(false);
-      activeRun.current = null;
+      if (isCurrent()) {
+        setIsRunning(false);
+        activeRun.current = null;
+        abortController.current = null;
+      }
     }
   }
 
@@ -142,6 +179,7 @@ export function RunComposer({
       `/api/connections/${connectionId}/threads/${run.threadId}/runs/${run.runId}/cancel`,
       { method: 'POST' },
     );
+    if (!isMounted()) return;
     if (!response.ok) {
       setError(t('run.error.cancel'));
       cancellationRequested.current = false;
@@ -159,12 +197,15 @@ export function RunComposer({
     }
     setError(undefined);
     setIsRunning(true);
+    const { controller, isCurrent } = beginStreamOperation();
     try {
       const response = await fetch(`/api/connections/${connectionId}/checkpoint-runs/stream`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ action, assistantId, checkpointId, threadId }),
+        signal: controller.signal,
       });
+      if (!isCurrent()) return;
       if (!response.ok || !response.body) throw new Error('CHECKPOINT_RUN_FAILED');
       const mapper = createRunEventMapper(threadId);
       const reader = response.body.getReader();
@@ -173,17 +214,24 @@ export function RunComposer({
       for (;;) {
         const chunk = await reader.read();
         if (chunk.done) break;
+        if (!isCurrent()) {
+          await reader.cancel();
+          return;
+        }
         const parsed = parseSseFrames(remainder + decoder.decode(chunk.value, { stream: true }));
         remainder = parsed.remainder;
         for (const frame of parsed.frames) {
           const event = mapper.map(frame);
-          if (event) onEvent(event);
+          if (event && isCurrent()) onEvent(event);
         }
       }
     } catch {
-      setError(t('run.error.stream'));
+      if (isCurrent()) setError(t('run.error.stream'));
     } finally {
-      setIsRunning(false);
+      if (isCurrent()) {
+        setIsRunning(false);
+        abortController.current = null;
+      }
     }
   }
 
@@ -194,6 +242,7 @@ export function RunComposer({
       `/api/connections/${connectionId}/threads/${run.threadId}/runs/${run.runId}/cancel`,
       { method: 'POST' },
     );
+    if (!isMounted()) return;
     if (!response.ok) {
       setError(t('run.error.cancel'));
       return;
@@ -203,6 +252,7 @@ export function RunComposer({
     const history = await fetch(
       `/api/connections/${connectionId}/threads/${run.threadId}/checkpoints`,
     );
+    if (!isMounted()) return;
     if (!history.ok) {
       setError(t('checkpoint.error'));
       return;
@@ -215,6 +265,7 @@ export function RunComposer({
       setError(t('checkpoint.error'));
       return;
     }
+    if (!isMounted()) return;
     onEvent(run.mapper.interrupt(interruptedAt, activeNodeId ?? '__interrupt__'));
     setIsRunning(false);
   }
