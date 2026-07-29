@@ -5,6 +5,10 @@ import type { TraceSpan, TraceTurn } from './trace-span-model.js';
 
 const depthClasses = ['pl-3', 'pl-8', 'pl-12', 'pl-16', 'pl-20', 'pl-24'] as const;
 
+function depthClass(depth: number): string {
+  return depthClasses[Math.min(depth, depthClasses.length - 1)] ?? 'pl-24';
+}
+
 export function TraceTree({
   onSelect,
   selectedKey,
@@ -76,7 +80,7 @@ function SpanRow({
   return (
     <button
       aria-pressed={selected}
-      className={`flex w-full items-center gap-2 py-2.5 pr-3 text-left hover:bg-muted/55 aria-pressed:bg-sky-100/80 ${depthClasses[Math.min(depth, depthClasses.length - 1)]}`}
+      className={`flex w-full items-center gap-2 py-2.5 pr-3 text-left hover:bg-muted/55 aria-pressed:bg-sky-100/80 ${depthClass(depth)}`}
       onClick={() => {
         onSelect(`span:${span.id}`, span.eventId);
       }}

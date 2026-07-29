@@ -4,6 +4,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function scalarText(value: unknown, fallback: string): string {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+    ? String(value)
+    : fallback;
+}
+
 function messageRole(value: Record<string, unknown>): 'human' | 'ai' | 'tool' | undefined {
   const role = value.type ?? value.role;
   if (role === 'human' || role === 'user') return 'human';
@@ -91,7 +97,7 @@ function MessageCard({ value }: { readonly value: Record<string, unknown> }) {
     role === 'human'
       ? t('trace.human')
       : role === 'tool'
-        ? String(value.name ?? t('trace.tool'))
+        ? scalarText(value.name, t('trace.tool'))
         : t('trace.ai');
 
   return (
@@ -101,9 +107,9 @@ function MessageCard({ value }: { readonly value: Record<string, unknown> }) {
       {toolCalls.map((call, index) => (
         <div
           className="mt-2 rounded-sm bg-muted/55 px-3 py-2 text-xs"
-          key={String(call.id ?? index)}
+          key={`${String(index)}-${scalarText(call.id, '')}`}
         >
-          <p className="font-medium">{String(call.name ?? t('trace.tool'))}</p>
+          <p className="font-medium">{scalarText(call.name, t('trace.tool'))}</p>
           {'args' in call ? (
             <pre className="mt-1 overflow-auto font-mono text-xs whitespace-pre-wrap">
               {JSON.stringify(call.args, null, 2)}
