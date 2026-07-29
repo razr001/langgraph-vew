@@ -220,38 +220,40 @@ export function AppShell() {
             onConnecting={resetConnectionWorkspace}
           />
 
-          <Button
-            aria-label={t('locale.change')}
-            onClick={() => {
-              void toggleLocale();
-            }}
-            size="icon"
-            variant="ghost"
-          >
-            <Languages aria-hidden="true" className="size-4" />
-          </Button>
-          <Button
-            aria-label={t('theme.change')}
-            onClick={() => {
-              setTheme((current) => {
-                const next = current === 'dark' ? 'light' : 'dark';
-                void fetch('/api/workspace/preferences', {
-                  method: 'PATCH',
-                  headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify({ theme: next }),
-                }).catch(() => undefined);
-                return next;
-              });
-            }}
-            size="icon"
-            variant="ghost"
-          >
-            {theme === 'dark' ? (
-              <Sun aria-hidden="true" className="size-4" />
-            ) : (
-              <Moon aria-hidden="true" className="size-4" />
-            )}
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <Button
+              aria-label={t('locale.change')}
+              onClick={() => {
+                void toggleLocale();
+              }}
+              size="icon"
+              variant="ghost"
+            >
+              <Languages aria-hidden="true" className="size-4" />
+            </Button>
+            <Button
+              aria-label={t('theme.change')}
+              onClick={() => {
+                setTheme((current) => {
+                  const next = current === 'dark' ? 'light' : 'dark';
+                  void fetch('/api/workspace/preferences', {
+                    method: 'PATCH',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ theme: next }),
+                  }).catch(() => undefined);
+                  return next;
+                });
+              }}
+              size="icon"
+              variant="ghost"
+            >
+              {theme === 'dark' ? (
+                <Sun aria-hidden="true" className="size-4" />
+              ) : (
+                <Moon aria-hidden="true" className="size-4" />
+              )}
+            </Button>
+          </div>
         </header>
 
         <GraphWorkspace

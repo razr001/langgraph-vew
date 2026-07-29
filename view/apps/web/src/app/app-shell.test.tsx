@@ -151,6 +151,18 @@ describe('AppShell', () => {
     expect(localStorage.getItem('langgraph-view.theme')).toBe('dark');
   });
 
+  it('places the locale and theme controls at the top-right of the header', () => {
+    renderShell();
+
+    const localeButton = screen.getByRole('button', { name: 'Switch language' });
+    const themeButton = screen.getByRole('button', { name: 'Toggle color theme' });
+    const controls = localeButton.parentElement;
+
+    expect(controls).toHaveClass('ml-auto', 'flex');
+    expect(controls).toContainElement(themeButton);
+    expect(controls?.parentElement?.tagName).toBe('HEADER');
+  });
+
   it('restores the active thread for the same server after reconnecting', async () => {
     const user = userEvent.setup();
     sessionStorage.setItem(
