@@ -30,6 +30,7 @@ import {
   type WorkspaceStore,
 } from './storage/workspace-store.js';
 import { registerStaticWeb } from './static-web.js';
+import { createThreadService, type ThreadService } from './threads/thread-service.js';
 import { createTelemetry, type Telemetry } from './observability/telemetry.js';
 
 export interface AppDependencies {
@@ -39,6 +40,7 @@ export interface AppDependencies {
   readonly graphService?: GraphService;
   readonly runService?: RunService;
   readonly reviewService?: ReviewService;
+  readonly threadService?: ThreadService;
   readonly workspaceStore?: WorkspaceStore;
   readonly telemetry?: Telemetry;
   readonly webDirectory?: string;
@@ -105,6 +107,8 @@ export function buildApp(dependencies: AppDependencies = {}) {
   const reviewService =
     dependencies.reviewService ??
     createReviewService({ connectionStore, requestJson, requestStream, telemetry });
+  const threadService =
+    dependencies.threadService ?? createThreadService({ connectionStore, requestJson });
   const workspaceStore = dependencies.workspaceStore ?? createInMemoryWorkspaceStore();
 
   app.addHook('onRequest', async (_request, reply) => {
@@ -193,6 +197,34 @@ export function buildApp(dependencies: AppDependencies = {}) {
       const result = await graphService.getSchema(
         request.params.connectionId,
         request.params.assistantId,
+      );
+      return result.ok
+        ? reply.send({ data: result.value })
+        : reply.code(result.error.code === 'CONNECTION_NOT_FOUND' ? 404 : 502).send({
+            error: result.error,
+          });
+    },
+  );
+  app.get<{
+    Params: { connectionId: string };
+    Querystring: { graphId?: string };
+  }>('/api/connections/:connectionId/threads', async (request, reply) => {
+    if (!request.query.graphId) {
+      return reply.code(422).send({ error: { code: 'THREAD_QUERY_INVALID', recoverable: true } });
+    }
+    const result = await threadService.list(request.params.connectionId, request.query.graphId);
+    return result.ok
+      ? reply.send({ data: result.value })
+      : reply.code(result.error.code === 'CONNECTION_NOT_FOUND' ? 404 : 502).send({
+          error: result.error,
+        });
+  });
+  app.get<{ Params: { connectionId: string; threadId: string } }>(
+    '/api/connections/:connectionId/threads/:threadId/state',
+    async (request, reply) => {
+      const result = await threadService.getState(
+        request.params.connectionId,
+        request.params.threadId,
       );
       return result.ok
         ? reply.send({ data: result.value })

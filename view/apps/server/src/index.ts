@@ -28,6 +28,7 @@ export {
   type RunService,
   type StartRunResult,
 } from './runs/run-service.js';
+export { createThreadService, type ThreadService } from './threads/thread-service.js';
 export {
   createFileWorkspaceStore,
   createInMemoryWorkspaceStore,

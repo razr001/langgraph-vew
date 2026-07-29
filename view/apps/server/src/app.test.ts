@@ -5,6 +5,7 @@ import type { ConnectionService } from './connections/connection-service.js';
 import { createInMemoryConnectionStore } from './connections/connection-store.js';
 import type { RunService } from './runs/run-service.js';
 import type { ReviewService } from './runs/review-service.js';
+import type { ThreadService } from './threads/thread-service.js';
 
 describe('connection route', () => {
   it('maps service success to a created response without credentials', async () => {
@@ -140,6 +141,57 @@ describe('run stream route', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['x-thread-id']).toBe('thread-1');
     expect(response.body).toContain('event: values');
+    await app.close();
+  });
+});
+
+describe('thread routes', () => {
+  it('lists graph threads and returns selected thread state', async () => {
+    const threadService: ThreadService = {
+      list: () =>
+        Promise.resolve({
+          ok: true,
+          value: [
+            {
+              threadId: 'thread-1',
+              createdAt: '2026-07-29T08:00:00Z',
+              updatedAt: '2026-07-29T09:00:00Z',
+              metadata: { graph_id: 'weather_agent' },
+              status: 'idle',
+            },
+          ],
+        }),
+      getState: () =>
+        Promise.resolve({
+          ok: true,
+          value: {
+            values: { messages: [] },
+            nextNodeIds: [],
+            tasks: [],
+            checkpoint: { threadId: 'thread-1', checkpointId: 'cp-1' },
+            metadata: {},
+            createdAt: '2026-07-29T09:00:00Z',
+            interrupts: [],
+          },
+        }),
+    };
+    const app = buildApp({ threadService });
+
+    const list = await app.inject({
+      method: 'GET',
+      url: '/api/connections/connection-1/threads?graphId=weather_agent',
+    });
+    const state = await app.inject({
+      method: 'GET',
+      url: '/api/connections/connection-1/threads/thread-1/state',
+    });
+
+    expect(list.statusCode).toBe(200);
+    expect(list.json()).toMatchObject({ data: [{ threadId: 'thread-1' }] });
+    expect(state.statusCode).toBe(200);
+    expect(state.json()).toMatchObject({
+      data: { checkpoint: { checkpointId: 'cp-1' } },
+    });
     await app.close();
   });
 });
