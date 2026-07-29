@@ -119,37 +119,41 @@ export function GraphWorkspace({
         >
           {assistants.data?.length ? (
             <>
-              <select
-                aria-label={t('graph.select')}
-                className="field-input absolute top-3 left-3 z-10 w-40 bg-card sm:w-52"
-                onChange={(event) => {
-                  setAssistantId(event.target.value);
-                }}
-                value={assistantId}
-              >
-                {assistants.data.map((assistant) => (
-                  <option key={assistant.assistantId} value={assistant.assistantId}>
-                    {assistant.name}
-                  </option>
-                ))}
-              </select>
-              <label className="absolute top-3 right-3 z-10">
-                <span className="sr-only">{t('toolbar.search')}</span>
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
-                />
-                <input
-                  aria-label={t('toolbar.search')}
-                  className="field-input field-input-leading-icon w-40 bg-card sm:w-48"
-                  onChange={(event) => {
-                    setSearchQuery(event.target.value);
-                  }}
-                  placeholder={t('toolbar.search')}
-                  type="search"
-                  value={searchQuery}
-                />
-              </label>
+              <div className="absolute inset-x-3 top-3 z-10 flex gap-3">
+                <div className="min-w-0 flex-1 sm:max-w-52">
+                  <select
+                    aria-label={t('graph.select')}
+                    className="field-input bg-card"
+                    onChange={(event) => {
+                      setAssistantId(event.target.value);
+                    }}
+                    value={assistantId}
+                  >
+                    {assistants.data.map((assistant) => (
+                      <option key={assistant.assistantId} value={assistant.assistantId}>
+                        {assistant.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-48">
+                  <span className="sr-only">{t('toolbar.search')}</span>
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+                  />
+                  <input
+                    aria-label={t('toolbar.search')}
+                    className="field-input field-input-leading-icon bg-card"
+                    onChange={(event) => {
+                      setSearchQuery(event.target.value);
+                    }}
+                    placeholder={t('toolbar.search')}
+                    type="search"
+                    value={searchQuery}
+                  />
+                </label>
+              </div>
             </>
           ) : null}
           {graph.nodes.length ? (

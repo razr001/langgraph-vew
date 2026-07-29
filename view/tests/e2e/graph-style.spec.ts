@@ -19,6 +19,12 @@ test('renders LangGraph nodes and branches with Studio visual semantics', async 
   await expect(page.locator('.graph-edge-tool')).toHaveCount(1);
   await expect(page.locator('.react-flow__minimap')).toBeHidden();
   const search = page.getByRole('searchbox', { name: 'Search graph' });
+  const graphSelect = page.getByRole('combobox', { name: 'Select graph' });
   expect(await search.evaluate((element) => getComputedStyle(element).paddingLeft)).toBe('32px');
+  const selectBox = await graphSelect.boundingBox();
+  const searchBox = await search.boundingBox();
+  expect(selectBox).not.toBeNull();
+  expect(searchBox).not.toBeNull();
+  expect((selectBox?.x ?? 0) + (selectBox?.width ?? 0)).toBeLessThanOrEqual(searchBox?.x ?? 0);
   expect(consoleProblems).toEqual([]);
 });
