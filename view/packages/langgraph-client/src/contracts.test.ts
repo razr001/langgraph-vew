@@ -154,6 +154,39 @@ describe('LangGraph contract parsing', () => {
     });
   });
 
+  it('accepts nullable task fields returned by completed LangGraph runs', () => {
+    const fixture = fixtures.python?.threadState as Record<string, unknown>;
+    const result = parseThreadState({
+      ...fixture,
+      tasks: [
+        {
+          id: 'task-1',
+          name: 'agent',
+          error: null,
+          interrupts: [],
+          checkpoint: null,
+          state: null,
+          result: { messages: [{ type: 'ai', content: 'Weather response' }] },
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        tasks: [
+          {
+            taskId: 'task-1',
+            nodeName: 'agent',
+            error: undefined,
+            checkpoint: undefined,
+            state: null,
+          },
+        ],
+      },
+    });
+  });
+
   it('returns a stable sanitized diagnostic for malformed upstream data', () => {
     const result = parseGraphTopology({
       nodes: [{ id: 42 }],

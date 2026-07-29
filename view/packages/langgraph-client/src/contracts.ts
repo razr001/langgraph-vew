@@ -19,9 +19,9 @@ const interruptSchema = z.object({
 const threadTaskSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).optional(),
-  error: z.string().optional(),
+  error: z.string().nullish(),
   interrupts: z.array(interruptSchema).optional(),
-  checkpoint: checkpointSchema.optional(),
+  checkpoint: checkpointSchema.nullish(),
   state: z.unknown().optional(),
 });
 
@@ -254,7 +254,7 @@ export function parseThreadState(input: unknown): ContractResult<ThreadState> {
     tasks: (value.tasks ?? []).map((task) => ({
       taskId: task.id,
       nodeName: task.name,
-      error: task.error,
+      error: task.error ?? undefined,
       interrupts: (task.interrupts ?? []).map(normalizeInterrupt),
       checkpoint: task.checkpoint ? normalizeCheckpoint(task.checkpoint) : undefined,
       state: task.state,
