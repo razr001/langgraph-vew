@@ -52,4 +52,18 @@ describe('checkpoint inspection', () => {
     expect(screen.getByText('removed')).toHaveAttribute('data-kind', 'removed');
     expect(screen.getByText('answer')).toHaveAttribute('data-kind', 'changed');
   });
+
+  it('wraps long state values instead of truncating their contents', () => {
+    const content = `weather-${'forecast-'.repeat(24)}`;
+
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <StateDiff after={{ messages: [{ content }] }} before={{ messages: [] }} />
+      </I18nextProvider>,
+    );
+
+    const changedValue = screen.getByText(JSON.stringify({ content }));
+    expect(changedValue).toHaveClass('whitespace-pre-wrap', 'break-all');
+    expect(changedValue).not.toHaveClass('truncate');
+  });
 });

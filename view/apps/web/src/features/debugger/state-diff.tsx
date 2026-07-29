@@ -23,17 +23,17 @@ export function StateDiff({
         <div className="mt-2 max-h-80 overflow-auto rounded-md border">
           {entries.map((entry) => (
             <div
-              className="timeline-event grid grid-cols-[minmax(7rem,0.7fr)_1fr_1fr] gap-2 border-b p-2 text-xs last:border-b-0"
+              className="timeline-event grid grid-cols-[minmax(7rem,0.7fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 border-b p-2 text-xs last:border-b-0"
               data-kind={entry.kind}
               key={`${entry.kind}:${entry.path}`}
             >
-              <code data-kind={entry.kind} className="truncate font-semibold">
+              <code data-kind={entry.kind} className="min-w-0 break-all font-semibold">
                 {entry.path}
               </code>
-              <code className="truncate text-red-700 dark:text-red-300">
+              <code className="min-w-0 whitespace-pre-wrap break-all text-red-700 dark:text-red-300">
                 {'before' in entry ? format(entry.before) : '—'}
               </code>
-              <code className="truncate text-emerald-700 dark:text-emerald-300">
+              <code className="min-w-0 whitespace-pre-wrap break-all text-emerald-700 dark:text-emerald-300">
                 {'after' in entry ? format(entry.after) : '—'}
               </code>
             </div>
