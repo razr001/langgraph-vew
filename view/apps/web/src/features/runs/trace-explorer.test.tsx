@@ -7,11 +7,14 @@ import { createI18n } from '@langgraph-view/i18n';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TraceExplorer } from './trace-explorer.js';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+});
 
 const events: readonly DebuggerEvent[] = [
   {
@@ -156,5 +159,27 @@ describe('TraceExplorer', () => {
     expect(screen.getByRole('heading', { name: 'Attributes' })).toBeVisible();
     expect(screen.getByText(/ID run-search/u)).toBeVisible();
     expect(screen.getByText(/on_tool_end/u)).toBeVisible();
+  });
+
+  it('navigates to input, output, and attributes from the detail shortcuts', async () => {
+    const user = userEvent.setup();
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+    renderExplorer();
+
+    const input = screen.getByRole('button', { name: 'Input' });
+    const output = screen.getByRole('button', { name: 'Output' });
+    const attributes = screen.getByRole('button', { name: 'Attributes' });
+
+    await user.click(input);
+    expect(input).toHaveAttribute('aria-current', 'true');
+    await user.click(output);
+    expect(output).toHaveAttribute('aria-current', 'true');
+    await user.click(attributes);
+    expect(attributes).toHaveAttribute('aria-current', 'true');
+    expect(scrollIntoView).toHaveBeenCalledTimes(3);
   });
 });

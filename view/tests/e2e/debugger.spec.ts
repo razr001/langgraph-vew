@@ -57,6 +57,12 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   await page.getByRole('tab', { name: 'Trace' }).click();
   await expect(page.getByRole('heading', { name: 'Turns' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Weather agent' })).toBeVisible();
+  const traceDetails = page.getByRole('navigation', { name: 'Trace detail sections' });
+  for (const section of ['Input', 'Output', 'Attributes']) {
+    const shortcut = traceDetails.getByRole('button', { name: section });
+    await shortcut.click();
+    await expect(shortcut).toHaveAttribute('aria-current', 'true');
+  }
   await page.getByRole('tab', { name: 'State' }).click();
   await expect(page.getByText('Checkpoint history')).toBeVisible();
   await page.getByLabel('Edited state (JSON)').fill('{"answer":42}');
