@@ -7,6 +7,7 @@ import {
   parseGraphSchema,
   parseGraphTopology,
   parseRuntimeInfo,
+  parseThread,
   parseThreadState,
 } from './contracts.js';
 
@@ -72,6 +73,28 @@ describe('LangGraph contract parsing', () => {
         edges: [],
       },
     });
+  });
+
+  it('normalizes searchable thread summaries', () => {
+    expect(
+      parseThread({
+        thread_id: 'thread-1',
+        created_at: '2026-07-29T08:00:00Z',
+        updated_at: '2026-07-29T09:00:00Z',
+        metadata: { graph_id: 'weather_agent' },
+        status: 'interrupted',
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        threadId: 'thread-1',
+        createdAt: '2026-07-29T08:00:00Z',
+        updatedAt: '2026-07-29T09:00:00Z',
+        metadata: { graph_id: 'weather_agent' },
+        status: 'interrupted',
+      },
+    });
+    expect(parseThread({ thread_id: '', status: 'unknown' }).ok).toBe(false);
   });
 
   it('accepts nullable optional schemas returned by LangGraph CLI', () => {

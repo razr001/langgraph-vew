@@ -1,5 +1,5 @@
 export type ContractSubject =
-  'assistant' | 'graph-schema' | 'graph-topology' | 'runtime-info' | 'thread-state';
+  'assistant' | 'graph-schema' | 'graph-topology' | 'runtime-info' | 'thread' | 'thread-state';
 
 export interface ContractIssue {
   readonly path: readonly string[];

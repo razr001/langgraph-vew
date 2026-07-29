@@ -12,6 +12,7 @@ export {
   parseGraphSchema,
   parseGraphTopology,
   parseRuntimeInfo,
+  parseThread,
   parseThreadState,
   type Assistant,
   type Checkpoint,
@@ -19,6 +20,7 @@ export {
   type GraphTopology,
   type LangGraphInterrupt,
   type RuntimeInfo,
+  type Thread,
   type ThreadTask,
   type ThreadState,
 } from './contracts.js';

@@ -80,6 +80,13 @@ const threadStateSchema = z.object({
   parent_checkpoint: checkpointSchema.nullable().optional(),
   interrupts: z.array(interruptSchema).optional(),
 });
+const threadSchema = z.object({
+  thread_id: z.string().min(1),
+  created_at: z.string(),
+  updated_at: z.string(),
+  metadata: jsonObjectSchema,
+  status: z.enum(['idle', 'busy', 'interrupted', 'error']),
+});
 
 export interface RuntimeInfo {
   readonly serverVersion: string;
@@ -154,6 +161,14 @@ export interface ThreadState {
   readonly createdAt: string;
   readonly parentCheckpoint?: Checkpoint | undefined;
   readonly interrupts: readonly LangGraphInterrupt[];
+}
+
+export interface Thread {
+  readonly threadId: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly metadata: Readonly<Record<string, unknown>>;
+  readonly status: 'idle' | 'busy' | 'interrupted' | 'error';
 }
 
 function parseContract<Input, Output>(
@@ -266,5 +281,15 @@ export function parseThreadState(input: unknown): ContractResult<ThreadState> {
       ? normalizeCheckpoint(value.parent_checkpoint)
       : undefined,
     interrupts: (value.interrupts ?? []).map(normalizeInterrupt),
+  }));
+}
+
+export function parseThread(input: unknown): ContractResult<Thread> {
+  return parseContract(threadSchema, input, 'thread', (value) => ({
+    threadId: value.thread_id,
+    createdAt: value.created_at,
+    updatedAt: value.updated_at,
+    metadata: value.metadata,
+    status: value.status,
   }));
 }
