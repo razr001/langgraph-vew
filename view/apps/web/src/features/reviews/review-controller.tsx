@@ -99,6 +99,8 @@ export function ReviewController({
   const queryClient = useQueryClient();
   const [errorCode, setErrorCode] = useState<string>();
   const mounted = useRef(true);
+  const submitting = useRef(false);
+  const streamController = useRef<AbortController | null>(null);
   const pendingUrl = `/api/connections/${connectionId}/threads/${threadId}/reviews/pending`;
   const queryKey = ['pending-reviews', connectionId, threadId] as const;
   const pending = useQuery({
@@ -110,6 +112,7 @@ export function ReviewController({
     mounted.current = true;
     return () => {
       mounted.current = false;
+      streamController.current?.abort();
     };
   }, []);
 
@@ -121,8 +124,14 @@ export function ReviewController({
     }
   }, [connectionId, debuggerStatus, queryClient, threadId]);
 
+  useEffect(() => {
+    submitting.current = false;
+  }, [pending.data?.checkpointId]);
+
   const submission = useMutation({
     mutationFn: async (responses: readonly ReviewResponse[]) => {
+      const controller = new AbortController();
+      streamController.current = controller;
       const response = await fetch(
         `/api/connections/${connectionId}/threads/${threadId}/review-responses/stream`,
         {
@@ -134,6 +143,7 @@ export function ReviewController({
             idempotencyKey: crypto.randomUUID(),
             responses,
           }),
+          signal: controller.signal,
         },
       );
       if (!response.ok) {
@@ -149,12 +159,16 @@ export function ReviewController({
     },
     onError: (error) => {
       if (!mounted.current) return;
+      submitting.current = false;
       setErrorCode(error instanceof Error ? error.message : 'UPSTREAM_UNREACHABLE');
       void queryClient.invalidateQueries({ queryKey });
     },
     onSuccess: () => {
       if (!mounted.current) return;
       void queryClient.invalidateQueries({ queryKey });
+    },
+    onSettled: () => {
+      streamController.current = null;
     },
   });
 
@@ -165,6 +179,8 @@ export function ReviewController({
       isSubmitting={submission.isPending}
       key={pending.data.checkpointId}
       onSubmit={(responses) => {
+        if (submitting.current) return;
+        submitting.current = true;
         submission.mutate(responses);
       }}
       snapshot={pending.data}

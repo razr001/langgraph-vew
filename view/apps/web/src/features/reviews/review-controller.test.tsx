@@ -95,7 +95,7 @@ describe('ReviewController', () => {
     const { onEvent } = renderController();
 
     await user.click(await screen.findByRole('button', { name: 'Approve' }));
-    await user.click(screen.getByRole('button', { name: 'Submit review' }));
+    await user.dblClick(screen.getByRole('button', { name: 'Submit review' }));
 
     await waitFor(() => {
       expect(onEvent).toHaveBeenCalledWith(
@@ -110,6 +110,7 @@ describe('ReviewController', () => {
       }),
     );
     const submission = request.mock.calls.find((call) => call[1]?.method === 'POST');
+    expect(request.mock.calls.filter((call) => call[1]?.method === 'POST')).toHaveLength(1);
     expect(submission?.[0]).toBe(
       '/api/connections/connection-1/threads/thread-1/review-responses/stream',
     );

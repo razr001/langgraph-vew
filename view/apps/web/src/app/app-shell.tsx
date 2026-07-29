@@ -57,16 +57,12 @@ export function AppShell() {
 
   function handleRunEvent(event: DebuggerEvent) {
     setRunEvents((events) =>
-      event.type === 'run.started' && debuggerState.status !== 'interrupted'
-        ? [event]
-        : [...events, event],
+      event.type === 'run.started' && event.sequence === 1 ? [event] : [...events, event],
     );
     setSelectedEventId(event.eventId);
     setDebuggerState((state) => {
       const source =
-        event.type === 'run.started' && state.status !== 'interrupted'
-          ? createDebuggerState()
-          : state;
+        event.type === 'run.started' && event.sequence === 1 ? createDebuggerState() : state;
       return reduceDebuggerState(source, event);
     });
   }
