@@ -2,24 +2,97 @@
 @import '@xyflow/react/dist/style.css';
 
 .react-flow__node.graph-node-match {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 35%, transparent);
+  z-index: 2;
+}
+
+.react-flow__node.graph-node-match .langgraph-node {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 28%, transparent);
 }
 
 .react-flow__node.graph-node-dimmed {
   opacity: 0.28;
 }
 
-.react-flow__node.graph-node-running {
+.react-flow__node.graph-node-running .langgraph-node {
   border-color: var(--primary);
   box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 18%, transparent);
 }
 
-.react-flow__node.graph-node-completed {
+.react-flow__node.graph-node-completed .langgraph-node {
   border-color: var(--color-emerald-500);
 }
 
-.react-flow__node.graph-node-failed {
+.react-flow__node.graph-node-failed .langgraph-node {
   border-color: var(--color-red-500);
+}
+
+.langgraph-node {
+  display: grid;
+  min-width: 11rem;
+  min-height: 3rem;
+  place-items: center;
+  border: 1.5px solid var(--graph-agent);
+  border-radius: var(--radius-md);
+  background: var(--graph-agent-background);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--card-foreground) 12%, transparent);
+  color: var(--graph-agent);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.langgraph-node.is-selected {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--graph-agent) 24%, transparent);
+}
+
+.langgraph-node-terminal {
+  border-color: var(--graph-terminal-border);
+  border-radius: 9999px;
+  background: var(--graph-terminal-background);
+  color: var(--graph-terminal-foreground);
+}
+
+.langgraph-node-tool {
+  border-color: var(--graph-tool);
+  background: var(--graph-tool-background);
+  color: var(--graph-tool);
+}
+
+.langgraph-node-label {
+  max-width: 16rem;
+  padding: 0.625rem 1.5rem;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.langgraph-node-handle {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+}
+
+.react-flow__edge .react-flow__edge-path {
+  stroke-width: 1.75;
+}
+
+.react-flow__edge.graph-edge-default .react-flow__edge-path {
+  stroke: var(--graph-edge-default);
+}
+
+.react-flow__edge.graph-edge-conditional .react-flow__edge-path {
+  stroke: var(--graph-edge-conditional);
+  stroke-dasharray: 6 5;
+}
+
+.react-flow__edge.graph-edge-tool .react-flow__edge-path {
+  stroke: var(--graph-edge-tool);
 }
 
 .timeline-event {
@@ -62,6 +135,17 @@
   --ring: oklch(0.59 0.11 190);
   --sidebar: oklch(0.2 0.022 230);
   --sidebar-foreground: oklch(0.92 0.008 220);
+  --graph-agent: oklch(0.57 0.19 302);
+  --graph-agent-background: oklch(0.96 0.025 302);
+  --graph-edge-conditional: oklch(0.67 0.18 302);
+  --graph-edge-default: oklch(0.25 0.015 230);
+  --graph-edge-tool: oklch(0.61 0.12 82);
+  --graph-grid-dot: oklch(0.77 0.01 225);
+  --graph-terminal-background: oklch(0.9 0.006 225);
+  --graph-terminal-border: oklch(0.25 0.015 230);
+  --graph-terminal-foreground: oklch(0.2 0.015 230);
+  --graph-tool: oklch(0.58 0.12 82);
+  --graph-tool-background: oklch(0.96 0.025 82);
 }
 
 .dark {
@@ -79,6 +163,17 @@
   --ring: oklch(0.7 0.115 185);
   --sidebar: oklch(0.12 0.014 230);
   --sidebar-foreground: oklch(0.86 0.01 220);
+  --graph-agent: oklch(0.75 0.15 302);
+  --graph-agent-background: oklch(0.25 0.04 302);
+  --graph-edge-conditional: oklch(0.75 0.15 302);
+  --graph-edge-default: oklch(0.78 0.01 225);
+  --graph-edge-tool: oklch(0.75 0.1 82);
+  --graph-grid-dot: oklch(0.4 0.012 225);
+  --graph-terminal-background: oklch(0.27 0.01 225);
+  --graph-terminal-border: oklch(0.72 0.01 225);
+  --graph-terminal-foreground: oklch(0.92 0.008 220);
+  --graph-tool: oklch(0.77 0.1 82);
+  --graph-tool-background: oklch(0.27 0.025 82);
 }
 
 @layer base {

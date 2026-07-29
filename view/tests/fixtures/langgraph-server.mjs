@@ -102,11 +102,14 @@ const server = createServer(async (request, response) => {
       nodes: [
         { id: '__start__', data: { name: '__start__' } },
         { id: 'agent', data: { name: 'agent' } },
+        { id: 'tools', type: 'tool', data: { name: 'tools' } },
         { id: '__end__', data: { name: '__end__' } },
       ],
       edges: [
         { source: '__start__', target: 'agent' },
-        { source: 'agent', target: '__end__' },
+        { source: 'agent', target: 'tools', conditional: true },
+        { source: 'tools', target: 'agent' },
+        { source: 'agent', target: '__end__', conditional: true },
       ],
     });
   }

@@ -2,9 +2,11 @@ import { applyNodeChanges, Background, Controls, MiniMap, ReactFlow } from '@xyf
 import { useEffect, useState } from 'react';
 
 import type { Edge, Node } from '@xyflow/react';
+import { LangGraphNode } from './langgraph-node.js';
 
 const fitViewNodeLimit = 200;
 const minimapNodeLimit = 500;
+const nodeTypes = { langgraph: LangGraphNode };
 
 export function GraphCanvas({
   edges,
@@ -31,6 +33,7 @@ export function GraphCanvas({
         fitViewOptions={{ padding: 0.25 }}
         nodes={visibleNodes}
         nodesConnectable={false}
+        nodeTypes={nodeTypes}
         onlyRenderVisibleElements
         onNodeDragStop={() => {
           onLayoutChange?.(
@@ -46,10 +49,10 @@ export function GraphCanvas({
           onNodeSelect?.(node.id);
         }}
       >
-        <Background />
+        <Background color="var(--graph-grid-dot)" gap={28} size={1} />
         <Controls />
         {nodes.length <= minimapNodeLimit ? (
-          <MiniMap className="hidden sm:block" pannable zoomable />
+          <MiniMap className="hidden 2xl:block" pannable zoomable />
         ) : null}
       </ReactFlow>
     </div>

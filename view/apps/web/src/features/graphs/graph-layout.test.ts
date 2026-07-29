@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { highlightGraphNodes, layoutGraph } from './graph-layout.js';
+import { graphNodeVariant, highlightGraphNodes, layoutGraph } from './graph-layout.js';
 
 describe('layoutGraph', () => {
+  it('recognizes common tool-node naming patterns', () => {
+    expect(graphNodeVariant('call_tools', 'call_tools', undefined)).toBe('tool');
+    expect(graphNodeVariant('invoke', 'Invoke', 'tool')).toBe('tool');
+    expect(graphNodeVariant('agent', 'Agent', undefined)).toBe('agent');
+  });
+
   it('creates connected React Flow nodes and deterministic edges', () => {
     const result = layoutGraph({
       nodes: [{ id: '__start__' }, { id: 'agent' }, { id: '__end__' }],
@@ -13,19 +19,76 @@ describe('layoutGraph', () => {
     });
 
     expect(result.nodes).toMatchObject([
-      { id: '__start__', position: { x: 0, y: 0 } },
-      { id: 'agent', position: { x: 0, y: 120 } },
-      { id: '__end__', position: { x: 0, y: 240 } },
+      {
+        id: '__start__',
+        type: 'langgraph',
+        data: { label: '__start__', variant: 'terminal' },
+        position: { x: 0, y: 0 },
+      },
+      {
+        id: 'agent',
+        type: 'langgraph',
+        data: { label: 'agent', variant: 'agent' },
+        position: { x: 0, y: 120 },
+      },
+      {
+        id: '__end__',
+        type: 'langgraph',
+        data: { label: '__end__', variant: 'terminal' },
+        position: { x: 0, y: 240 },
+      },
     ]);
     expect(result.edges).toMatchObject([
-      { id: '__start__-agent-0', source: '__start__', target: 'agent' },
+      {
+        id: '__start__-agent-0',
+        source: '__start__',
+        target: 'agent',
+        className: 'graph-edge-default',
+        sourceHandle: 'source-bottom',
+        targetHandle: 'target-top',
+      },
       {
         id: 'agent-__end__-1',
         source: 'agent',
         target: '__end__',
         animated: true,
+        className: 'graph-edge-conditional',
       },
     ]);
+  });
+
+  it('styles tool nodes and routes cycle edges back into the lower node handle', () => {
+    const result = layoutGraph({
+      nodes: [{ id: 'agent' }, { id: 'tools', type: 'tool' }],
+      edges: [
+        { source: 'agent', target: 'tools', isConditional: true },
+        { source: 'tools', target: 'agent', isConditional: false },
+      ],
+    });
+
+    expect(result.nodes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'tools', data: { label: 'tools', variant: 'tool' } }),
+      ]),
+    );
+    expect(result.edges).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: 'agent',
+          target: 'tools',
+          className: 'graph-edge-conditional',
+          sourceHandle: 'source-right',
+          targetHandle: 'target-top',
+        }),
+        expect.objectContaining({
+          source: 'tools',
+          target: 'agent',
+          className: 'graph-edge-tool',
+          sourceHandle: 'source-left',
+          targetHandle: 'target-bottom',
+        }),
+      ]),
+    );
   });
 
   it('assigns distinct positions when the graph contains a cycle', () => {
