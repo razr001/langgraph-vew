@@ -1,13 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DebuggerEvent, NodeExecutionState } from '@langgraph-view/debugger-core';
 import type { CapabilitySet } from '@langgraph-view/langgraph-client';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
 import { RunPanel, type RunPanelTab } from '../runs/run-panel.js';
+import { WorkspaceSplitHandle } from './workspace-split-handle.js';
+import {
+  DEFAULT_WORKSPACE_SPLITS,
+  parseWorkspaceSplitPreferences,
+  type WorkspaceSplitMode,
+  type WorkspaceSplitPreferences,
+} from './workspace-split.js';
+
+const WORKSPACE_SPLIT_STORAGE_KEY = 'langgraph-view.workspace-split';
 
 const GraphCanvas = lazy(async () => {
   const module = await import('../graphs/graph-canvas.js');
@@ -67,7 +76,13 @@ export function GraphWorkspace({
   const { t } = useTranslation();
   const [assistantId, setAssistantId] = useState<string>();
   const [runView, setRunView] = useState<RunPanelTab>('interact');
+  const [splitPreferences, setSplitPreferences] = useState<WorkspaceSplitPreferences>(() =>
+    typeof window === 'undefined'
+      ? {}
+      : parseWorkspaceSplitPreferences(window.localStorage.getItem(WORKSPACE_SPLIT_STORAGE_KEY)),
+  );
   const [searchQuery, setSearchQuery] = useState('');
+  const splitContainerRef = useRef<HTMLDivElement>(null);
   const assistants = useQuery({
     queryKey: ['graphs', connectionId],
     queryFn: () =>
@@ -80,6 +95,9 @@ export function GraphWorkspace({
   useEffect(() => {
     onAssistantChange?.(assistantId);
   }, [assistantId, onAssistantChange]);
+  useEffect(() => {
+    window.localStorage.setItem(WORKSPACE_SPLIT_STORAGE_KEY, JSON.stringify(splitPreferences));
+  }, [splitPreferences]);
 
   const topology = useQuery({
     queryKey: ['graph-topology', connectionId, assistantId],
@@ -122,16 +140,22 @@ export function GraphWorkspace({
     (assistant) => assistant.assistantId === assistantId,
   );
   const assistantName = selectedAssistant?.name ?? assistantId ?? t('trace.graph');
+  const splitMode: WorkspaceSplitMode = runView === 'trace' ? 'trace' : 'standard';
+  const splitPercentage = splitPreferences[splitMode] ?? DEFAULT_WORKSPACE_SPLITS[splitMode];
+  const updateSplit = (percentage: number) => {
+    setSplitPreferences((current) => ({ ...current, [splitMode]: percentage }));
+  };
 
   return (
     <div
-      className={`grid min-h-0 grid-cols-1 lg:overflow-hidden ${
-        runView === 'trace'
-          ? 'lg:grid-cols-[minmax(22rem,1fr)_minmax(42rem,2fr)]'
-          : 'lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]'
-      }`}
+      className="workspace-split-layout grid min-h-0 grid-cols-1 lg:overflow-hidden"
+      ref={splitContainerRef}
+      style={{ '--workspace-left-width': `${String(splitPercentage)}%` } as CSSProperties}
     >
-      <div className="grid min-h-0 grid-rows-[minmax(28rem,1fr)_auto] lg:grid-rows-[minmax(20rem,1fr)_minmax(0,1fr)] lg:overflow-hidden lg:border-r">
+      <div
+        className="grid min-h-0 min-w-0 grid-rows-[minmax(28rem,1fr)_auto] lg:grid-rows-[minmax(20rem,1fr)_minmax(0,1fr)] lg:overflow-hidden"
+        data-testid="graph-workspace-pane"
+      >
         <section
           aria-label={t('workspace.graphs')}
           className="relative min-h-[28rem] overflow-hidden bg-muted/35 lg:min-h-0"
@@ -197,6 +221,12 @@ export function GraphWorkspace({
         </section>
         {inputPanel}
       </div>
+      <WorkspaceSplitHandle
+        containerRef={splitContainerRef}
+        label={t('workspace.resizePanels')}
+        onChange={updateSplit}
+        percentage={splitPercentage}
+      />
       <RunPanel
         {...(assistantId === undefined ? {} : { assistantId })}
         {...(selectedAssistant?.graphId === undefined

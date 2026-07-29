@@ -146,6 +146,7 @@ const en = {
   'workspace.checkpoints': 'Checkpoints',
   'workspace.graphs': 'Graphs',
   'workspace.overview': 'Workspace',
+  'workspace.resizePanels': 'Resize graph and run panels',
   'workspace.runs': 'Runs',
   'workspace.threads': 'Threads',
 } as const;
@@ -254,6 +255,7 @@ const zhCN = {
   'workspace.checkpoints': '检查点',
   'workspace.graphs': '图谱',
   'workspace.overview': '工作区',
+  'workspace.resizePanels': '调整图谱和运行面板宽度',
   'workspace.runs': '运行',
   'workspace.threads': '线程',
   'inspector.response': '助手回复',

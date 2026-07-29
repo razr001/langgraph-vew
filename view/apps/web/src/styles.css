@@ -306,6 +306,50 @@ textarea.field-input {
   background-size: 24px 24px;
 }
 
+.workspace-split-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workspace-split-handle {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .workspace-split-layout {
+    grid-template-columns:
+      minmax(22rem, var(--workspace-left-width))
+      0.5rem
+      minmax(22rem, 1fr);
+  }
+
+  .workspace-split-handle {
+    position: relative;
+    z-index: 20;
+    display: grid;
+    width: 0.5rem;
+    cursor: col-resize;
+    touch-action: none;
+    place-items: center;
+    outline: none;
+  }
+
+  .workspace-split-handle > span {
+    width: 1px;
+    height: 100%;
+    background: var(--border);
+    transition:
+      width 120ms ease,
+      background-color 120ms ease;
+  }
+
+  .workspace-split-handle:hover > span,
+  .workspace-split-handle:focus-visible > span,
+  .workspace-split-handle:active > span {
+    width: 3px;
+    background: var(--ring);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
