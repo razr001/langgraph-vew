@@ -71,8 +71,18 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   await page.getByLabel('Edited state (JSON)').fill('{"answer":42}');
   await page.getByRole('button', { name: 'Preview changes' }).click();
   await expect(page.getByRole('alert')).toContainText('Enter valid JSON state.');
-  await page.getByLabel('Edited state (JSON)').fill('{"answer":"edited"}');
+  await page
+    .getByLabel('Edited state (JSON)')
+    .fill('{"answer":"edited","messages":[{"content":"nested state"}]}');
   await page.getByRole('button', { name: 'Preview changes' }).click();
+  const messagesState = page.getByRole('button', { name: 'messages' });
+  await expect(messagesState).toHaveAttribute('aria-expanded', 'true');
+  const firstMessageState = page.getByRole('button', { name: '[0]' });
+  await expect(firstMessageState).toHaveAttribute('aria-expanded', 'false');
+  await firstMessageState.click();
+  await expect(page.getByText('"nested state"', { exact: true })).toBeVisible();
+  await messagesState.click();
+  await expect(firstMessageState).toBeHidden();
   await page.getByRole('button', { name: 'Apply state update' }).click();
   await expect(page.getByText(/Resulting thread:/u)).toBeVisible();
 

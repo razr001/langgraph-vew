@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest';
 
 import { createI18n } from '@langgraph-view/i18n';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
 
@@ -53,7 +54,29 @@ describe('checkpoint inspection', () => {
     expect(screen.getByText('answer')).toHaveAttribute('data-kind', 'changed');
   });
 
-  it('wraps long state values instead of truncating their contents', () => {
+  it('expands and collapses nested state changes', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <StateDiff
+          after={{ messages: [{ content: 'after' }] }}
+          before={{ messages: [{ content: 'before' }] }}
+        />
+      </I18nextProvider>,
+    );
+
+    const messages = screen.getByRole('button', { name: 'messages' });
+    expect(messages).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: '[0]' })).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(messages);
+    expect(messages).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: '[0]' })).not.toBeInTheDocument();
+  });
+
+  it('wraps long state values instead of truncating their contents', async () => {
+    const user = userEvent.setup();
     const content = `weather-${'forecast-'.repeat(24)}`;
 
     render(
@@ -62,7 +85,8 @@ describe('checkpoint inspection', () => {
       </I18nextProvider>,
     );
 
-    const changedValue = screen.getByText(JSON.stringify({ content }));
+    await user.click(screen.getByRole('button', { name: '[0]' }));
+    const changedValue = screen.getByText(JSON.stringify(content));
     expect(changedValue).toHaveClass('whitespace-pre-wrap', 'break-all');
     expect(changedValue).not.toHaveClass('truncate');
   });
