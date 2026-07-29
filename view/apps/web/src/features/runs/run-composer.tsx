@@ -21,6 +21,7 @@ export function RunComposer({
   debuggerStatus,
   onEvent,
   onThreadChange,
+  selectedThreadId,
 }: {
   readonly assistantId: string;
   readonly capabilities: CapabilitySet;
@@ -31,6 +32,7 @@ export function RunComposer({
   readonly debuggerStatus: DebuggerStatus;
   readonly onEvent: (event: DebuggerEvent) => void;
   readonly onThreadChange: (threadId: string) => void;
+  readonly selectedThreadId?: string | undefined;
 }) {
   const { t } = useTranslation();
   const [threadId, setThreadId] = useState<string>();
@@ -70,6 +72,10 @@ export function RunComposer({
       activeRun.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    setThreadId(selectedThreadId);
+  }, [selectedThreadId]);
 
   function beginStreamOperation() {
     abortController.current?.abort();

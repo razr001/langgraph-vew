@@ -5,16 +5,17 @@ import {
   type DebuggerEvent,
   type DebuggerState,
 } from '@langgraph-view/debugger-core';
-import type { CapabilitySet } from '@langgraph-view/langgraph-client';
-import { useQueryClient } from '@tanstack/react-query';
+import type { CapabilitySet, ThreadState } from '@langgraph-view/langgraph-client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Languages, Moon, Sun, Waypoints } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConnectionAddressBar } from '../features/connections/connection-address-bar.js';
 import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { RunComposer } from '../features/runs/run-composer.js';
 import { ReviewController } from '../features/reviews/review-controller.js';
+import { buildHistoricalThreadEvents } from '../features/threads/historical-thread-events.js';
 import {
   clearActiveReviewSession,
   readActiveReviewSession,
@@ -28,6 +29,8 @@ const connectionScopedQueries = new Set([
   'graph-schema',
   'graph-topology',
   'graphs',
+  'thread-state',
+  'threads',
 ]);
 
 function readInitialTheme(): Theme {
@@ -51,6 +54,41 @@ export function AppShell() {
   const activeNodeId = Object.values(debuggerState.nodes).find(
     (node) => node.status === 'running' || node.status === 'interrupted',
   )?.nodeId;
+  const liveThreadId = [...runEvents]
+    .reverse()
+    .find((event) => event.type === 'run.started')?.threadId;
+  const threadState = useQuery({
+    queryKey: ['thread-state', connectionId, activeThreadId],
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/connections/${connectionId ?? ''}/threads/${activeThreadId ?? ''}/state`,
+      );
+      if (!response.ok) throw new Error('THREAD_STATE_FAILED');
+      return ((await response.json()) as { data: ThreadState }).data;
+    },
+    enabled: connectionId !== undefined && activeThreadId !== undefined,
+  });
+  const historicalEvents = useMemo(
+    () =>
+      activeThreadId && threadState.data
+        ? buildHistoricalThreadEvents(activeThreadId, threadState.data.values)
+        : [],
+    [activeThreadId, threadState.data],
+  );
+  const visibleRunEvents =
+    activeThreadId === undefined
+      ? []
+      : activeThreadId === liveThreadId
+        ? runEvents
+        : historicalEvents;
+  const threadDetailStatus =
+    activeThreadId && activeThreadId !== liveThreadId
+      ? threadState.isPending
+        ? 'loading'
+        : threadState.isError
+          ? 'error'
+          : 'ready'
+      : 'ready';
 
   function handleRunEvent(event: DebuggerEvent) {
     setRunEvents((events) =>
@@ -62,6 +100,14 @@ export function AppShell() {
         event.type === 'run.started' && event.sequence === 1 ? createDebuggerState() : state;
       return reduceDebuggerState(source, event);
     });
+    if (
+      event.type === 'run.completed' ||
+      event.type === 'run.failed' ||
+      event.type === 'run.interrupted'
+    ) {
+      void queryClient.invalidateQueries({ queryKey: ['threads', connectionId] });
+      void queryClient.invalidateQueries({ queryKey: ['thread-state', connectionId] });
+    }
   }
 
   function resetConnectionWorkspace() {
@@ -95,6 +141,17 @@ export function AppShell() {
     setActiveThreadId(threadId);
     if (connectionBaseUrl && assistantId) {
       saveActiveReviewSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
+    }
+  }
+
+  function handleThreadSelect(threadId: string | undefined) {
+    setActiveThreadId(threadId);
+    setDebuggerState(createDebuggerState());
+    setSelectedEventId(undefined);
+    if (threadId && connectionBaseUrl && assistantId) {
+      saveActiveReviewSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
+    } else {
+      clearActiveReviewSession();
     }
   }
 
@@ -190,6 +247,7 @@ export function AppShell() {
           }}
           onRunEvent={handleRunEvent}
           onThreadChange={handleThreadChange}
+          onThreadSelect={handleThreadSelect}
           inputPanel={
             connectionId && assistantId && capabilities ? (
               <RunComposer
@@ -203,6 +261,7 @@ export function AppShell() {
                 key={`${connectionId}:${assistantId}`}
                 onEvent={handleRunEvent}
                 onThreadChange={handleThreadChange}
+                selectedThreadId={activeThreadId}
               />
             ) : null
           }
@@ -218,9 +277,10 @@ export function AppShell() {
               />
             ) : null
           }
-          runEvents={runEvents}
+          runEvents={visibleRunEvents}
           selectedEventId={selectedEventId}
           threadId={activeThreadId}
+          threadDetailStatus={threadDetailStatus}
         />
       </main>
     </div>

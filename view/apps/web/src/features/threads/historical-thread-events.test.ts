@@ -22,6 +22,9 @@ describe('buildHistoricalThreadEvents', () => {
           type: 'node.started',
           nodeId: '__start__',
           payload: expect.objectContaining({
+            event: 'on_chain_start',
+            run_id: 'history-thread-1-1',
+            parent_ids: [],
             data: { input: { messages: [{ type: 'human', content: 'weather in sf' }] } },
           }),
         }),
@@ -29,6 +32,7 @@ describe('buildHistoricalThreadEvents', () => {
           type: 'node.completed',
           nodeId: 'tools',
           payload: expect.objectContaining({
+            event: 'on_tool_end',
             data: {
               output: {
                 messages: [{ type: 'tool', name: 'search', content: '60 degrees' }],

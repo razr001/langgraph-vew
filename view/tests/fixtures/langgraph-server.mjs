@@ -7,6 +7,7 @@ const javascriptAssistantId = '44444444-4444-4444-8444-444444444444';
 const largeAssistantId = '55555555-5555-4555-8555-555555555555';
 let checkpointSequence = 1;
 const threadId = '22222222-2222-4222-8222-222222222222';
+const historicalThreadId = '66666666-6666-4666-8666-666666666666';
 let reviewState;
 
 function json(response, status, body) {
@@ -116,6 +117,8 @@ const server = createServer(async (request, response) => {
         ['GET', '/assistants/{assistant_id}/schemas'],
         ['POST', '/assistants/search'],
         ['POST', '/threads'],
+        ['POST', '/threads/search'],
+        ['GET', '/threads/{thread_id}/state'],
         ['GET', '/threads/{thread_id}/history'],
         ['POST', '/threads/{thread_id}/state'],
         ['POST', '/threads/{thread_id}/copy'],
@@ -250,7 +253,66 @@ const server = createServer(async (request, response) => {
   if (pathname === '/threads' && request.method === 'POST') {
     return json(response, 200, { thread_id: threadId });
   }
+  if (pathname === '/threads/search' && request.method === 'POST') {
+    return json(response, 200, [
+      {
+        thread_id: threadId,
+        created_at: '2026-07-29T00:00:00Z',
+        updated_at: '2026-07-29T00:02:00Z',
+        metadata: { graph_id: variant === 'javascript' ? 'support_graph' : 'weather_agent' },
+        status: 'idle',
+      },
+      {
+        thread_id: historicalThreadId,
+        created_at: '2026-07-28T00:00:00Z',
+        updated_at: '2026-07-28T00:01:00Z',
+        metadata: { graph_id: variant === 'javascript' ? 'support_graph' : 'weather_agent' },
+        status: 'idle',
+      },
+    ]);
+  }
   if (pathname.endsWith('/state') && request.method === 'GET') {
+    const requestedThreadId = pathname.split('/')[2];
+    if (requestedThreadId === historicalThreadId) {
+      return json(response, 200, {
+        values: {
+          messages: [
+            { type: 'human', content: 'Historical weather question' },
+            {
+              type: 'ai',
+              content: '',
+              tool_calls: [
+                {
+                  id: 'historical-call',
+                  name: 'search',
+                  args: { query: 'historical weather' },
+                },
+              ],
+            },
+            {
+              type: 'tool',
+              name: 'search',
+              tool_call_id: 'historical-call',
+              content: 'Historical tool result',
+            },
+            { type: 'ai', content: 'Historical assistant response' },
+          ],
+          answer: 'Historical assistant response',
+          city: 'San Francisco',
+        },
+        next: [],
+        tasks: [],
+        checkpoint: {
+          thread_id: historicalThreadId,
+          checkpoint_id: 'checkpoint-historical',
+          checkpoint_ns: '',
+        },
+        parent_checkpoint: null,
+        metadata: {},
+        created_at: '2026-07-28T00:01:00Z',
+        interrupts: [],
+      });
+    }
     const interrupts = reviewState?.interrupts ?? [];
     return json(response, 200, {
       values: {},
@@ -268,6 +330,27 @@ const server = createServer(async (request, response) => {
     });
   }
   if (pathname.endsWith('/history')) {
+    const requestedThreadId = pathname.split('/')[2];
+    if (requestedThreadId === historicalThreadId) {
+      return json(response, 200, [
+        {
+          values: {
+            answer: 'Historical assistant response',
+            city: 'San Francisco',
+          },
+          next: [],
+          tasks: [],
+          checkpoint: {
+            thread_id: historicalThreadId,
+            checkpoint_id: 'checkpoint-historical',
+            checkpoint_ns: '',
+          },
+          parent_checkpoint: null,
+          metadata: {},
+          created_at: '2026-07-28T00:01:00Z',
+        },
+      ]);
+    }
     return json(response, 200, [
       {
         values: { answer: 'sunny' },

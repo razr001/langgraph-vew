@@ -16,6 +16,7 @@ const GraphCanvas = lazy(async () => {
 
 interface AssistantDto {
   readonly assistantId: string;
+  readonly graphId: string;
   readonly name: string;
 }
 interface WorkspaceDto {
@@ -39,10 +40,12 @@ export function GraphWorkspace({
   onNodeSelect,
   onRunEvent,
   onThreadChange,
+  onThreadSelect,
   inputPanel,
   reviewPanel,
   runEvents = [],
   selectedEventId,
+  threadDetailStatus,
   threadId,
 }: {
   readonly capabilities?: CapabilitySet | undefined;
@@ -53,10 +56,12 @@ export function GraphWorkspace({
   readonly onNodeSelect?: (nodeId: string) => void;
   readonly onRunEvent?: (event: DebuggerEvent) => void;
   readonly onThreadChange?: (threadId: string) => void;
+  readonly onThreadSelect?: (threadId: string | undefined) => void;
   readonly inputPanel?: ReactNode | undefined;
   readonly reviewPanel?: ReactNode | undefined;
   readonly runEvents?: readonly DebuggerEvent[];
   readonly selectedEventId?: string | undefined;
+  readonly threadDetailStatus?: 'error' | 'loading' | 'ready' | undefined;
   readonly threadId?: string | undefined;
 }) {
   const { t } = useTranslation();
@@ -113,10 +118,10 @@ export function GraphWorkspace({
       : connectionId
         ? t('graph.loading')
         : t('graph.connect');
-  const assistantName =
-    assistants.data?.find((assistant) => assistant.assistantId === assistantId)?.name ??
-    assistantId ??
-    t('trace.graph');
+  const selectedAssistant = assistants.data?.find(
+    (assistant) => assistant.assistantId === assistantId,
+  );
+  const assistantName = selectedAssistant?.name ?? assistantId ?? t('trace.graph');
 
   return (
     <div
@@ -194,6 +199,9 @@ export function GraphWorkspace({
       </div>
       <RunPanel
         {...(assistantId === undefined ? {} : { assistantId })}
+        {...(selectedAssistant?.graphId === undefined
+          ? {}
+          : { assistantGraphId: selectedAssistant.graphId })}
         assistantName={assistantName}
         {...(capabilities === undefined ? {} : { capabilities })}
         {...(connectionId === undefined ? {} : { connectionId })}
@@ -201,9 +209,11 @@ export function GraphWorkspace({
         {...(onRunEvent === undefined ? {} : { onEvent: onRunEvent })}
         onSelect={onEventSelect ?? (() => undefined)}
         {...(onThreadChange === undefined ? {} : { onThreadChange })}
+        {...(onThreadSelect === undefined ? {} : { onThreadSelect })}
         onViewChange={setRunView}
         reviewPanel={reviewPanel}
         selectedEventId={selectedEventId}
+        threadDetailStatus={threadDetailStatus}
         threadId={threadId}
       />
     </div>

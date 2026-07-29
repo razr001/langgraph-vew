@@ -91,3 +91,42 @@ test('supports keyboard focus and reduced-motion preference', async ({ page }) =
   await expect(page.locator(':focus')).toBeVisible();
   expect(await page.locator('html').getAttribute('lang')).toBe('en');
 });
+
+test('switches between historical threads and restores their Interact and Trace details', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const address = page.getByRole('textbox', { name: 'LangGraph server address' });
+  await address.fill('http://127.0.0.1:2124');
+  await address.press('Enter');
+  await expect(
+    page.getByLabel('Server navigation').getByText('Connected', { exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'Message 1 content' }).fill('Current question');
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByText('Fixture assistant response', { exact: true })).toBeVisible();
+
+  await page.getByText('Thread 22222222-2222-4222-8222-222222222222', { exact: true }).click();
+  const historicalThread = page.getByRole('button', {
+    name: /66666666-6666-4666-8666-666666666666/u,
+  });
+  await expect(historicalThread).toBeVisible();
+  await historicalThread.click();
+
+  const interaction = page.getByRole('tabpanel', { name: 'Interact' });
+  await expect(interaction.getByText('Historical weather question', { exact: true })).toBeVisible();
+  await expect(
+    interaction.getByText('Historical assistant response', { exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Trace' }).click();
+  await expect(page.getByRole('heading', { name: 'Turns' })).toBeVisible();
+  await expect(page.getByText('search', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('tab', { name: 'State' }).click();
+  await expect(page.getByText('checkpoint-historical', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Edited state (JSON)')).toHaveValue(
+    /Historical assistant response/u,
+  );
+});

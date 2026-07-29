@@ -2,7 +2,7 @@ import type { Thread } from '@langgraph-view/langgraph-client';
 import { Button } from '@langgraph-view/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronDown, MessageCircle, Plus, RefreshCw } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export function ThreadSelector({
@@ -20,6 +20,26 @@ export function ThreadSelector({
 }) {
   const { i18n, t } = useTranslation();
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        detailsRef.current &&
+        !detailsRef.current.contains(event.target)
+      ) {
+        detailsRef.current.removeAttribute('open');
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') detailsRef.current?.removeAttribute('open');
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
   const threads = useQuery({
     queryKey: ['threads', connectionId, graphId],
     queryFn: async () => {

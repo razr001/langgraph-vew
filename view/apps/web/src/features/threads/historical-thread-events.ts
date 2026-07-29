@@ -14,7 +14,41 @@ function messageRole(value: Record<string, unknown>): 'human' | 'ai' | 'tool' | 
 
 function stateMessages(values: unknown): readonly Record<string, unknown>[] {
   if (!isRecord(values) || !Array.isArray(values.messages)) return [];
-  return values.messages.filter(isRecord).filter(messageRole).slice(-500);
+  return values.messages.filter(isRecord).filter(messageRole).slice(-300);
+}
+
+function groupTurns(
+  messages: readonly Record<string, unknown>[],
+): readonly (readonly Record<string, unknown>[])[] {
+  const turns: Record<string, unknown>[][] = [];
+  for (const message of messages) {
+    if (messageRole(message) === 'human' || turns.length === 0) turns.push([]);
+    turns.at(-1)?.push(message);
+  }
+  return turns;
+}
+
+function toolInput(
+  messages: readonly Record<string, unknown>[],
+  toolMessage: Record<string, unknown>,
+): unknown {
+  const callId = toolMessage.tool_call_id;
+  for (const message of [...messages].reverse()) {
+    if (messageRole(message) !== 'ai' || !Array.isArray(message.tool_calls)) continue;
+    const call = message.tool_calls
+      .filter(isRecord)
+      .find(
+        (candidate) =>
+          (typeof callId === 'string' && candidate.id === callId) ||
+          (typeof toolMessage.name === 'string' && candidate.name === toolMessage.name),
+      );
+    if (call) return call.args ?? {};
+  }
+  return {};
+}
+
+function toolName(message: Record<string, unknown>): string {
+  return typeof message.name === 'string' ? message.name : 'tool';
 }
 
 export function buildHistoricalThreadEvents(
@@ -23,51 +57,80 @@ export function buildHistoricalThreadEvents(
 ): readonly DebuggerEvent[] {
   const events: DebuggerEvent[] = [];
   let sequence = 0;
-  let turn = 0;
-  let hasOpenTurn = false;
-  const eventId = () => `history-${threadId}-${String(++sequence)}`;
+  const eventId = () => `history-${threadId}-event-${String(++sequence)}`;
 
-  function startTurn(): void {
-    turn += 1;
-    hasOpenTurn = true;
+  for (const [turnIndex, messages] of groupTurns(stateMessages(values)).entries()) {
+    const rootRunId = `history-${threadId}-${String(turnIndex + 1)}`;
     events.push({
       type: 'run.started',
       eventId: eventId(),
       sequence,
-      runId: `history-${threadId}-${String(turn)}`,
+      runId: rootRunId,
       threadId,
     });
-  }
+    const human = messages.find((message) => messageRole(message) === 'human');
+    events.push({
+      type: 'node.started',
+      eventId: eventId(),
+      sequence,
+      nodeId: '__start__',
+      payload: {
+        event: 'on_chain_start',
+        name: '__start__',
+        run_id: rootRunId,
+        parent_ids: [],
+        data: { input: { messages: human ? [human] : [] } },
+      },
+    });
 
-  function completeTurn(): void {
-    if (!hasOpenTurn) return;
-    events.push({ type: 'run.completed', eventId: eventId(), sequence });
-    hasOpenTurn = false;
-  }
-
-  for (const message of stateMessages(values)) {
-    const role = messageRole(message);
-    if (role === 'human') {
-      completeTurn();
-      startTurn();
+    for (const [messageIndex, message] of messages.entries()) {
+      const role = messageRole(message);
+      if (role === 'human' || !role) continue;
+      const nodeId = role === 'tool' ? 'tools' : 'agent';
+      const spanId = `${rootRunId}-${nodeId}-${String(messageIndex)}`;
+      const lifecycle = role === 'tool' ? 'tool' : 'chain';
       events.push({
         type: 'node.started',
         eventId: eventId(),
         sequence,
-        nodeId: '__start__',
-        payload: { data: { input: { messages: [message] } } },
+        nodeId,
+        payload: {
+          event: `on_${lifecycle}_start`,
+          name: role === 'tool' ? toolName(message) : nodeId,
+          run_id: spanId,
+          parent_ids: [rootRunId],
+          data: { input: role === 'tool' ? toolInput(messages, message) : {} },
+        },
       });
-      continue;
+      events.push({
+        type: 'node.completed',
+        eventId: eventId(),
+        sequence,
+        nodeId,
+        payload: {
+          event: `on_${lifecycle}_end`,
+          name: role === 'tool' ? toolName(message) : nodeId,
+          run_id: spanId,
+          parent_ids: [rootRunId],
+          data: { output: { messages: [message] } },
+        },
+      });
     }
-    if (!hasOpenTurn) startTurn();
+
     events.push({
       type: 'node.completed',
       eventId: eventId(),
       sequence,
-      nodeId: role === 'tool' ? 'tools' : 'agent',
-      payload: { data: { output: { messages: [message] } } },
+      nodeId: '__end__',
+      payload: {
+        event: 'on_chain_end',
+        name: '__start__',
+        run_id: rootRunId,
+        parent_ids: [],
+        data: { output: { messages } },
+      },
     });
+    events.push({ type: 'run.completed', eventId: eventId(), sequence });
   }
-  completeTurn();
   return events;
 }

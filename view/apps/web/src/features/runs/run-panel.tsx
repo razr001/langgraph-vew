@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CheckpointPanel } from '../debugger/checkpoint-panel.js';
+import { ThreadSelector } from '../threads/thread-selector.js';
 import { InteractionTrace } from './interaction-trace.js';
 import { TraceExplorer } from './trace-explorer.js';
 
@@ -11,6 +12,7 @@ export type RunPanelTab = 'interact' | 'trace' | 'state';
 
 export function RunPanel({
   assistantId,
+  assistantGraphId,
   assistantName,
   capabilities,
   connectionId,
@@ -18,12 +20,15 @@ export function RunPanel({
   onEvent,
   onSelect,
   onThreadChange,
+  onThreadSelect,
   onViewChange,
   reviewPanel,
   selectedEventId,
+  threadDetailStatus = 'ready',
   threadId,
 }: {
   readonly assistantId?: string | undefined;
+  readonly assistantGraphId?: string | undefined;
   readonly assistantName: string;
   readonly capabilities?: CapabilitySet | undefined;
   readonly connectionId?: string | undefined;
@@ -31,9 +36,11 @@ export function RunPanel({
   readonly onEvent?: (event: DebuggerEvent) => void;
   readonly onSelect: (eventId: string) => void;
   readonly onThreadChange?: (threadId: string) => void;
+  readonly onThreadSelect?: (threadId: string | undefined) => void;
   readonly onViewChange?: (tab: RunPanelTab) => void;
   readonly reviewPanel?: ReactNode | undefined;
   readonly selectedEventId?: string | undefined;
+  readonly threadDetailStatus?: 'error' | 'loading' | 'ready' | undefined;
   readonly threadId?: string | undefined;
 }) {
   const { t } = useTranslation();
@@ -49,9 +56,19 @@ export function RunPanel({
       className="flex min-h-52 min-w-0 flex-col overflow-hidden bg-card"
     >
       <header className="flex min-h-14 items-center justify-between gap-3 border-b px-4">
-        <h2 className="min-w-0 truncate text-sm font-medium">
-          {threadId ? t('trace.thread', { threadId }) : t('trace.thread.empty')}
-        </h2>
+        {connectionId && assistantGraphId && onThreadSelect ? (
+          <ThreadSelector
+            activeThreadId={threadId}
+            assistantName={assistantName}
+            connectionId={connectionId}
+            graphId={assistantGraphId}
+            onSelect={onThreadSelect}
+          />
+        ) : (
+          <h2 className="min-w-0 truncate text-sm font-medium">
+            {threadId ? t('trace.thread', { threadId }) : t('trace.thread.empty')}
+          </h2>
+        )}
         <div
           aria-label={t('trace.views')}
           className="flex shrink-0 rounded-md border bg-muted/45 p-0.5"
@@ -82,7 +99,9 @@ export function RunPanel({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {tab === 'interact' ? (
+        {threadDetailStatus !== 'ready' && tab !== 'state' ? (
+          <ThreadDetailNotice status={threadDetailStatus} />
+        ) : tab === 'interact' ? (
           <div aria-label={t('trace.interact')} role="tabpanel">
             {reviewPanel}
             <InteractionTrace events={events} onSelect={onSelect} />
@@ -112,6 +131,20 @@ export function RunPanel({
         )}
       </div>
     </aside>
+  );
+}
+
+function ThreadDetailNotice({ status }: { readonly status: 'error' | 'loading' }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      className={`grid min-h-52 place-items-center p-6 text-center text-sm ${
+        status === 'error' ? 'text-red-600' : 'text-muted-foreground'
+      }`}
+      role={status === 'error' ? 'alert' : 'status'}
+    >
+      {t(status === 'error' ? 'thread.detail.error' : 'thread.detail.loading')}
+    </div>
   );
 }
 
