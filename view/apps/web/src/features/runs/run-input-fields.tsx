@@ -1,5 +1,5 @@
 import { Button } from '@langgraph-view/ui';
-import { Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { isJsonObject, type RunInputField } from './run-input-schema.js';
@@ -28,17 +28,17 @@ export function MessageEditor({
 
   return (
     <fieldset className="grid gap-2">
-      <legend className="text-xs font-semibold">{t('run.input.messages')}</legend>
+      <legend className="mb-2 text-xs font-semibold">{t('run.input.messages')}</legend>
       {messages.map((message, index) => (
         <div
           className="grid grid-cols-1 items-start gap-2 sm:grid-cols-[7rem_minmax(0,1fr)_auto]"
           key={index}
         >
-          <label className="grid gap-1 text-xs">
+          <label className="relative grid gap-1 text-xs">
             <span className="sr-only">{t('run.input.messageRole', { index: index + 1 })}</span>
             <select
               aria-label={t('run.input.messageRole', { index: index + 1 })}
-              className="field-input"
+              className="field-input field-select"
               onChange={(event) => {
                 updateMessage(index, { role: event.target.value });
               }}
@@ -50,6 +50,10 @@ export function MessageEditor({
                 </option>
               ))}
             </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute top-3 right-3 size-4 text-muted-foreground"
+            />
           </label>
           <label className="grid gap-1 text-xs">
             <span className="sr-only">{t('run.input.messageContent', { index: index + 1 })}</span>

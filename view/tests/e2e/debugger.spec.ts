@@ -15,12 +15,25 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   await expect(page.getByLabel('Select graph')).toHaveValue('11111111-1111-4111-8111-111111111111');
   await expect(page.getByText('agent', { exact: true })).toBeVisible();
   const messageInput = page.getByRole('textbox', { name: 'Message 1 content' });
+  const messageLegend = page.getByText('Messages', { exact: true });
+  const roleSelect = page.getByRole('combobox', { name: 'Message 1 role' });
   expect(await messageInput.evaluate((element) => getComputedStyle(element).paddingTop)).toBe(
     '8px',
   );
   expect(await messageInput.evaluate((element) => getComputedStyle(element).paddingLeft)).toBe(
     '12px',
   );
+  expect(await roleSelect.evaluate((element) => getComputedStyle(element).paddingRight)).toBe(
+    '36px',
+  );
+  expect(await roleSelect.evaluate((element) => getComputedStyle(element).appearance)).toBe('none');
+  const legendBox = await messageLegend.boundingBox();
+  const roleBox = await roleSelect.boundingBox();
+  expect(legendBox).not.toBeNull();
+  expect(roleBox).not.toBeNull();
+  expect(
+    (roleBox?.y ?? 0) - ((legendBox?.y ?? 0) + (legendBox?.height ?? 0)),
+  ).toBeGreaterThanOrEqual(8);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.react-flow__minimap')).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 720 });

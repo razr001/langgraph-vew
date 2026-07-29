@@ -219,6 +219,11 @@ textarea.field-input {
   padding: 0.5rem 0.75rem;
 }
 
+.field-input.field-select {
+  appearance: none;
+  padding-right: 2.25rem;
+}
+
 .field-input.field-input-leading-icon {
   padding-left: 2rem;
 }
