@@ -816,23 +816,23 @@ the selected trace turn or span.
 
 **Estimated scope:** Small (3 files)
 
-## T29: Verify real-time and historical Trace tab behavior
+## T29: Verify real-time and historical Trace tab behavior — Complete
 
 **Description:** Extend the critical browser journey so both streamed runs and
 historical Threads prove mutually exclusive detail rendering.
 
 **Acceptance criteria:**
 
-- [ ] Chromium verifies Input, Output, and Attributes independently for a live
+- [x] Chromium verifies Input, Output, and Attributes independently for a live
       run.
-- [ ] Historical Thread Trace selection uses the same exclusive tab behavior.
-- [ ] No console errors, layout overlap, or regression in Interact and State.
+- [x] Historical Thread Trace selection uses the same exclusive tab behavior.
+- [x] No console errors, layout overlap, or regression in Interact and State.
 
 **Verification:**
 
-- [ ] `pnpm test:e2e`
-- [ ] `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
-- [ ] `pnpm verify:cli`
+- [x] `pnpm test:e2e`
+- [x] `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
+- [x] `pnpm verify:cli`
 
 **Dependencies:** T28
 
@@ -844,7 +844,7 @@ historical Threads prove mutually exclusive detail rendering.
 
 ## Checkpoint G: Trace detail tabs
 
-- [ ] Each tab renders only its matching detail panel.
-- [ ] Live and historical Thread traces pass browser verification.
-- [ ] All quality gates pass and `cli/` remains unchanged.
-- [ ] Project owner approves T28-T29 implementation.
+- [x] Each tab renders only its matching detail panel.
+- [x] Live and historical Thread traces pass browser verification.
+- [x] All quality gates pass and `cli/` remains unchanged.
+- [x] Project owner approved T28-T29 implementation.
