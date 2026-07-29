@@ -274,7 +274,9 @@ const server = createServer(async (request, response) => {
         interrupts: [],
       });
     }
-    const interrupts = interruptState?.interrupts ?? [];
+    const stateIsStale = interruptState !== undefined && interruptState.stateReads === 0;
+    if (interruptState) interruptState.stateReads += 1;
+    const interrupts = stateIsStale ? [] : (interruptState?.interrupts ?? []);
     return json(response, 200, {
       values: interrupts.length
         ? {
@@ -385,6 +387,7 @@ const server = createServer(async (request, response) => {
         mode,
         checkpointId: `checkpoint-${mode}-1`,
         interrupts: interruptRequest(mode),
+        stateReads: 0,
       };
       return writeInterruptStream(response, interruptState.interrupts, `run-${mode}-1`);
     }

@@ -432,3 +432,11 @@ T34 generic interrupt model
   stale-checkpoint protection, and simultaneous interrupt mapping.
 - **After T37:** refresh restoration, English/Chinese UI, and the complete
   browser journey pass without any legacy review request.
+
+## Fix Plan: Delayed Interrupt State Visibility
+
+LangGraph may emit the interrupted stream event before the corresponding
+checkpoint is visible from `GET /threads/{thread_id}/state`. While the debugger
+is interrupted and no pending interrupt is present in the fetched state, poll
+the authoritative state at a short interval. Stop immediately after an
+interrupt appears or the debugger leaves the interrupted state.

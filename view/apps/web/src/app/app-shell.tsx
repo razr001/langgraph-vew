@@ -24,6 +24,7 @@ import {
 import { buildHistoricalThreadEvents } from '../features/threads/historical-thread-events.js';
 
 type Theme = 'dark' | 'light';
+const INTERRUPT_STATE_REFRESH_INTERVAL_MS = 500;
 
 const connectionScopedQueries = new Set([
   'checkpoints',
@@ -68,6 +69,13 @@ export function AppShell() {
       return ((await response.json()) as { data: ThreadState }).data;
     },
     enabled: connectionId !== undefined && activeThreadId !== undefined,
+    refetchInterval: (query) => {
+      const state = query.state.data;
+      return debuggerState.status === 'interrupted' &&
+        (!state || createInterruptSnapshot(state) === undefined)
+        ? INTERRUPT_STATE_REFRESH_INTERVAL_MS
+        : false;
+    },
   });
   const historicalEvents = useMemo(
     () =>

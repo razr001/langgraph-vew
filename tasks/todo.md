@@ -1013,3 +1013,11 @@ the running LangGraph CLI service, then close visual and regression gaps.
       Simplified Chinese.
 - [x] Full formatting, lint, typecheck, unit, build, and CLI-isolation gates
       pass.
+
+## T38: Recover from delayed interrupt checkpoint persistence
+
+- [x] Reproduce a stream/state race where the first post-interrupt State is
+      stale and no Resume panel appears.
+- [x] Refresh State only while the debugger is interrupted and no pending
+      interrupt has been observed.
+- [x] Run the complete browser and repository verification gates.

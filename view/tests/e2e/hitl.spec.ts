@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
   await connectToServer(page, 'http://127.0.0.1:2124');
 });
 
-test('shows state and resumes a generic interrupt with JSON', async ({ page }) => {
+test('shows state and resumes after the first thread state is stale', async ({ page }) => {
   await startInterrupt(page, 'interrupt-generic');
 
   await expect(page.getByRole('heading', { name: 'Current state' })).toBeVisible();
