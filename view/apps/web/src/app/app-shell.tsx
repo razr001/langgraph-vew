@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 
 import { ConnectionAddressBar } from '../features/connections/connection-address-bar.js';
 import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
-import { WorkspaceSidebar } from '../features/workspace/workspace-sidebar.js';
 import { RunComposer } from '../features/runs/run-composer.js';
 import { RunTimeline } from '../features/runs/run-timeline.js';
 import { ReviewController } from '../features/reviews/review-controller.js';
@@ -122,9 +121,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-background text-card-foreground md:grid-cols-[15rem_1fr]">
-      <WorkspaceSidebar />
-
+    <div className="min-h-screen bg-background text-card-foreground">
       <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto]">
         <header className="flex h-14 items-center gap-3 border-b bg-card px-3 sm:px-4">
           <Waypoints aria-hidden="true" className="size-5 text-primary md:hidden" />

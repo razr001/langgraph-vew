@@ -38,7 +38,8 @@ describe('AppShell', () => {
     renderShell();
 
     expect(screen.getByRole('heading', { level: 1, name: 'LangGraph View' })).toBeInTheDocument();
-    expect(screen.getByText('Visual runtime debugger')).toBeInTheDocument();
+    expect(screen.queryByText('Visual runtime debugger')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Workspace' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'LangGraph server address' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add connection' })).not.toBeInTheDocument();
     expect(screen.queryByText('Connected')).not.toBeInTheDocument();
@@ -123,7 +124,7 @@ describe('AppShell', () => {
 
     await user.click(screen.getByRole('button', { name: 'Switch language' }));
 
-    expect(await screen.findByText('图谱')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: '图谱' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('zh-CN');
   });
 
