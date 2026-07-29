@@ -21,6 +21,16 @@ export interface DebuggerCheckpoint {
   readonly sequence: number;
 }
 
+export interface DebuggerInterrupt {
+  readonly interruptId?: string | undefined;
+  readonly value: unknown;
+  readonly namespace: readonly string[];
+  readonly resumable?: boolean | undefined;
+  readonly when?: string | undefined;
+  readonly taskId?: string | undefined;
+  readonly nodeId: string;
+}
+
 export interface DebuggerDiagnostic {
   readonly code: 'ILLEGAL_TRANSITION';
   readonly eventType: DebuggerEvent['type'];
@@ -41,6 +51,7 @@ export interface DebuggerState {
   readonly appliedEventIds: readonly string[];
   readonly nodes: Readonly<Record<string, NodeExecutionState>>;
   readonly checkpoints: readonly DebuggerCheckpoint[];
+  readonly pendingInterrupts: readonly DebuggerInterrupt[];
   readonly diagnostics: readonly DebuggerDiagnostic[];
   readonly failure?: DebuggerFailure | undefined;
   readonly reconnectFrom?: 'running' | 'interrupted' | 'cancelling' | undefined;
@@ -67,7 +78,8 @@ export type DebuggerEvent =
     })
   | (EventEnvelope & {
       readonly type: 'run.interrupted';
-      readonly checkpointId: string;
+      readonly checkpointId?: string | undefined;
+      readonly interrupts: readonly DebuggerInterrupt[];
       readonly nodeId: string;
     })
   | (EventEnvelope & { readonly type: 'run.resumed' })

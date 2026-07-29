@@ -114,6 +114,14 @@ describe('reduceDebuggerState', () => {
             {
               type: 'run.interrupted',
               checkpointId: 'cp-1',
+              interrupts: [
+                {
+                  interruptId: 'interrupt-1',
+                  value: { question: 'Approve?' },
+                  namespace: [],
+                  nodeId: 'review',
+                },
+              ],
               nodeId: 'review',
             },
             2,
@@ -185,7 +193,12 @@ describe('reduceDebuggerState', () => {
       },
       {
         state: createDebuggerState(),
-        input: { type: 'run.interrupted', checkpointId: 'cp-1', nodeId: 'agent' },
+        input: {
+          type: 'run.interrupted',
+          checkpointId: 'cp-1',
+          interrupts: [],
+          nodeId: 'agent',
+        },
       },
       { state: createDebuggerState(), input: { type: 'run.resumed' } },
       {
@@ -260,6 +273,14 @@ describe('reduceDebuggerState', () => {
         {
           type: 'run.interrupted',
           checkpointId: 'cp-1',
+          interrupts: [
+            {
+              interruptId: 'interrupt-1',
+              value: 'Review',
+              namespace: [],
+              nodeId: 'review',
+            },
+          ],
           nodeId: 'review',
         },
         3,
@@ -271,6 +292,44 @@ describe('reduceDebuggerState', () => {
     const result = events.reduce(reduceDebuggerState, createDebuggerState());
 
     expect(result.nodes.review?.status).toBe('completed');
+    expect(result.pendingInterrupts).toEqual([]);
     expect(result.diagnostics).toEqual([]);
+  });
+
+  it('tracks pending interrupts separately from an optional checkpoint', () => {
+    const started = reduceDebuggerState(
+      createDebuggerState(),
+      event({ type: 'run.started', runId: 'r1', threadId: 't1' }, 1),
+    );
+    const interrupted = reduceDebuggerState(
+      started,
+      event(
+        {
+          type: 'run.interrupted',
+          interrupts: [
+            {
+              interruptId: 'interrupt-1',
+              value: { action: 'delete' },
+              namespace: ['review:1'],
+              nodeId: 'review',
+              taskId: 'task-1',
+            },
+          ],
+          nodeId: 'review',
+        },
+        2,
+      ),
+    );
+
+    expect(interrupted.checkpoints).toEqual([]);
+    expect(interrupted.pendingInterrupts).toEqual([
+      {
+        interruptId: 'interrupt-1',
+        value: { action: 'delete' },
+        namespace: ['review:1'],
+        nodeId: 'review',
+        taskId: 'task-1',
+      },
+    ]);
   });
 });

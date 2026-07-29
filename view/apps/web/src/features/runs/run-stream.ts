@@ -64,6 +64,7 @@ export function createRunEventMapper(threadId: string) {
       return {
         type: 'run.interrupted',
         checkpointId,
+        interrupts: [],
         eventId: `control-${String(sequence)}`,
         nodeId,
         sequence,
@@ -110,13 +111,30 @@ export function createRunEventMapper(threadId: string) {
       }
       if (frame.event === 'updates' && isRecord(frame.data)) {
         const interrupts = frame.data.__interrupt__;
-        const first: unknown = Array.isArray(interrupts) ? interrupts[0] : undefined;
-        if (isRecord(first) && typeof first.id === 'string') {
+        const normalized = Array.isArray(interrupts)
+          ? interrupts.flatMap((interrupt) => {
+              if (!isRecord(interrupt)) return [];
+              return [
+                {
+                  interruptId: typeof interrupt.id === 'string' ? interrupt.id : undefined,
+                  value: interrupt.value,
+                  namespace: Array.isArray(interrupt.ns)
+                    ? interrupt.ns.filter((item): item is string => typeof item === 'string')
+                    : [],
+                  resumable:
+                    typeof interrupt.resumable === 'boolean' ? interrupt.resumable : undefined,
+                  when: typeof interrupt.when === 'string' ? interrupt.when : undefined,
+                  nodeId: activeNodeId,
+                },
+              ];
+            })
+          : [];
+        if (normalized.length > 0) {
           sequence += 1;
           return {
             type: 'run.interrupted',
-            checkpointId: first.id,
             eventId,
+            interrupts: normalized,
             nodeId: activeNodeId,
             sequence,
             payload: frame.data,

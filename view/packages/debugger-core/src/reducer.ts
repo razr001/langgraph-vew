@@ -13,6 +13,7 @@ export function createDebuggerState(options: { readonly cursor?: number } = {}):
     appliedEventIds: [],
     nodes: {},
     checkpoints: [],
+    pendingInterrupts: [],
     diagnostics: [],
   };
 }
@@ -102,16 +103,22 @@ export function reduceDebuggerState(state: DebuggerState, event: DebuggerEvent):
         : illegalTransition(state, event);
     case 'run.interrupted': {
       if (state.status !== 'running') return illegalTransition(state, event);
-      const interrupted = withNode({ ...next, status: 'interrupted' }, event.nodeId, 'interrupted');
-      return withCheckpoint(interrupted, {
-        checkpointId: event.checkpointId,
-        nodeId: event.nodeId,
-        sequence: event.sequence,
-      });
+      const interrupted = withNode(
+        { ...next, status: 'interrupted', pendingInterrupts: event.interrupts },
+        event.nodeId,
+        'interrupted',
+      );
+      return event.checkpointId
+        ? withCheckpoint(interrupted, {
+            checkpointId: event.checkpointId,
+            nodeId: event.nodeId,
+            sequence: event.sequence,
+          })
+        : interrupted;
     }
     case 'run.resumed':
       return state.status === 'interrupted'
-        ? resumeInterruptedNodes({ ...next, status: 'running' })
+        ? resumeInterruptedNodes({ ...next, status: 'running', pendingInterrupts: [] })
         : illegalTransition(state, event);
     case 'stream.disconnected':
       return isStatus(state, ['running', 'interrupted', 'cancelling'])
@@ -131,7 +138,7 @@ export function reduceDebuggerState(state: DebuggerState, event: DebuggerEvent):
         : illegalTransition(state, event);
     case 'run.cancelled':
       return isStatus(state, ['running', 'interrupted', 'reconnecting', 'cancelling'])
-        ? { ...next, status: 'cancelled', reconnectFrom: undefined }
+        ? { ...next, status: 'cancelled', pendingInterrupts: [], reconnectFrom: undefined }
         : illegalTransition(state, event);
     case 'run.completed':
       return state.status === 'running'
@@ -145,6 +152,7 @@ export function reduceDebuggerState(state: DebuggerState, event: DebuggerEvent):
         ...next,
         status: 'failed' as const,
         failure: { code: event.code, message: event.message },
+        pendingInterrupts: [],
         reconnectFrom: undefined,
       };
       return event.nodeId ? withNode(failed, event.nodeId, 'failed') : failed;

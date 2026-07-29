@@ -10,6 +10,7 @@ export type {
   DebuggerDiagnostic,
   DebuggerEvent,
   DebuggerFailure,
+  DebuggerInterrupt,
   DebuggerState,
   DebuggerStatus,
   NodeExecutionState,

@@ -611,19 +611,19 @@ them only after a successful resume or authoritative reconciliation.
 
 **Acceptance criteria:**
 
-- [ ] `run.interrupted` carries normalized pending interrupts and an optional
+- [x] `run.interrupted` carries normalized pending interrupts and an optional
       authoritative checkpoint instead of deriving a checkpoint from an
       interrupt ID.
-- [ ] Duplicate/out-of-order stream frames cannot duplicate or discard pending
+- [x] Duplicate/out-of-order stream frames cannot duplicate or discard pending
       reviews.
-- [ ] Resume, completion, cancellation, connection switching, and a new
+- [x] Resume, completion, cancellation, connection switching, and a new
       interrupt produce deterministic review state.
 
 **Verification:**
 
-- [ ] RED then GREEN:
+- [x] RED then GREEN:
       `pnpm vitest run packages/debugger-core/src/reducer.test.ts apps/web/src/features/runs/run-stream.test.ts`
-- [ ] `pnpm --filter @langgraph-view/debugger-core typecheck && pnpm --filter @langgraph-view/web typecheck`
+- [x] `pnpm --filter @langgraph-view/debugger-core typecheck && pnpm --filter @langgraph-view/web typecheck`
 
 **Dependencies:** T22
 
@@ -637,9 +637,9 @@ them only after a successful resume or authoritative reconciliation.
 
 ## Checkpoint F1: Interrupt foundation
 
-- [ ] Contract fixtures cover Python, JavaScript, generic, malformed, and
+- [x] Contract fixtures cover Python, JavaScript, generic, malformed, and
       simultaneous interrupt payloads.
-- [ ] Interrupt IDs and checkpoint IDs have separate types and tests.
+- [x] Interrupt IDs and checkpoint IDs have separate types and tests.
 
 ## T24: Add the guarded review-response BFF
 

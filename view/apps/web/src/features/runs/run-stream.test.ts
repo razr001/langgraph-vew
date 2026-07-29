@@ -45,18 +45,42 @@ describe('run stream adapter', () => {
     ).toMatchObject({ type: 'run.failed', code: 'MODEL_ERROR' });
   });
 
-  it('maps protocol interrupt updates at the active node boundary', () => {
+  it('maps every protocol interrupt without treating its ID as a checkpoint', () => {
     const mapper = createRunEventMapper('thread-1');
     mapper.map({ event: 'events', data: { event: 'on_chain_start', name: 'agent' } });
     expect(
       mapper.map({
         event: 'updates',
-        data: { __interrupt__: [{ id: 'checkpoint-step' }] },
+        data: {
+          __interrupt__: [
+            {
+              id: 'interrupt-a',
+              value: { question: 'Approve A?' },
+              resumable: true,
+              ns: ['agent:a'],
+            },
+            { id: 'interrupt-b', value: 'Approve B?' },
+          ],
+        },
       }),
     ).toMatchObject({
       type: 'run.interrupted',
-      checkpointId: 'checkpoint-step',
       nodeId: 'agent',
+      interrupts: [
+        {
+          interruptId: 'interrupt-a',
+          value: { question: 'Approve A?' },
+          resumable: true,
+          namespace: ['agent:a'],
+          nodeId: 'agent',
+        },
+        {
+          interruptId: 'interrupt-b',
+          value: 'Approve B?',
+          namespace: [],
+          nodeId: 'agent',
+        },
+      ],
     });
   });
 
