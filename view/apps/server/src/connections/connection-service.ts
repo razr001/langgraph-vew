@@ -136,15 +136,14 @@ export function createConnectionService(dependencies: ConnectionServiceDependenc
         if (openApi.success) {
           const operations = extractOperations(openApi.data.paths);
           const has = (method: string, path: string) => operations[path]?.includes(method) ?? false;
+          const canStreamRuns = has('POST', '/threads/{thread_id}/runs/stream');
           capabilities = negotiateCapabilities({
             operations,
             semantics: {
               fork: has('POST', '/threads/{thread_id}/copy'),
-              interrupt: has('POST', '/threads/{thread_id}/commands'),
-              replay:
-                has('GET', '/threads/{thread_id}/history') &&
-                has('POST', '/threads/{thread_id}/runs/stream'),
-              resume: has('POST', '/threads/{thread_id}/commands'),
+              interrupt: canStreamRuns,
+              replay: has('GET', '/threads/{thread_id}/history') && canStreamRuns,
+              resume: canStreamRuns,
             },
           });
         }

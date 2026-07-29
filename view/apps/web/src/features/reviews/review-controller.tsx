@@ -191,7 +191,7 @@ export function ReviewController({
     return (
       <section className="space-y-3 border-t bg-card p-4">
         <p className="text-xs text-red-600" role="alert">
-          {t('review.error.UPSTREAM_UNREACHABLE')}
+          {t('review.loadError')}
         </p>
         <Button
           onClick={() => {

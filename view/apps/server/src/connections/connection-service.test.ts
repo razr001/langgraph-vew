@@ -124,4 +124,48 @@ describe('connection service', () => {
       },
     });
   });
+
+  it('negotiates review support from runs/stream without a commands endpoint', async () => {
+    const service = createConnectionService({
+      connectionStore: { get: () => undefined, save: () => undefined },
+      resolveHost: () => Promise.resolve(['127.0.0.1']),
+      requestJson: (url) =>
+        Promise.resolve(
+          url.endsWith('/info')
+            ? {
+                version: '1.4.3',
+                context: 'js',
+                flags: { assistants: true },
+              }
+            : {
+                paths: {
+                  '/assistants/search': { post: {} },
+                  '/assistants/{assistant_id}/graph': { get: {} },
+                  '/assistants/{assistant_id}/schemas': { get: {} },
+                  '/threads/{thread_id}/runs/stream': { post: {} },
+                  '/threads/{thread_id}/state': { get: {}, post: {} },
+                  '/threads/{thread_id}/history': { get: {} },
+                  '/threads/{thread_id}/copy': { post: {} },
+                },
+              },
+        ),
+      createId: () => 'connection-1',
+    });
+
+    await expect(
+      service.create({
+        name: 'Standard CLI',
+        kind: 'local',
+        url: 'http://127.0.0.1:2024',
+      }),
+    ).resolves.toMatchObject({
+      ok: true,
+      value: {
+        capabilities: {
+          interrupt: { supported: true },
+          resume: { supported: true },
+        },
+      },
+    });
+  });
 });

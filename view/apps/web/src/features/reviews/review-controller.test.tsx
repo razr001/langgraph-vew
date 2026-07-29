@@ -177,7 +177,7 @@ describe('ReviewController', () => {
     renderController();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The review could not be submitted. Try again.',
+      'The pending review could not be loaded. Try again.',
     );
     await user.click(screen.getByRole('button', { name: 'Retry review' }));
 

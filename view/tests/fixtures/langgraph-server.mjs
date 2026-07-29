@@ -122,7 +122,6 @@ const server = createServer(async (request, response) => {
         ['GET', '/threads/{thread_id}/history'],
         ['POST', '/threads/{thread_id}/state'],
         ['POST', '/threads/{thread_id}/copy'],
-        ['POST', '/threads/{thread_id}/commands'],
         ['POST', '/threads/{thread_id}/runs/stream'],
         ['GET', '/threads/{thread_id}/runs/{run_id}/stream'],
         ['POST', '/threads/{thread_id}/runs/{run_id}/cancel'],

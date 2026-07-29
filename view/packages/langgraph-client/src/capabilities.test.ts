@@ -58,6 +58,24 @@ describe('capability negotiation', () => {
     expect(capabilities.fork.supported).toBe(false);
   });
 
+  it('supports interrupt and resume through the standard run stream endpoint', () => {
+    const { ['/threads/{thread_id}/commands']: _commands, ...standardOperations } = fullOperations;
+    void _commands;
+
+    const capabilities = negotiateCapabilities({
+      operations: standardOperations,
+      semantics: {
+        interrupt: true,
+        resume: true,
+        replay: true,
+        fork: true,
+      },
+    });
+
+    expect(capabilities.interrupt).toMatchObject({ supported: true });
+    expect(capabilities.resume).toMatchObject({ supported: true });
+  });
+
   it('reports missing endpoint evidence for a limited server', () => {
     const capabilities = negotiateCapabilities({
       operations: {
