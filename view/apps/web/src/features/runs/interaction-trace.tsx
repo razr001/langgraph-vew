@@ -7,20 +7,31 @@ import {
   type InteractionStep,
   type TraceRole,
 } from './interaction-trace-model.js';
+import { PayloadViewer } from './payload-viewer.js';
+import { TraceDataView } from './trace-data-view.js';
 
 export { buildInteractionTurns } from './interaction-trace-model.js';
 
 export function InteractionTrace({
   events,
+  historicalState,
   onSelect,
 }: {
   readonly events: readonly DebuggerEvent[];
+  readonly historicalState?: unknown;
   readonly onSelect: (eventId: string) => void;
 }) {
   const { t } = useTranslation();
   const turns = buildInteractionTurns(events);
 
   if (turns.length === 0) {
+    if (historicalState !== undefined) {
+      return (
+        <div className="p-5">
+          <PayloadViewer label={t('thread.history.state')} value={historicalState} />
+        </div>
+      );
+    }
     return (
       <div className="grid min-h-52 place-items-center p-6 text-center text-sm text-muted-foreground">
         {t('trace.empty')}
@@ -86,6 +97,10 @@ function TraceStep({
           <p className="text-xs font-semibold tracking-wide text-muted-foreground">{label}</p>
           {step.content ? (
             <p className="mt-2 text-sm leading-6 whitespace-pre-wrap">{step.content}</p>
+          ) : step.value !== undefined ? (
+            <div className="mt-2">
+              <TraceDataView value={step.value} />
+            </div>
           ) : step.toolNames?.length ? (
             <p className="mt-2 text-sm text-muted-foreground">
               {t('trace.callingTools', { tools: step.toolNames.join(', ') })}

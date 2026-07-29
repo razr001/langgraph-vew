@@ -224,6 +224,7 @@ describe('LangGraph contract parsing', () => {
             error: undefined,
             checkpoint: undefined,
             state: null,
+            result: { messages: [{ type: 'ai', content: 'Weather response' }] },
           },
         ],
       },

@@ -44,7 +44,13 @@ function createBoundedPreview(value: unknown): {
     : { preview: serialized, truncated };
 }
 
-export function PayloadViewer({ value }: { readonly value: unknown }) {
+export function PayloadViewer({
+  label,
+  value,
+}: {
+  readonly label?: string | undefined;
+  readonly value: unknown;
+}) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const { preview, truncated } = useMemo(() => createBoundedPreview(value), [value]);
@@ -58,7 +64,7 @@ export function PayloadViewer({ value }: { readonly value: unknown }) {
   return (
     <div className="min-w-0 rounded-md border bg-muted/35">
       <div className="flex items-center justify-between border-b px-3 py-2">
-        <span className="text-xs font-medium">{t('inspector.payload')}</span>
+        <span className="text-xs font-medium">{label ?? t('inspector.payload')}</span>
         <Button
           aria-label={copied ? t('inspector.copied') : t('inspector.copy')}
           onClick={() => {

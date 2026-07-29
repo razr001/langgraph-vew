@@ -163,4 +163,22 @@ describe('run stream adapter', () => {
       }),
     ).toMatchObject({ sequence: 2 });
   });
+
+  it('namespaces repeated SSE IDs by run', () => {
+    const initial = createRunEventMapper('thread-1');
+    const resumed = createRunEventMapper('thread-1', 1);
+
+    const initialEvent = initial.map({
+      id: '1',
+      event: 'metadata',
+      data: { run_id: 'run-initial' },
+    });
+    const resumedEvent = resumed.map({
+      id: '1',
+      event: 'metadata',
+      data: { run_id: 'run-resumed' },
+    });
+
+    expect(initialEvent?.eventId).not.toBe(resumedEvent?.eventId);
+  });
 });

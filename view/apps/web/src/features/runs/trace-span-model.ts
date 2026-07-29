@@ -1,7 +1,7 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
 
 export type TraceSpanKind = 'chain' | 'model' | 'tool';
-export type TraceSpanStatus = 'running' | 'completed';
+export type TraceSpanStatus = 'running' | 'completed' | 'interrupted';
 
 export interface TraceAttributes {
   readonly event: string;
@@ -110,6 +110,14 @@ export function buildTraceTurns(
     let rootAttributes: TraceAttributes | undefined;
 
     for (const event of turn.events) {
+      if (event.type === 'run.interrupted') {
+        for (const [spanId, span] of spans) {
+          if (span.status === 'running') {
+            spans.set(spanId, { ...span, status: 'interrupted' });
+          }
+        }
+        continue;
+      }
       const frame = readLifecycle(event);
       if (!frame) continue;
       if (frame.runId === turn.runId) {

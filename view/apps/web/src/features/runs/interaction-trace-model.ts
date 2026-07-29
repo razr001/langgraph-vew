@@ -10,6 +10,7 @@ export interface InteractionStep {
   readonly content?: string | undefined;
   readonly toolName?: string | undefined;
   readonly toolNames?: readonly string[] | undefined;
+  readonly value?: unknown;
 }
 
 export interface InteractionTurn {
@@ -111,12 +112,36 @@ function eventMessage(event: DebuggerEvent): NormalizedMessage | undefined {
   return messages.at(-1);
 }
 
+function genericEventValue(
+  event: DebuggerEvent,
+): { readonly role: TraceRole; readonly value: unknown } | undefined {
+  if (
+    (event.type !== 'node.started' && event.type !== 'node.completed') ||
+    !('payload' in event) ||
+    !isRecord(event.payload)
+  ) {
+    return undefined;
+  }
+  const data = isRecord(event.payload.data) ? event.payload.data : event.payload;
+  if (event.type === 'node.started' && data.input !== undefined) {
+    return {
+      role: event.nodeId === '__start__' ? 'human' : 'ai',
+      value: data.input,
+    };
+  }
+  if (event.type === 'node.completed' && event.nodeId !== '__end__' && data.output !== undefined) {
+    return { role: 'ai', value: data.output };
+  }
+  return undefined;
+}
+
 function sameStep(left: InteractionStep | undefined, right: InteractionStep): boolean {
   return (
     left?.role === right.role &&
     left.content === right.content &&
     left.toolName === right.toolName &&
-    JSON.stringify(left.toolNames ?? []) === JSON.stringify(right.toolNames ?? [])
+    JSON.stringify(left.toolNames ?? []) === JSON.stringify(right.toolNames ?? []) &&
+    JSON.stringify(left.value) === JSON.stringify(right.value)
   );
 }
 
@@ -136,10 +161,13 @@ export function buildInteractionTurns(
     if (!turns.includes(current)) turns.push(current);
 
     const message = eventMessage(event);
-    if (!message) continue;
+    const generic = message ? undefined : genericEventValue(event);
+    const normalized = message ?? generic;
+    if (!normalized) continue;
     if (
       event.type === 'node.started' &&
-      (message.role !== 'human' || current.steps.some((step) => step.role === 'human'))
+      normalized.role === 'human' &&
+      current.steps.some((step) => step.role === 'human')
     ) {
       continue;
     }
@@ -152,18 +180,18 @@ export function buildInteractionTurns(
     }
 
     const nodeId =
-      message.role === 'human'
+      normalized.role === 'human'
         ? '__start__'
         : 'nodeId' in event
           ? event.nodeId
-          : message.role === 'tool'
+          : normalized.role === 'tool'
             ? 'tools'
             : 'agent';
     const step: InteractionStep = {
-      id: `${event.eventId}:${message.role}`,
+      id: `${event.eventId}:${normalized.role}`,
       eventId: event.eventId,
       nodeId,
-      ...message,
+      ...normalized,
     };
     if (!sameStep(current.steps.at(-1), step)) current.steps.push(step);
   }

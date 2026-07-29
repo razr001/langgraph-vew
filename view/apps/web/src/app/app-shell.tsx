@@ -23,6 +23,10 @@ import {
   saveActiveSession,
 } from '../features/interrupts/active-session.js';
 import { buildHistoricalThreadEvents } from '../features/threads/historical-thread-events.js';
+import {
+  buildHistoricalCheckpointEvents,
+  type HistoricalCheckpoint,
+} from '../features/threads/historical-checkpoint-events.js';
 
 type Theme = 'dark' | 'light';
 const INTERRUPT_STATE_REFRESH_INTERVAL_MS = 500;
@@ -60,6 +64,7 @@ export function AppShell() {
   const liveThreadId = [...runEvents]
     .reverse()
     .find((event) => event.type === 'run.started')?.threadId;
+  const isHistoricalThread = activeThreadId !== undefined && activeThreadId !== liveThreadId;
   const threadState = useQuery({
     queryKey: ['thread-state', connectionId, activeThreadId],
     queryFn: async () => {
@@ -78,13 +83,27 @@ export function AppShell() {
         : false;
     },
   });
-  const historicalEvents = useMemo(
-    () =>
-      activeThreadId && threadState.data
-        ? buildHistoricalThreadEvents(activeThreadId, threadState.data.values)
-        : [],
-    [activeThreadId, threadState.data],
-  );
+  const threadHistory = useQuery({
+    queryKey: ['checkpoints', connectionId, activeThreadId],
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/connections/${connectionId ?? ''}/threads/${activeThreadId ?? ''}/checkpoints`,
+      );
+      if (!response.ok) throw new Error('CHECKPOINTS_FAILED');
+      return ((await response.json()) as { data: readonly HistoricalCheckpoint[] }).data;
+    },
+    enabled: connectionId !== undefined && isHistoricalThread,
+  });
+  const historicalEvents = useMemo(() => {
+    if (!activeThreadId || !threadState.data) return [];
+    const stateEvents = buildHistoricalThreadEvents(activeThreadId, threadState.data.values);
+    const hasMessageSteps = stateEvents.some(
+      (event) => 'nodeId' in event && (event.nodeId === 'agent' || event.nodeId === 'tools'),
+    );
+    return !hasMessageSteps && threadHistory.data?.length
+      ? buildHistoricalCheckpointEvents(activeThreadId, threadHistory.data)
+      : stateEvents;
+  }, [activeThreadId, threadHistory.data, threadState.data]);
   const interruptSnapshot = useMemo(
     () => (threadState.data ? createInterruptSnapshot(threadState.data) : undefined),
     [threadState.data],
@@ -102,14 +121,13 @@ export function AppShell() {
       : activeThreadId === liveThreadId
         ? runEvents
         : historicalEvents;
-  const threadDetailStatus =
-    activeThreadId && activeThreadId !== liveThreadId
-      ? threadState.isPending
-        ? 'loading'
-        : threadState.isError
-          ? 'error'
-          : 'ready'
-      : 'ready';
+  const threadDetailStatus = isHistoricalThread
+    ? threadState.isPending || threadHistory.isPending
+      ? 'loading'
+      : threadState.isError
+        ? 'error'
+        : 'ready'
+    : 'ready';
 
   function handleRunEvent(event: DebuggerEvent) {
     setRunEvents((events) =>
@@ -259,6 +277,9 @@ export function AppShell() {
         <GraphWorkspace
           capabilities={capabilities}
           connectionId={connectionId}
+          historicalState={
+            activeThreadId && activeThreadId !== liveThreadId ? threadState.data?.values : undefined
+          }
           nodeStates={graphNodeStates}
           onAssistantChange={handleAssistantChange}
           onEventSelect={setSelectedEventId}

@@ -299,6 +299,36 @@ describe('reduceDebuggerState', () => {
     expect(result.diagnostics).toEqual([]);
   });
 
+  it('does not leave an interrupted node active when the resumed run completes', () => {
+    const events: readonly DebuggerEvent[] = [
+      event({ type: 'run.started', runId: 'r1', threadId: 't1' }, 1),
+      event({ type: 'node.started', nodeId: 'review_outline' }, 2),
+      event(
+        {
+          type: 'run.interrupted',
+          interrupts: [
+            {
+              interruptId: 'interrupt-1',
+              value: 'Review',
+              namespace: [],
+              nodeId: 'review_outline',
+            },
+          ],
+          nodeId: 'review_outline',
+        },
+        3,
+      ),
+      event({ type: 'run.started', runId: 'r2', threadId: 't1' }, 4),
+      event({ type: 'run.completed' }, 5),
+    ];
+
+    const result = events.reduce(reduceDebuggerState, createDebuggerState());
+
+    expect(result.nodes.review_outline?.status).toBe('completed');
+    expect(result.nodes.__end__?.status).toBe('completed');
+    expect(selectActiveNodeIds(result)).toEqual([]);
+  });
+
   it('accepts new run metadata when an interrupted run continues', () => {
     const interrupted = [
       event({ type: 'run.started', runId: 'r1', threadId: 't1' }, 1),

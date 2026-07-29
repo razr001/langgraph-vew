@@ -212,4 +212,49 @@ describe('trace span model', () => {
       output: undefined,
     });
   });
+
+  it('marks open spans as interrupted when the run pauses for review', () => {
+    const events: readonly DebuggerEvent[] = [
+      {
+        type: 'run.started',
+        eventId: 'event-1',
+        sequence: 1,
+        runId: 'run-root',
+        threadId: 'thread-1',
+      },
+      lifecycleEvent({
+        event: 'on_chain_start',
+        name: 'review_outline',
+        parentIds: ['run-root'],
+        runId: 'run-review',
+        sequence: 2,
+        type: 'node.started',
+        value: { outline: ['Introduction'] },
+      }),
+      {
+        type: 'run.interrupted',
+        eventId: 'event-3',
+        sequence: 3,
+        interrupts: [],
+        nodeId: 'review_outline',
+      },
+      {
+        type: 'run.started',
+        eventId: 'event-4',
+        sequence: 4,
+        runId: 'run-resumed',
+        threadId: 'thread-1',
+      },
+      {
+        type: 'run.completed',
+        eventId: 'event-5',
+        sequence: 5,
+      },
+    ];
+
+    expect(buildTraceTurns(events, 'course-workflow')[0]?.spans[0]).toMatchObject({
+      id: 'run-review',
+      status: 'interrupted',
+    });
+  });
 });

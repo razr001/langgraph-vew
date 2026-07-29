@@ -1,4 +1,13 @@
-import { Bot, Check, ChevronDown, GitBranch, Link2, LoaderCircle, Wrench } from 'lucide-react';
+import {
+  Bot,
+  Check,
+  ChevronDown,
+  CirclePause,
+  GitBranch,
+  Link2,
+  LoaderCircle,
+  Wrench,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { TraceSpan, TraceTurn } from './trace-span-model.js';
@@ -94,6 +103,8 @@ function SpanRow({
           aria-label="running"
           className="size-3.5 animate-spin text-muted-foreground"
         />
+      ) : span.status === 'interrupted' ? (
+        <CirclePause aria-label="interrupted" className="size-3.5 text-amber-600" />
       ) : (
         <Check aria-label="completed" className="size-3.5 text-emerald-600" />
       )}

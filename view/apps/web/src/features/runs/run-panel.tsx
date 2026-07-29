@@ -17,6 +17,7 @@ export function RunPanel({
   capabilities,
   connectionId,
   events,
+  historicalState,
   onEvent,
   onSelect,
   onThreadChange,
@@ -33,6 +34,7 @@ export function RunPanel({
   readonly capabilities?: CapabilitySet | undefined;
   readonly connectionId?: string | undefined;
   readonly events: readonly DebuggerEvent[];
+  readonly historicalState?: unknown;
   readonly onEvent?: (event: DebuggerEvent) => void;
   readonly onSelect: (eventId: string) => void;
   readonly onThreadChange?: (threadId: string) => void;
@@ -104,7 +106,11 @@ export function RunPanel({
         ) : tab === 'interact' ? (
           <div aria-label={t('trace.interact')} role="tabpanel">
             {interruptPanel}
-            <InteractionTrace events={events} onSelect={onSelect} />
+            <InteractionTrace
+              events={events}
+              historicalState={historicalState}
+              onSelect={onSelect}
+            />
           </div>
         ) : tab === 'trace' ? (
           <div aria-label={t('trace.details')} role="tabpanel">

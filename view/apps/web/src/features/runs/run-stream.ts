@@ -75,9 +75,11 @@ export function createRunEventMapper(threadId: string, initialSequence = 0) {
     map(frame: SseFrame): DebuggerEvent | undefined {
       if (frame.id && seenFrameIds.has(frame.id)) return undefined;
       if (frame.id) seenFrameIds.add(frame.id);
-      const eventId = frame.id ? `upstream-${frame.id}` : `stream-${String(sequence + 1)}`;
       if (frame.event === 'metadata' && isRecord(frame.data)) {
         runId = typeof frame.data.run_id === 'string' ? frame.data.run_id : runId;
+        const eventId = frame.id
+          ? `upstream-${runId}-${frame.id}`
+          : `stream-${String(sequence + 1)}`;
         sequence += 1;
         return {
           type: 'run.started',
@@ -88,6 +90,7 @@ export function createRunEventMapper(threadId: string, initialSequence = 0) {
           payload: frame.data,
         };
       }
+      const eventId = frame.id ? `upstream-${runId}-${frame.id}` : `stream-${String(sequence + 1)}`;
       if (frame.event === 'events' && isRecord(frame.data)) {
         const event = frame.data.event;
         const name = frame.data.name;

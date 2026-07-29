@@ -23,6 +23,7 @@ const threadTaskSchema = z.object({
   interrupts: z.array(interruptSchema).optional(),
   checkpoint: checkpointSchema.nullish(),
   state: z.unknown().optional(),
+  result: z.unknown().optional(),
 });
 
 const runtimeInfoSchema = z
@@ -155,6 +156,7 @@ export interface ThreadTask {
   readonly interrupts: readonly LangGraphInterrupt[];
   readonly checkpoint?: Checkpoint | undefined;
   readonly state?: unknown;
+  readonly result?: unknown;
 }
 
 export interface ThreadState {
@@ -278,6 +280,7 @@ export function parseThreadState(input: unknown): ContractResult<ThreadState> {
       interrupts: (task.interrupts ?? []).map(normalizeInterrupt),
       checkpoint: task.checkpoint ? normalizeCheckpoint(task.checkpoint) : undefined,
       state: task.state,
+      result: task.result,
     })),
     checkpoint: normalizeCheckpoint(value.checkpoint),
     metadata: value.metadata,

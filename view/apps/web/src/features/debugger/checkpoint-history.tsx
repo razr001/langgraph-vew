@@ -1,11 +1,15 @@
 import { GitCommitHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { ThreadTask } from '@langgraph-view/langgraph-client';
 
 export interface CheckpointView {
   readonly checkpointId: string;
   readonly parentCheckpointId?: string | undefined;
   readonly createdAt: string;
   readonly values: unknown;
+  readonly nextNodeIds?: readonly string[] | undefined;
+  readonly metadata?: Readonly<Record<string, unknown>> | undefined;
+  readonly tasks?: readonly ThreadTask[] | undefined;
 }
 
 export function CheckpointHistory({

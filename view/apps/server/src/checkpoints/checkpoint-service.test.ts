@@ -22,11 +22,17 @@ describe('CheckpointService', () => {
       requestJson: vi.fn().mockResolvedValue([
         {
           values: { answer: 'ok' },
-          next: [],
-          tasks: [],
+          next: ['review_outline'],
+          tasks: [
+            {
+              id: 'task-1',
+              name: 'generate_outline',
+              result: { outline: 'generated' },
+            },
+          ],
           checkpoint: { checkpoint_id: 'cp-2' },
           parent_checkpoint: { checkpoint_id: 'cp-1' },
-          metadata: {},
+          metadata: { run_id: 'run-1', source: 'loop', step: 0 },
           created_at: '2026-01-02T00:00:00Z',
         },
       ]),
@@ -41,6 +47,15 @@ describe('CheckpointService', () => {
           checkpointId: 'cp-2',
           parentCheckpointId: 'cp-1',
           values: { answer: 'ok' },
+          nextNodeIds: ['review_outline'],
+          metadata: { run_id: 'run-1', source: 'loop', step: 0 },
+          tasks: [
+            {
+              taskId: 'task-1',
+              nodeName: 'generate_outline',
+              result: { outline: 'generated' },
+            },
+          ],
         },
       ],
     });

@@ -1,4 +1,4 @@
-import { parseThreadState } from '@langgraph-view/langgraph-client';
+import { parseThreadState, type ThreadTask } from '@langgraph-view/langgraph-client';
 import * as z from 'zod';
 
 import type { ConnectionStore } from '../connections/connection-store.js';
@@ -17,6 +17,9 @@ export interface CheckpointSummary {
   readonly parentCheckpointId?: string | undefined;
   readonly createdAt: string;
   readonly values: unknown;
+  readonly nextNodeIds: readonly string[];
+  readonly metadata: Readonly<Record<string, unknown>>;
+  readonly tasks: readonly ThreadTask[];
 }
 
 type CheckpointResult<Value> =
@@ -78,6 +81,9 @@ export function createCheckpointService(dependencies: {
                 parentCheckpointId: state.value.parentCheckpoint?.checkpointId,
                 createdAt: state.value.createdAt,
                 values: state.value.values,
+                nextNodeIds: state.value.nextNodeIds,
+                metadata: state.value.metadata,
+                tasks: state.value.tasks,
               },
             ];
           }),

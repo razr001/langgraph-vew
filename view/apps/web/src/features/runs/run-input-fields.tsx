@@ -138,7 +138,6 @@ export function SchemaField({
           }}
           type="checkbox"
         />
-        {label}
       </label>
     );
   }
@@ -146,7 +145,6 @@ export function SchemaField({
   if (field.type === 'object' || field.type === 'array') {
     return (
       <label className="grid gap-1.5 text-xs font-medium">
-        {label}
         <textarea
           {...common}
           className={`${common.className} min-h-24 resize-y py-2 font-mono text-xs`}
@@ -171,7 +169,6 @@ export function SchemaField({
   if (Array.isArray(field.schema.enum)) {
     return (
       <label className="grid gap-1.5 text-xs font-medium">
-        {label}
         <select
           {...common}
           onChange={(event) => {
@@ -192,7 +189,6 @@ export function SchemaField({
 
   return (
     <label className="grid gap-1.5 text-xs font-medium">
-      {label}
       <input
         {...common}
         onChange={(event) => {

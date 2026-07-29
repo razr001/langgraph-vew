@@ -8,6 +8,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { buildHistoricalCheckpointEvents } from '../threads/historical-checkpoint-events.js';
 import { buildInteractionTurns, InteractionTrace } from './interaction-trace.js';
 
 afterEach(cleanup);
@@ -196,5 +197,73 @@ describe('interaction trace', () => {
     ).toBeVisible();
     expect(screen.getByText('tools').closest('details')).not.toHaveAttribute('open');
     expect(screen.getByText('__start__').closest('details')).toHaveAttribute('open');
+  });
+
+  it('shows persisted state when a historical thread has no messages', () => {
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <InteractionTrace
+          events={[]}
+          historicalState={{
+            outline: { title: 'Spring AI', sections: ['Introduction', 'Agents'] },
+          }}
+          onSelect={() => undefined}
+        />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByText('Persisted thread state')).toBeVisible();
+    expect(screen.getByText(/Spring AI/u)).toBeVisible();
+    expect(
+      screen.queryByText('Send a message to see the interaction trace.'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders state graph checkpoints with the same turn and node UI as a live run', () => {
+    const events = buildHistoricalCheckpointEvents('thread-1', [
+      {
+        checkpointId: 'checkpoint-1',
+        createdAt: '2026-07-30T00:00:00Z',
+        values: { courseTitle: 'React internals' },
+        nextNodeIds: ['generate_outline'],
+        metadata: { run_id: 'run-1', source: 'loop' },
+        tasks: [
+          {
+            taskId: 'task-generate',
+            nodeName: 'generate_outline',
+            interrupts: [],
+            result: { outline: { title: 'React internals' } },
+          },
+        ],
+      },
+      {
+        checkpointId: 'checkpoint-2',
+        createdAt: '2026-07-30T00:00:01Z',
+        values: {
+          courseTitle: 'React internals',
+          outline: { title: 'React internals' },
+        },
+        nextNodeIds: ['review_outline'],
+        metadata: { run_id: 'run-1', source: 'loop' },
+        tasks: [
+          {
+            taskId: 'task-review',
+            nodeName: 'review_outline',
+            interrupts: [{ value: 'Please review the outline', namespace: [] }],
+          },
+        ],
+      },
+    ]);
+
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <InteractionTrace events={events} onSelect={() => undefined} />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByText('TURN 1')).toBeVisible();
+    expect(screen.getByText('generate_outline', { exact: true })).toBeVisible();
+    expect(screen.getByText('review_outline', { exact: true })).toBeVisible();
+    expect(screen.getAllByText(/React internals/u)).not.toHaveLength(0);
   });
 });

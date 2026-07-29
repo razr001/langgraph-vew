@@ -74,6 +74,20 @@ function resumeInterruptedNodes(state: DebuggerState): DebuggerState {
   };
 }
 
+function completeActiveNodes(state: DebuggerState): DebuggerState {
+  return {
+    ...state,
+    nodes: Object.fromEntries(
+      Object.entries(state.nodes).map(([nodeId, node]) => [
+        nodeId,
+        node.status === 'running' || node.status === 'interrupted'
+          ? { ...node, status: 'completed' as const }
+          : node,
+      ]),
+    ),
+  };
+}
+
 export function reduceDebuggerState(state: DebuggerState, event: DebuggerEvent): DebuggerState {
   if (event.sequence !== state.cursor + 1 || state.appliedEventIds.includes(event.eventId)) {
     return state;
@@ -148,7 +162,7 @@ export function reduceDebuggerState(state: DebuggerState, event: DebuggerEvent):
         : illegalTransition(state, event);
     case 'run.completed':
       return state.status === 'running'
-        ? withNode({ ...next, status: 'completed' }, '__end__', 'completed')
+        ? withNode(completeActiveNodes({ ...next, status: 'completed' }), '__end__', 'completed')
         : illegalTransition(state, event);
     case 'run.failed': {
       if (!isStatus(state, ['running', 'interrupted', 'reconnecting', 'cancelling'])) {
