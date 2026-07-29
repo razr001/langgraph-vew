@@ -202,9 +202,11 @@ describe('RunInputEditor', () => {
     const cityRow = screen.getByRole('button', { name: /City.*Optional/ });
     const temperatureRow = screen.getByRole('button', { name: /Temperature.*Optional/ });
     expect(cityRow).toHaveAttribute('aria-expanded', 'false');
+    expect(cityRow).toHaveClass('min-h-11', 'gap-2', 'px-3', 'py-2');
     expect(screen.queryByRole('textbox', { name: 'City' })).not.toBeInTheDocument();
-    expect(cityRow.querySelector('[data-field-kind="text"]')).toBeInTheDocument();
+    expect(cityRow.querySelector('[data-field-kind="text"]')).toHaveClass('size-4');
     expect(temperatureRow.querySelector('[data-field-kind="number"]')).toBeInTheDocument();
+    expect(cityRow.querySelector('span:last-of-type')).toHaveClass('px-1.5', 'py-0.5');
 
     await user.click(cityRow);
     await user.type(screen.getByRole('textbox', { name: 'City' }), 'Shanghai');

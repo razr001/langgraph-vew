@@ -39,7 +39,7 @@ export function RunInputFieldRow({ children, expanded, field, onToggle }: RunInp
       <button
         aria-expanded={expanded}
         aria-label={`${field.label}, ${status}`}
-        className={`flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 ${
+        className={`flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50 ${
           expanded ? 'bg-muted/60' : 'bg-background'
         }`}
         onClick={onToggle}
@@ -47,12 +47,12 @@ export function RunInputFieldRow({ children, expanded, field, onToggle }: RunInp
       >
         <FieldIcon
           aria-hidden="true"
-          className="size-5 shrink-0 text-muted-foreground"
+          className="size-4 shrink-0 text-muted-foreground"
           data-field-kind={field.kind}
           strokeWidth={1.8}
         />
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{field.label}</span>
-        <span className="shrink-0 rounded-md border bg-background px-2 py-1 text-xs text-muted-foreground">
+        <span className="shrink-0 rounded-md border bg-background px-1.5 py-0.5 text-xs text-muted-foreground">
           {status}
         </span>
         {expanded ? (
@@ -61,7 +61,7 @@ export function RunInputFieldRow({ children, expanded, field, onToggle }: RunInp
           <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
         )}
       </button>
-      {expanded ? <div className="border-t bg-background px-4 py-4">{children}</div> : null}
+      {expanded ? <div className="border-t bg-background px-3 py-3">{children}</div> : null}
     </div>
   );
 }
