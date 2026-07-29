@@ -19,7 +19,9 @@ test('completes the critical debugging journey in Simplified Chinese', async ({ 
   await expect(page.getByRole('button', { name: '继续' })).toBeEnabled();
   await page.getByRole('button', { name: '继续' }).click();
 
-  await expect(page.getByText('run.completed').first()).toBeVisible();
+  await page.getByRole('tab').nth(1).click();
+  await expect(page.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab').nth(2).click();
   await expect(page.getByText('检查点历史')).toBeVisible();
   await page.getByLabel('编辑后的状态（JSON）').fill('{"answer":"已编辑"}');
   await page.getByRole('button', { name: '预览变更' }).click();
@@ -32,5 +34,5 @@ test('completes the critical debugging journey in Simplified Chinese', async ({ 
   await page.getByRole('button', { name: '确认恢复' }).click();
   await page.getByRole('button', { name: '创建线程分支' }).click();
   await page.getByRole('button', { name: '确认分支' }).click();
-  await expect(page.getByText('33333333-3333-4333-8333-333333333333')).toBeVisible();
+  await expect(page.getByText('33333333-3333-4333-8333-333333333333').first()).toBeVisible();
 });

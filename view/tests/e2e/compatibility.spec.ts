@@ -25,6 +25,7 @@ for (const variant of [
     await expect(page.getByText(variant.node, { exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: 'Message 1 content' }).fill('Compatibility run');
     await page.getByRole('button', { name: 'Submit' }).click();
-    await expect(page.getByText('run.completed').first()).toBeVisible();
+    await page.getByRole('tab', { name: 'Trace' }).click();
+    await expect(page.getByRole('heading', { name: 'Turns' })).toBeVisible();
   });
 }

@@ -55,7 +55,9 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   await expect(interaction.getByText('Hello agent', { exact: true })).toBeVisible();
   await expect(interaction.getByText('Fixture assistant response', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Trace' }).click();
-  await expect(page.getByText('run.completed').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Turns' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Weather agent' })).toBeVisible();
+  await page.getByRole('tab', { name: 'State' }).click();
   await expect(page.getByText('Checkpoint history')).toBeVisible();
   await page.getByLabel('Edited state (JSON)').fill('{"answer":42}');
   await page.getByRole('button', { name: 'Preview changes' }).click();

@@ -72,7 +72,12 @@ function writeReviewStream(response, interrupts, runId) {
       '',
       'id: 2',
       'event: events',
-      'data: {"event":"on_chain_start","name":"review"}',
+      `data: ${JSON.stringify({
+        event: 'on_chain_start',
+        name: 'review',
+        run_id: runId,
+        parent_ids: [],
+      })}`,
       '',
       ...(interrupts.length
         ? ['id: 3', 'event: updates', `data: ${JSON.stringify({ __interrupt__: interrupts })}`]
@@ -356,6 +361,8 @@ const server = createServer(async (request, response) => {
         `data: ${JSON.stringify({
           event: 'on_chain_start',
           name: '__start__',
+          run_id: 'run-1',
+          parent_ids: [],
           data: { input: body.input ?? {} },
         })}`,
         '',
@@ -367,7 +374,7 @@ const server = createServer(async (request, response) => {
         [
           'id: 3',
           'event: events',
-          'data: {"event":"on_chain_end","name":"agent","data":{"output":{"answer":"sunny"}}}',
+          'data: {"event":"on_chain_end","name":"agent","run_id":"run-1","parent_ids":[],"data":{"output":{"answer":"sunny"}}}',
           '',
           `id: 4`,
           ...(isStep

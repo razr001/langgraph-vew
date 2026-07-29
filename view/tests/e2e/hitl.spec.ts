@@ -13,6 +13,11 @@ async function submitReview(page: Page) {
   await expect(page.getByText('Human review required')).toBeHidden();
 }
 
+async function expectTraceReady(page: Page) {
+  await page.getByRole('tab', { name: 'Trace' }).click();
+  await expect(page.getByRole('heading', { name: 'Turns' })).toBeVisible();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await connectToServer(page, 'http://127.0.0.1:2124');
@@ -24,7 +29,7 @@ test('submits an edited Python tool action', async ({ page }) => {
   await page.getByLabel('Edited arguments (JSON)').fill('{"query":"SELECT 2"}');
   await submitReview(page);
   await expect(page.getByText('Review submitted. The graph is continuing.')).toBeVisible();
-  await expect(page.getByText('run.completed').first()).toBeVisible();
+  await expectTraceReady(page);
 });
 
 test('submits a rejection and multiple ordered actions', async ({ page }) => {
@@ -79,7 +84,7 @@ test('restores after refresh and handles a second interrupt after resume', async
   await expect(page.getByLabel('Response value (JSON)')).toBeVisible();
   await page.getByLabel('Response value (JSON)').fill('"continue"');
   await submitReview(page);
-  await expect(page.getByText('run.completed').first()).toBeVisible();
+  await expectTraceReady(page);
 });
 
 test('offers the review journey in Simplified Chinese', async ({ page }) => {
@@ -98,6 +103,6 @@ test('normalizes JavaScript review payloads and resumes the same thread', async 
   await page.getByRole('button', { name: 'Respond' }).click();
   await page.getByLabel('Human response').fill('Continue');
   await submitReview(page);
-  await expect(page.getByText('run.completed').first()).toBeVisible();
+  await expectTraceReady(page);
   await expect(page.getByText(/22222222-2222-4222-8222-222222222222/u).first()).toBeVisible();
 });
