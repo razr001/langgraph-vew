@@ -440,3 +440,58 @@ checkpoint is visible from `GET /threads/{thread_id}/state`. While the debugger
 is interrupted and no pending interrupt is present in the fetched state, poll
 the authoritative state at a short interval. Stop immediately after an
 interrupt appears or the debugger leaves the interrupted state.
+
+## Change Plan: Viewport-Bounded Left Workspace
+
+### Overview
+
+Keep the desktop workspace within the viewport below the application header.
+The left graph/input column must not inherit the height of Thread details on
+the right. Its graph and input content may scroll inside the column, while the
+run submission/actions area remains visible at the bottom.
+
+### Architecture Decisions
+
+- Establish the viewport height contract at `AppShell`: the shell is exactly
+  one dynamic viewport high and the workspace row is allowed to shrink.
+- Make each desktop workspace column an independent min-height-zero overflow
+  boundary so Thread content cannot increase the left column's height.
+- Split `RunComposer` into a shrinkable scrolling body and a non-shrinking
+  footer; preserve the existing mobile document flow where appropriate.
+- Verify structural layout classes in component tests and the actual sticky
+  footer/independent scrolling behavior in Chromium.
+
+### Dependency Graph
+
+```text
+T39 viewport-bounded shell and independent columns
+  └── T40 scrollable composer body with fixed footer
+       └── T41 component and browser regression verification
+```
+
+### Checkpoints
+
+- **After T39-T40:** at desktop widths, the workspace consumes only the
+  viewport below the header and the left column owns its overflow.
+- **After T41:** a long Thread and a long input schema scroll independently,
+  the submit/actions footer remains at the bottom, and narrow layouts retain
+  usable document flow.
+
+### Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+| ---- | ------ | ---------- |
+| Nested grid children refuse to shrink | High | Apply `min-h-0` at every grid/flex boundary and test the class contract |
+| The graph becomes too short | Medium | Preserve the current graph minimum on narrow layouts and use a bounded desktop row |
+| Mobile content becomes clipped | High | Scope viewport locking to the desktop split layout or explicitly verify narrow scrolling |
+| Footer covers the final input row | Medium | Use a flex/grid sibling footer, not an overlay, and add bottom-content browser coverage |
+
+### Open Questions
+
+None. “Maximum screen height” is interpreted as the viewport height remaining
+below the fixed 3.5rem application header.
+
+### Approval Gate
+
+Implementation of T39-T41 starts after the project owner approves this change
+plan and task checklist.

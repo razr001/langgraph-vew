@@ -45,6 +45,19 @@ describe('AppShell', () => {
     expect(screen.queryByText('Connected')).not.toBeInTheDocument();
   });
 
+  it('bounds the workspace to the viewport below the application header', () => {
+    renderShell();
+
+    const graphRegion = screen.getByRole('region', { name: 'Graphs' });
+    const workspace = graphRegion.parentElement?.parentElement;
+    const main = workspace?.parentElement;
+
+    expect(main).toHaveClass('lg:h-dvh', 'lg:min-h-0', 'lg:overflow-hidden');
+    expect(workspace).toHaveClass('min-h-0', 'lg:overflow-hidden');
+    expect(graphRegion.parentElement).toHaveClass('min-h-0', 'lg:overflow-hidden');
+    expect(graphRegion).toHaveClass('lg:min-h-0');
+  });
+
   it('clears the active server before a failed address switch', async () => {
     const user = userEvent.setup();
     const request = vi.fn((input: string | URL | Request, init?: RequestInit) => {

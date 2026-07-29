@@ -125,16 +125,16 @@ export function GraphWorkspace({
 
   return (
     <div
-      className={`grid min-h-0 grid-cols-1 ${
+      className={`grid min-h-0 grid-cols-1 lg:overflow-hidden ${
         runView === 'trace'
           ? 'lg:grid-cols-[minmax(22rem,1fr)_minmax(42rem,2fr)]'
           : 'lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]'
       }`}
     >
-      <div className="grid min-h-0 grid-rows-[minmax(28rem,1fr)_auto] lg:border-r">
+      <div className="grid min-h-0 grid-rows-[minmax(28rem,1fr)_auto] lg:grid-rows-[minmax(20rem,1fr)_minmax(0,1fr)] lg:overflow-hidden lg:border-r">
         <section
           aria-label={t('workspace.graphs')}
-          className="relative min-h-[28rem] overflow-hidden bg-muted/35"
+          className="relative min-h-[28rem] overflow-hidden bg-muted/35 lg:min-h-0"
         >
           {assistants.data?.length ? (
             <>
@@ -222,7 +222,7 @@ export function GraphWorkspace({
 
 function CanvasMessage({ message }: { readonly message: string }) {
   return (
-    <div className="grid h-full min-h-[32rem] place-items-center text-sm text-muted-foreground">
+    <div className="grid h-full min-h-[32rem] place-items-center text-sm text-muted-foreground lg:min-h-0">
       {message}
     </div>
   );

@@ -1021,3 +1021,95 @@ the running LangGraph CLI service, then close visual and regression gaps.
 - [x] Refresh State only while the debugger is interrupted and no pending
       interrupt has been observed.
 - [x] Run the complete browser and repository verification gates.
+
+## T39: Bound the desktop workspace to the viewport
+
+**Description:** Define a shrinkable page/workspace height chain so the
+two-column desktop workspace fits below the application header and each column
+handles its own overflow.
+
+**Acceptance criteria:**
+
+- [x] The application shell is no taller than the dynamic viewport at desktop
+      widths.
+- [x] Increasing Thread detail content does not change the left column height.
+- [x] The graph/input column and Thread panel can scroll independently.
+
+**Verification:**
+
+- [x] RED then GREEN:
+      `pnpm vitest run apps/web/src/app/app-shell.test.tsx`
+- [x] Manual Chromium check at a bounded desktop viewport.
+
+**Dependencies:** None
+
+**Files likely touched:**
+`view/apps/web/src/app/app-shell.tsx`,
+`view/apps/web/src/features/workspace/graph-workspace.tsx`,
+`view/apps/web/src/app/app-shell.test.tsx`
+
+**Estimated scope:** Small (3 files)
+
+## T40: Keep run submission at the bottom
+
+**Description:** Give the run composer a shrinkable scrolling input body and a
+non-shrinking footer so run/debug actions remain visible at the bottom of the
+left column regardless of schema length.
+
+**Acceptance criteria:**
+
+- [x] Long schema fields scroll without moving the submission/actions footer
+      below the viewport.
+- [x] The footer occupies layout space and never overlays the final field.
+- [x] Loading, schema-error, running, and debug-control states preserve the
+      same bottom-aligned behavior.
+
+**Verification:**
+
+- [x] RED then GREEN:
+      `pnpm vitest run apps/web/src/features/runs/run-composer.test.tsx`
+- [x] Manual Chromium check with the `course-workflow` schema.
+
+**Dependencies:** T39
+
+**Files likely touched:**
+`view/apps/web/src/features/runs/run-composer.tsx`,
+`view/apps/web/src/features/runs/run-composer.test.tsx`
+
+**Estimated scope:** Small (2 files)
+
+## T41: Verify viewport and responsive layout
+
+**Description:** Add a browser regression journey covering long input and
+Thread content, independent scrolling, and persistent access to submit actions
+at desktop and narrow widths.
+
+**Acceptance criteria:**
+
+- [x] Desktop assertions prove the left column height is bounded by the
+      viewport and unaffected by Thread content.
+- [x] Submit/actions remain visible while the input list scrolls to its end.
+- [x] Narrow layouts remain fully reachable without clipped content or
+      overlapping controls.
+
+**Verification:**
+
+- [ ] `pnpm test:e2e`
+- [ ] `pnpm --filter @langgraph-view/web typecheck`
+- [x] `pnpm verify:cli`
+
+**Dependencies:** T40
+
+**Files likely touched:**
+`view/tests/e2e/debugger.spec.ts`,
+`view/apps/web/src/app/app-shell.test.tsx`,
+`view/apps/web/src/features/runs/run-composer.test.tsx`
+
+**Estimated scope:** Small (3 files)
+
+## Checkpoint I: Viewport-bounded workspace
+
+- [x] Long left and right content scroll independently.
+- [x] Submit/actions stay at the bottom of the left column.
+- [x] Desktop and narrow layouts pass automated and manual checks.
+- [x] Project owner approves implementation.

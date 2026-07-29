@@ -94,8 +94,8 @@ export function RunInputEditor({
   }
 
   return (
-    <section aria-labelledby="run-input-title" className="bg-card">
-      <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
+    <section aria-labelledby="run-input-title" className="flex min-h-0 flex-1 flex-col bg-card">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3">
         <h2 className="text-base font-semibold" id="run-input-title">
           {t('run.input.title')}
         </h2>
@@ -124,7 +124,7 @@ export function RunInputEditor({
         </Button>
       </header>
 
-      <div className="max-h-128 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto" data-testid="run-input-scroll-area">
         {rawMode ? (
           <label className="m-4 grid gap-1.5 text-xs font-medium">
             {t('run.input')}
@@ -189,7 +189,7 @@ export function RunInputEditor({
         ) : null}
       </div>
 
-      <footer className="flex justify-end border-t px-4 py-3">
+      <footer className="flex shrink-0 justify-end border-t px-4 py-3">
         <Button
           disabled={disabled || invalidFields.size > 0}
           onClick={rawMode ? submitRaw : submitStructured}

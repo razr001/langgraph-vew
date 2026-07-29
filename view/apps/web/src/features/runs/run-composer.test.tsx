@@ -79,6 +79,60 @@ describe('RunComposer', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('keeps the submit action visible while schema fields own the overflow', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                input: { type: 'object', properties: {} },
+                state: {
+                  type: 'object',
+                  properties: Object.fromEntries(
+                    Array.from({ length: 20 }, (_, index) => [
+                      `field-${String(index)}`,
+                      { type: 'string' },
+                    ]),
+                  ),
+                },
+              },
+            }),
+          ),
+        ),
+      ),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <QueryClientProvider client={queryClient}>
+          <RunComposer
+            assistantId="assistant-1"
+            capabilities={capabilities}
+            connectionId="connection-1"
+            debuggerStatus="idle"
+            onEvent={() => undefined}
+            onThreadChange={() => undefined}
+          />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+
+    const composer = await screen.findByRole('region', { name: 'Start a streamed run' });
+    const editor = screen.getByRole('region', { name: 'Input' });
+    const fieldScroller = screen.getByTestId('run-input-scroll-area');
+    const submit = screen.getByRole('button', { name: 'Submit' });
+
+    expect(composer).toHaveClass('flex', 'min-h-0', 'flex-col', 'overflow-hidden');
+    expect(editor).toHaveClass('flex', 'min-h-0', 'flex-1', 'flex-col');
+    expect(fieldScroller).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
+    expect(submit.closest('footer')).toHaveClass('shrink-0');
+  });
+
   it('reports an input schema error without claiming the graph failed to load', async () => {
     vi.stubGlobal(
       'fetch',

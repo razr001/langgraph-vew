@@ -189,8 +189,8 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-card-foreground">
-      <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]">
+    <div className="min-h-dvh bg-background text-card-foreground lg:h-dvh lg:overflow-hidden">
+      <main className="grid min-h-dvh min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] lg:h-dvh lg:min-h-0 lg:overflow-hidden">
         <header className="flex h-14 items-center gap-3 border-b bg-card px-3 sm:px-4">
           <Waypoints aria-hidden="true" className="size-5 text-primary md:hidden" />
           <h1 className="sr-only">{t('app.name')}</h1>

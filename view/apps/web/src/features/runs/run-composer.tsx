@@ -325,7 +325,10 @@ export function RunComposer({
   }
 
   return (
-    <section aria-label={t('run.composer.title')} className="border-t bg-card">
+    <section
+      aria-label={t('run.composer.title')}
+      className="flex min-h-0 flex-col overflow-hidden border-t bg-card"
+    >
       <RunInputEditor
         disabled={isRunning}
         inputSchema={graphSchema.data.input}
@@ -334,7 +337,7 @@ export function RunComposer({
         }}
         stateSchema={graphSchema.data.state}
       />
-      <div className="space-y-3 border-t px-4 py-3">
+      <div className="shrink-0 space-y-3 border-t px-4 py-3">
         <p className="truncate text-xs text-muted-foreground">
           {threadId ? t('run.thread.current', { threadId }) : t('run.thread.new')}
         </p>
