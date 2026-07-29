@@ -50,4 +50,20 @@ describe('deriveThreadNodeStates', () => {
       tools: { nodeId: 'tools', status: 'running' },
     });
   });
+
+  it('marks the end node as completed for a terminal thread state', () => {
+    const states = deriveThreadNodeStates({
+      values: { result: 'done' },
+      nextNodeIds: [],
+      tasks: [],
+      checkpoint: {},
+      metadata: {},
+      createdAt: '2026-07-29T00:00:00Z',
+      interrupts: [],
+    });
+
+    expect(states).toEqual({
+      __end__: { nodeId: '__end__', status: 'completed' },
+    });
+  });
 });

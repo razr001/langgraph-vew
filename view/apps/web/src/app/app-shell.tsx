@@ -90,11 +90,11 @@ export function AppShell() {
     [threadState.data],
   );
   const graphNodeStates = useMemo(
-    () => ({
-      ...deriveThreadNodeStates(threadState.data),
-      ...debuggerState.nodes,
-    }),
-    [debuggerState.nodes, threadState.data],
+    () =>
+      debuggerState.status === 'idle'
+        ? deriveThreadNodeStates(threadState.data)
+        : debuggerState.nodes,
+    [debuggerState.nodes, debuggerState.status, threadState.data],
   );
   const visibleRunEvents =
     activeThreadId === undefined

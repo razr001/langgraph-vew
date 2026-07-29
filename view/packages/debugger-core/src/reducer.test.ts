@@ -37,7 +37,10 @@ describe('reduceDebuggerState', () => {
       runId: 'run-1',
       threadId: 'thread-1',
       cursor: 5,
-      nodes: { agent: { status: 'completed' } },
+      nodes: {
+        agent: { status: 'completed' },
+        __end__: { nodeId: '__end__', status: 'completed' },
+      },
       diagnostics: [],
     });
     expect(selectLatestCheckpoint(result)).toMatchObject({ checkpointId: 'cp-1' });

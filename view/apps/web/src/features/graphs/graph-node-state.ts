@@ -13,6 +13,14 @@ export function deriveThreadNodeStates(
       .filter((nodeId): nodeId is string => nodeId !== undefined),
   );
   const currentNodeIds = new Set([...state.nextNodeIds, ...interruptedNodeIds]);
+  if (currentNodeIds.size === 0) {
+    return {
+      __end__: {
+        nodeId: '__end__',
+        status: 'completed',
+      },
+    };
+  }
 
   return Object.fromEntries(
     [...currentNodeIds].map((nodeId) => [

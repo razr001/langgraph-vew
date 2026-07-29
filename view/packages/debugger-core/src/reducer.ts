@@ -148,7 +148,7 @@ export function reduceDebuggerState(state: DebuggerState, event: DebuggerEvent):
         : illegalTransition(state, event);
     case 'run.completed':
       return state.status === 'running'
-        ? { ...next, status: 'completed' }
+        ? withNode({ ...next, status: 'completed' }, '__end__', 'completed')
         : illegalTransition(state, event);
     case 'run.failed': {
       if (!isStatus(state, ['running', 'interrupted', 'reconnecting', 'cancelling'])) {
