@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { buildHistoricalThreadEvents } from '../threads/historical-thread-events.js';
 import { TraceExplorer } from './trace-explorer.js';
 
 afterEach(cleanup);
@@ -132,6 +133,32 @@ function renderExplorer() {
 }
 
 describe('TraceExplorer', () => {
+  it('renders persisted state for a historical thread without messages', async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <TraceExplorer
+          assistantName="course_workflow"
+          events={buildHistoricalThreadEvents('thread-history', {
+            courseTitle: 'React internals',
+          })}
+          onSelect={() => undefined}
+          selectedEventId={undefined}
+        />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Turns' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Turn 1 course_workflow/u })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Output' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Output' })).toHaveTextContent('React internals');
+
+    await user.click(screen.getByRole('tab', { name: 'Attributes' }));
+    expect(screen.getByRole('tabpanel', { name: 'Attributes' })).toHaveTextContent(
+      'thread-history',
+    );
+  });
+
   it('renders the official-style turn and nested span tree', () => {
     renderExplorer();
 

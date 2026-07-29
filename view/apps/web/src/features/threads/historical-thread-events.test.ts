@@ -3,6 +3,31 @@ import { describe, expect, it } from 'vitest';
 import { buildHistoricalThreadEvents } from './historical-thread-events.js';
 
 describe('buildHistoricalThreadEvents', () => {
+  it('preserves non-message state as a historical trace turn', () => {
+    const values = {
+      courseTitle: 'React internals',
+      outlineApproved: true,
+    };
+    const events = buildHistoricalThreadEvents('thread-state', values);
+
+    expect(events.map((event) => event.type)).toEqual([
+      'run.started',
+      'node.completed',
+      'run.completed',
+    ]);
+    expect(events[1]).toMatchObject({
+      type: 'node.completed',
+      nodeId: '__end__',
+      payload: {
+        event: 'on_chain_end',
+        name: 'thread_state',
+        run_id: 'history-thread-state-1',
+        parent_ids: [],
+        data: { output: values },
+      },
+    });
+  });
+
   it('reconstructs multiple interaction turns from persisted state messages', () => {
     const events = buildHistoricalThreadEvents('thread-1', {
       messages: [

@@ -58,8 +58,36 @@ export function buildHistoricalThreadEvents(
   const events: DebuggerEvent[] = [];
   let sequence = 0;
   const eventId = () => `history-${threadId}-event-${String(++sequence)}`;
+  const messages = stateMessages(values);
 
-  for (const [turnIndex, messages] of groupTurns(stateMessages(values)).entries()) {
+  if (messages.length === 0) {
+    if (!isRecord(values) || 'messages' in values) return [];
+    const runId = `history-${threadId}-1`;
+    events.push({
+      type: 'run.started',
+      eventId: eventId(),
+      sequence,
+      runId,
+      threadId,
+    });
+    events.push({
+      type: 'node.completed',
+      eventId: eventId(),
+      sequence,
+      nodeId: '__end__',
+      payload: {
+        event: 'on_chain_end',
+        name: 'thread_state',
+        run_id: runId,
+        parent_ids: [],
+        data: { output: values },
+      },
+    });
+    events.push({ type: 'run.completed', eventId: eventId(), sequence });
+    return events;
+  }
+
+  for (const [turnIndex, turnMessages] of groupTurns(messages).entries()) {
     const rootRunId = `history-${threadId}-${String(turnIndex + 1)}`;
     events.push({
       type: 'run.started',
@@ -68,7 +96,7 @@ export function buildHistoricalThreadEvents(
       runId: rootRunId,
       threadId,
     });
-    const human = messages.find((message) => messageRole(message) === 'human');
+    const human = turnMessages.find((message) => messageRole(message) === 'human');
     events.push({
       type: 'node.started',
       eventId: eventId(),
@@ -83,7 +111,7 @@ export function buildHistoricalThreadEvents(
       },
     });
 
-    for (const [messageIndex, message] of messages.entries()) {
+    for (const [messageIndex, message] of turnMessages.entries()) {
       const role = messageRole(message);
       if (role === 'human' || !role) continue;
       const nodeId = role === 'tool' ? 'tools' : 'agent';
@@ -99,7 +127,7 @@ export function buildHistoricalThreadEvents(
           name: role === 'tool' ? toolName(message) : nodeId,
           run_id: spanId,
           parent_ids: [rootRunId],
-          data: { input: role === 'tool' ? toolInput(messages, message) : {} },
+          data: { input: role === 'tool' ? toolInput(turnMessages, message) : {} },
         },
       });
       events.push({
@@ -127,7 +155,7 @@ export function buildHistoricalThreadEvents(
         name: '__start__',
         run_id: rootRunId,
         parent_ids: [],
-        data: { output: { messages } },
+        data: { output: { messages: turnMessages } },
       },
     });
     events.push({ type: 'run.completed', eventId: eventId(), sequence });

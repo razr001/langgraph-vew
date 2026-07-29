@@ -21,7 +21,9 @@ const detailTabs: readonly TraceDetailSection[] = ['input', 'output', 'attribute
 
 export function TraceDetails({ selection }: { readonly selection: TraceSelection }) {
   const { t } = useTranslation();
-  const [activeSection, setActiveSection] = useState<TraceDetailSection>('input');
+  const [activeSection, setActiveSection] = useState<TraceDetailSection>(() =>
+    selection.input === undefined && selection.output !== undefined ? 'output' : 'input',
+  );
   const tabSetId = useId();
   const tabLabels: Readonly<Record<TraceDetailSection, string>> = {
     input: t('trace.input'),
