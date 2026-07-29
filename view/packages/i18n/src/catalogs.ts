@@ -117,6 +117,12 @@ const en = {
   'timeline.count': '{{count}} events',
   'timeline.events': 'Run events',
   'timeline.title': 'Timeline',
+  'trace.ai': 'AI',
+  'trace.callingTools': 'Calling {{tools}}',
+  'trace.empty': 'Send a message to see the interaction trace.',
+  'trace.human': 'HUMAN',
+  'trace.tool': 'TOOL',
+  'trace.turn': 'TURN {{number}}',
   'toolbar.fit': 'Fit graph to view',
   'toolbar.search': 'Search graph',
   'workspace.checkpoints': 'Checkpoints',
@@ -252,6 +258,12 @@ const zhCN = {
   'review.success': '审核已提交，Graph 正在继续运行。',
   'review.title': '需要人工审核',
   'inspector.response': '助手回复',
+  'trace.ai': 'AI',
+  'trace.callingTools': '调用 {{tools}}',
+  'trace.empty': '发送消息后将在这里显示交互轨迹。',
+  'trace.human': '用户',
+  'trace.tool': '工具',
+  'trace.turn': '第 {{number}} 轮',
 } as const satisfies Record<MessageKey, string>;
 
 export type SupportedLocale = 'en' | 'zh-CN';

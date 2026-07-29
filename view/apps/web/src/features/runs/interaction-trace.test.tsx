@@ -1,0 +1,172 @@
+// @vitest-environment jsdom
+
+import '@testing-library/jest-dom/vitest';
+
+import type { DebuggerEvent } from '@langgraph-view/debugger-core';
+import { createI18n } from '@langgraph-view/i18n';
+import { cleanup, render, screen } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { buildInteractionTurns, InteractionTrace } from './interaction-trace.js';
+
+afterEach(cleanup);
+
+function event(
+  type: DebuggerEvent['type'],
+  sequence: number,
+  fields: Record<string, unknown> = {},
+): DebuggerEvent {
+  return {
+    type,
+    eventId: `event-${String(sequence)}`,
+    sequence,
+    ...fields,
+  } as DebuggerEvent;
+}
+
+const weatherEvents: readonly DebuggerEvent[] = [
+  event('run.started', 1, { runId: 'run-1', threadId: 'thread-1' }),
+  event('node.started', 2, {
+    nodeId: '__start__',
+    payload: {
+      event: 'on_chain_start',
+      data: {
+        input: {
+          messages: [{ type: 'human', content: 'what is the weather in sf' }],
+        },
+      },
+    },
+  }),
+  event('node.completed', 3, {
+    nodeId: 'agent',
+    payload: {
+      data: {
+        output: {
+          messages: [
+            {
+              type: 'ai',
+              content: '',
+              tool_calls: [{ id: 'call-1', name: 'search', args: { query: 'sf weather' } }],
+            },
+          ],
+        },
+      },
+    },
+  }),
+  event('node.completed', 4, {
+    nodeId: 'tools',
+    payload: {
+      data: {
+        output: {
+          messages: [
+            {
+              type: 'tool',
+              name: 'search',
+              content: "It's 60 degrees and foggy.",
+              tool_call_id: 'call-1',
+            },
+          ],
+        },
+      },
+    },
+  }),
+  event('node.completed', 5, {
+    nodeId: 'agent',
+    payload: {
+      data: {
+        output: {
+          messages: [
+            {
+              type: 'ai',
+              content: 'The current weather in San Francisco is 60°F and foggy.',
+            },
+          ],
+        },
+      },
+    },
+  }),
+  event('run.completed', 6),
+];
+
+describe('interaction trace', () => {
+  it('normalizes one run into the official human-agent-tool-agent sequence', () => {
+    expect(buildInteractionTurns(weatherEvents)).toEqual([
+      {
+        number: 1,
+        runId: 'run-1',
+        steps: [
+          {
+            id: 'event-2:human',
+            eventId: 'event-2',
+            nodeId: '__start__',
+            role: 'human',
+            content: 'what is the weather in sf',
+          },
+          {
+            id: 'event-3:ai',
+            eventId: 'event-3',
+            nodeId: 'agent',
+            role: 'ai',
+            content: undefined,
+            toolNames: ['search'],
+          },
+          {
+            id: 'event-4:tool',
+            eventId: 'event-4',
+            nodeId: 'tools',
+            role: 'tool',
+            content: "It's 60 degrees and foggy.",
+            toolName: 'search',
+          },
+          {
+            id: 'event-5:ai',
+            eventId: 'event-5',
+            nodeId: 'agent',
+            role: 'ai',
+            content: 'The current weather in San Francisco is 60°F and foggy.',
+            toolNames: [],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('groups consecutive runs into separate turns', () => {
+    const turns = buildInteractionTurns([
+      ...weatherEvents,
+      event('run.started', 7, { runId: 'run-2', threadId: 'thread-1' }),
+      event('node.started', 8, {
+        nodeId: '__start__',
+        payload: {
+          data: {
+            input: { messages: [{ role: 'user', content: 'and tomorrow?' }] },
+          },
+        },
+      }),
+    ]);
+
+    expect(turns).toHaveLength(2);
+    expect(turns[1]).toMatchObject({
+      number: 2,
+      runId: 'run-2',
+      steps: [{ role: 'human', content: 'and tomorrow?' }],
+    });
+  });
+
+  it('renders human and final AI content while keeping tool details collapsed', () => {
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <InteractionTrace events={weatherEvents} onSelect={() => undefined} />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByText('TURN 1')).toBeInTheDocument();
+    expect(screen.getByText('what is the weather in sf')).toBeVisible();
+    expect(
+      screen.getByText('The current weather in San Francisco is 60°F and foggy.'),
+    ).toBeVisible();
+    expect(screen.getByText('tools').closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText('__start__').closest('details')).toHaveAttribute('open');
+  });
+});
