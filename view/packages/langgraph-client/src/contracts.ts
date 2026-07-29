@@ -25,13 +25,18 @@ const threadTaskSchema = z.object({
   state: z.unknown().optional(),
 });
 
-const runtimeInfoSchema = z.object({
-  version: z.string(),
-  langgraph_py_version: z.string().optional(),
-  langgraph_js_version: z.string().optional(),
-  flags: z.record(z.string(), z.boolean()),
-  host: z.object({ kind: z.string() }),
-});
+const runtimeInfoSchema = z
+  .object({
+    version: z.string(),
+    langgraph_py_version: z.string().optional(),
+    langgraph_js_version: z.string().optional(),
+    flags: z.record(z.string(), z.boolean()),
+    host: z.object({ kind: z.string() }).optional(),
+    context: z.string().optional(),
+  })
+  .refine((value) => value.host !== undefined || value.context !== undefined, {
+    path: ['host'],
+  });
 
 const assistantSchema = z.object({
   assistant_id: z.uuid(),
@@ -219,7 +224,7 @@ export function parseRuntimeInfo(input: unknown): ContractResult<RuntimeInfo> {
     serverVersion: value.version,
     langGraphPythonVersion: value.langgraph_py_version,
     langGraphJavaScriptVersion: value.langgraph_js_version,
-    hostKind: value.host.kind,
+    hostKind: value.host?.kind ?? value.context ?? 'unknown',
     flags: value.flags,
   }));
 }

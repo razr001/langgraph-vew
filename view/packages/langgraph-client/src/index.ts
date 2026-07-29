@@ -1,5 +1,6 @@
 export type { AdapterInspection, LangGraphAdapter } from './adapter.js';
 export {
+  getLangGraphCliCapabilities,
   negotiateCapabilities,
   type Capability,
   type CapabilityName,

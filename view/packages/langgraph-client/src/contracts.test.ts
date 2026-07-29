@@ -29,6 +29,26 @@ describe('LangGraph contract parsing', () => {
     }
   });
 
+  it('accepts the context-based runtime info returned by current LangGraph JS servers', () => {
+    expect(
+      parseRuntimeInfo({
+        version: '1.4.3',
+        langgraph_js_version: '1.4.8',
+        context: 'js',
+        flags: { assistants: true },
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        serverVersion: '1.4.3',
+        langGraphPythonVersion: undefined,
+        langGraphJavaScriptVersion: '1.4.8',
+        hostKind: 'js',
+        flags: { assistants: true },
+      },
+    });
+  });
+
   it('normalizes assistants, graph topology, schemas, and thread state', () => {
     const fixture = fixtures.python ?? {};
 

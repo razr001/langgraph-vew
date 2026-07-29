@@ -38,6 +38,17 @@ const endpoints = {
   fork: [['POST', '/threads/{thread_id}/copy']],
 } as const satisfies Record<CapabilityName, readonly (readonly [string, string])[]>;
 
+const langGraphCliOperations = {
+  '/assistants/search': ['POST'],
+  '/assistants/{assistant_id}/graph': ['GET'],
+  '/assistants/{assistant_id}/schemas': ['GET'],
+  '/threads/{thread_id}/runs/stream': ['POST'],
+  '/threads/{thread_id}/commands': ['POST'],
+  '/threads/{thread_id}/state': ['POST'],
+  '/threads/{thread_id}/history': ['GET'],
+  '/threads/{thread_id}/copy': ['POST'],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
 function hasOperation(
   operations: CapabilityProbe['operations'],
   method: string,
@@ -79,4 +90,16 @@ export function negotiateCapabilities(probe: CapabilityProbe): CapabilitySet {
     replay: endpointCapability(probe, 'replay', 'replay'),
     fork: endpointCapability(probe, 'fork', 'fork'),
   };
+}
+
+export function getLangGraphCliCapabilities(): CapabilitySet {
+  return negotiateCapabilities({
+    operations: langGraphCliOperations,
+    semantics: {
+      fork: true,
+      interrupt: true,
+      replay: true,
+      resume: true,
+    },
+  });
 }

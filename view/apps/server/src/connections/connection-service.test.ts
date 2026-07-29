@@ -90,4 +90,38 @@ describe('connection service', () => {
     });
     expect(JSON.stringify(failed)).not.toContain('secret upstream detail');
   });
+
+  it('connects to a compatible LangGraph CLI server when OpenAPI is unavailable', async () => {
+    const service = createConnectionService({
+      connectionStore: { get: () => undefined, save: () => undefined },
+      resolveHost: () => Promise.resolve(['::1', '127.0.0.1']),
+      requestJson: (url) =>
+        url.endsWith('/info')
+          ? Promise.resolve({
+              version: '1.4.3',
+              context: 'js',
+              flags: { assistants: true },
+            })
+          : Promise.reject(new Error('Upstream request failed with status 404')),
+      createId: () => 'connection-1',
+    });
+
+    await expect(
+      service.create({
+        name: 'localhost:2024',
+        kind: 'local',
+        url: 'http://localhost:2024',
+      }),
+    ).resolves.toMatchObject({
+      ok: true,
+      value: {
+        baseUrl: 'http://localhost:2024',
+        capabilities: {
+          discovery: { supported: true },
+          streaming: { supported: true },
+          stateUpdate: { supported: true },
+        },
+      },
+    });
+  });
 });

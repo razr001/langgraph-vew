@@ -1,4 +1,5 @@
 import {
+  getLangGraphCliCapabilities,
   negotiateCapabilities,
   parseRuntimeInfo,
   type CapabilitySet,
@@ -109,29 +110,33 @@ export function createConnectionService(dependencies: ConnectionServiceDependenc
         ? `Bearer ${parsedInput.data.apiKey}`
         : undefined;
       const baseUrl = target.url.href.replace(/\/$/u, '');
+      let runtimePayload: unknown;
       try {
-        const [runtimePayload, openApiPayload] = await Promise.all([
-          dependencies.requestJson(`${baseUrl}/info`, { authorization }),
-          dependencies.requestJson(`${baseUrl}/openapi.json`, { authorization }),
-        ]);
-        const runtime = parseRuntimeInfo(runtimePayload);
-        const openApi = openApiSchema.safeParse(openApiPayload);
-        if (!runtime.ok || !openApi.success) {
-          return {
-            ok: false,
-            error: { code: 'UPSTREAM_CONTRACT_INVALID', recoverable: true },
-          };
-        }
+        runtimePayload = await dependencies.requestJson(`${baseUrl}/info`, { authorization });
+      } catch {
+        return {
+          ok: false,
+          error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+        };
+      }
+      const runtime = parseRuntimeInfo(runtimePayload);
+      if (!runtime.ok) {
+        return {
+          ok: false,
+          error: { code: 'UPSTREAM_CONTRACT_INVALID', recoverable: true },
+        };
+      }
 
-        const operations = extractOperations(openApi.data.paths);
-        const has = (method: string, path: string) => operations[path]?.includes(method) ?? false;
-        const summary: ConnectionSummary = {
-          id: dependencies.createId(),
-          name: parsedInput.data.name,
-          kind: parsedInput.data.kind,
-          baseUrl,
-          runtime: runtime.value,
-          capabilities: negotiateCapabilities({
+      let capabilities = getLangGraphCliCapabilities();
+      try {
+        const openApiPayload = await dependencies.requestJson(`${baseUrl}/openapi.json`, {
+          authorization,
+        });
+        const openApi = openApiSchema.safeParse(openApiPayload);
+        if (openApi.success) {
+          const operations = extractOperations(openApi.data.paths);
+          const has = (method: string, path: string) => operations[path]?.includes(method) ?? false;
+          capabilities = negotiateCapabilities({
             operations,
             semantics: {
               fork: has('POST', '/threads/{thread_id}/copy'),
@@ -141,23 +146,29 @@ export function createConnectionService(dependencies: ConnectionServiceDependenc
                 has('POST', '/threads/{thread_id}/runs/stream'),
               resume: has('POST', '/threads/{thread_id}/commands'),
             },
-          }),
-        };
-        dependencies.connectionStore.save({
-          summary,
-          credential: parsedInput.data.apiKey,
-          source: { kind: parsedInput.data.kind, url: baseUrl },
-        });
-        return {
-          ok: true,
-          value: summary,
-        };
+          });
+        }
       } catch {
-        return {
-          ok: false,
-          error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
-        };
+        // Recent LangGraph CLI runtimes may omit OpenAPI while retaining the standard API contract.
       }
+
+      const summary: ConnectionSummary = {
+        id: dependencies.createId(),
+        name: parsedInput.data.name,
+        kind: parsedInput.data.kind,
+        baseUrl,
+        runtime: runtime.value,
+        capabilities,
+      };
+      dependencies.connectionStore.save({
+        summary,
+        credential: parsedInput.data.apiKey,
+        source: { kind: parsedInput.data.kind, url: baseUrl },
+      });
+      return {
+        ok: true,
+        value: summary,
+      };
     },
   };
 }

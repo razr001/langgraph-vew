@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { negotiateCapabilities } from './capabilities.js';
+import { getLangGraphCliCapabilities, negotiateCapabilities } from './capabilities.js';
 
 const fullOperations = {
   '/assistants/search': ['POST'],
@@ -93,5 +93,11 @@ describe('capability negotiation', () => {
       supported: false,
       reason: 'SEMANTIC_PROBE_FAILED',
     });
+  });
+
+  it('provides the standard LangGraph CLI compatibility profile', () => {
+    expect(
+      Object.values(getLangGraphCliCapabilities()).every((capability) => capability.supported),
+    ).toBe(true);
   });
 });
