@@ -91,10 +91,16 @@ export function createRunEventMapper(threadId: string, initialSequence = 0) {
       if (frame.event === 'events' && isRecord(frame.data)) {
         const event = frame.data.event;
         const name = frame.data.name;
-        if ((event === 'on_chain_start' || event === 'on_chain_end') && typeof name === 'string') {
+        const isStart =
+          event === 'on_chain_start' ||
+          event === 'on_chat_model_start' ||
+          event === 'on_tool_start';
+        const isEnd =
+          event === 'on_chain_end' || event === 'on_chat_model_end' || event === 'on_tool_end';
+        if ((isStart || isEnd) && typeof name === 'string') {
           if (event === 'on_chain_start') activeNodeId = name;
           sequence += 1;
-          return event === 'on_chain_start'
+          return isStart
             ? {
                 type: 'node.started',
                 eventId,

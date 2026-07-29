@@ -44,6 +44,28 @@ describe('run stream adapter', () => {
     ).toMatchObject({ type: 'node.completed', nodeId: 'agent', sequence: 3 });
   });
 
+  it.each([
+    ['on_chat_model_start', 'ChatOpenAI', 'node.started'],
+    ['on_chat_model_end', 'ChatOpenAI', 'node.completed'],
+    ['on_tool_start', 'search', 'node.started'],
+    ['on_tool_end', 'search', 'node.completed'],
+  ] as const)('maps %s lifecycle events into traceable spans', (lifecycle, name, type) => {
+    const mapper = createRunEventMapper('thread-1');
+
+    expect(
+      mapper.map({
+        event: 'events',
+        data: {
+          event: lifecycle,
+          name,
+          run_id: `${name}-run`,
+          parent_ids: ['root-run'],
+          data: {},
+        },
+      }),
+    ).toMatchObject({ type, nodeId: name, payload: { run_id: `${name}-run` } });
+  });
+
   it('ignores unsupported chunks and maps stream errors recoverably', () => {
     const mapper = createRunEventMapper('thread-1');
 
