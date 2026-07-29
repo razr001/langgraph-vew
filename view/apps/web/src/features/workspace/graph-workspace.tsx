@@ -7,8 +7,7 @@ import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 import type { ReactNode } from 'react';
 
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
-import { RunInspector } from '../runs/run-inspector.js';
-import { CheckpointPanel } from '../debugger/checkpoint-panel.js';
+import { RunPanel } from '../runs/run-panel.js';
 
 const GraphCanvas = lazy(async () => {
   const module = await import('../graphs/graph-canvas.js');
@@ -36,24 +35,30 @@ export function GraphWorkspace({
   connectionId,
   nodeStates = {},
   onAssistantChange,
+  onEventSelect,
   onNodeSelect,
   onRunEvent,
   onThreadChange,
   inputPanel,
   reviewPanel,
+  runEvents = [],
   selectedEvent,
+  selectedEventId,
   threadId,
 }: {
   readonly capabilities?: CapabilitySet | undefined;
   readonly connectionId?: string | undefined;
   readonly nodeStates?: Readonly<Record<string, NodeExecutionState>>;
   readonly onAssistantChange?: (assistantId: string | undefined) => void;
+  readonly onEventSelect?: (eventId: string) => void;
   readonly onNodeSelect?: (nodeId: string) => void;
   readonly onRunEvent?: (event: DebuggerEvent) => void;
   readonly onThreadChange?: (threadId: string) => void;
   readonly inputPanel?: ReactNode | undefined;
   readonly reviewPanel?: ReactNode | undefined;
+  readonly runEvents?: readonly DebuggerEvent[];
   readonly selectedEvent?: DebuggerEvent | undefined;
+  readonly selectedEventId?: string | undefined;
   readonly threadId?: string | undefined;
 }) {
   const { t } = useTranslation();
@@ -178,23 +183,19 @@ export function GraphWorkspace({
         </section>
         {inputPanel}
       </div>
-      <aside aria-label={t('inspector.title')} className="min-h-52 bg-card">
-        <div className="border-b px-4 py-3">
-          <h2 className="text-sm font-semibold">{t('inspector.title')}</h2>
-        </div>
-        <RunInspector event={selectedEvent} />
-        {reviewPanel}
-        {connectionId && threadId ? (
-          <CheckpointPanel
-            {...(assistantId === undefined ? {} : { assistantId })}
-            {...(capabilities === undefined ? {} : { capabilities })}
-            connectionId={connectionId}
-            {...(onRunEvent === undefined ? {} : { onEvent: onRunEvent })}
-            {...(onThreadChange === undefined ? {} : { onThreadChange })}
-            threadId={threadId}
-          />
-        ) : null}
-      </aside>
+      <RunPanel
+        {...(assistantId === undefined ? {} : { assistantId })}
+        {...(capabilities === undefined ? {} : { capabilities })}
+        {...(connectionId === undefined ? {} : { connectionId })}
+        events={runEvents}
+        {...(onRunEvent === undefined ? {} : { onEvent: onRunEvent })}
+        onSelect={onEventSelect ?? (() => undefined)}
+        {...(onThreadChange === undefined ? {} : { onThreadChange })}
+        reviewPanel={reviewPanel}
+        selectedEvent={selectedEvent}
+        selectedEventId={selectedEventId}
+        threadId={threadId}
+      />
     </div>
   );
 }

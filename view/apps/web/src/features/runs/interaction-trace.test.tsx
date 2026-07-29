@@ -154,6 +154,34 @@ describe('interaction trace', () => {
     });
   });
 
+  it('bounds long sessions to the latest 50 turns', () => {
+    const longSession = Array.from({ length: 60 }, (_, index) => {
+      const sequence = index * 2 + 1;
+      return [
+        event('run.started', sequence, {
+          runId: `run-${String(index + 1)}`,
+          threadId: 'thread-1',
+        }),
+        event('node.started', sequence + 1, {
+          nodeId: '__start__',
+          payload: {
+            data: {
+              input: {
+                messages: [{ type: 'human', content: `message ${String(index + 1)}` }],
+              },
+            },
+          },
+        }),
+      ];
+    }).flat();
+
+    const turns = buildInteractionTurns(longSession);
+
+    expect(turns).toHaveLength(50);
+    expect(turns[0]?.runId).toBe('run-11');
+    expect(turns.at(-1)?.runId).toBe('run-60');
+  });
+
   it('renders human and final AI content while keeping tool details collapsed', () => {
     render(
       <I18nextProvider i18n={createI18n()}>

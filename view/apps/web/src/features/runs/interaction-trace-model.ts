@@ -126,7 +126,7 @@ export function buildInteractionTurns(
   const turns: { number: number; runId?: string; steps: InteractionStep[] }[] = [];
   let current: (typeof turns)[number] | undefined;
 
-  for (const event of events) {
+  for (const event of events.slice(-1000)) {
     if (event.type === 'run.started') {
       current = { number: turns.length + 1, runId: event.runId, steps: [] };
       turns.push(current);
@@ -152,12 +152,12 @@ export function buildInteractionTurns(
     }
 
     const nodeId =
-      'nodeId' in event
-        ? event.nodeId
-        : message.role === 'tool'
-          ? 'tools'
-          : message.role === 'human'
-            ? '__start__'
+      message.role === 'human'
+        ? '__start__'
+        : 'nodeId' in event
+          ? event.nodeId
+          : message.role === 'tool'
+            ? 'tools'
             : 'agent';
     const step: InteractionStep = {
       id: `${event.eventId}:${message.role}`,
@@ -168,5 +168,5 @@ export function buildInteractionTurns(
     if (!sameStep(current.steps.at(-1), step)) current.steps.push(step);
   }
 
-  return turns.filter((turn) => turn.steps.length > 0);
+  return turns.filter((turn) => turn.steps.length > 0).slice(-50);
 }

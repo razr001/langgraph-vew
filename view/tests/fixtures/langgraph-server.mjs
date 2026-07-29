@@ -353,7 +353,11 @@ const server = createServer(async (request, response) => {
         '',
         'id: 2',
         'event: events',
-        'data: {"event":"on_chain_start","name":"agent","data":{"input":{"city":"Shanghai"}}}',
+        `data: ${JSON.stringify({
+          event: 'on_chain_start',
+          name: '__start__',
+          data: { input: body.input ?? {} },
+        })}`,
         '',
         '',
       ].join('\n'),

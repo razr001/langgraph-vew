@@ -14,7 +14,6 @@ import { useTranslation } from 'react-i18next';
 import { ConnectionAddressBar } from '../features/connections/connection-address-bar.js';
 import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { RunComposer } from '../features/runs/run-composer.js';
-import { RunTimeline } from '../features/runs/run-timeline.js';
 import { ReviewController } from '../features/reviews/review-controller.js';
 import {
   clearActiveReviewSession,
@@ -122,7 +121,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-background text-card-foreground">
-      <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto]">
+      <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]">
         <header className="flex h-14 items-center gap-3 border-b bg-card px-3 sm:px-4">
           <Waypoints aria-hidden="true" className="size-5 text-primary md:hidden" />
           <h1 className="sr-only">{t('app.name')}</h1>
@@ -183,6 +182,7 @@ export function AppShell() {
           connectionId={connectionId}
           nodeStates={debuggerState.nodes}
           onAssistantChange={handleAssistantChange}
+          onEventSelect={setSelectedEventId}
           onNodeSelect={(nodeId) => {
             const event = [...runEvents]
               .reverse()
@@ -220,13 +220,9 @@ export function AppShell() {
               />
             ) : null
           }
-          threadId={activeThreadId}
-        />
-
-        <RunTimeline
-          events={runEvents}
-          onSelect={setSelectedEventId}
+          runEvents={runEvents}
           selectedEventId={selectedEventId}
+          threadId={activeThreadId}
         />
       </main>
     </div>

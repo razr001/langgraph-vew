@@ -1,5 +1,5 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
-import { Bot, ChevronRight, UserRound, Wrench } from 'lucide-react';
+import { ChevronRight, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -108,13 +108,17 @@ function TraceIcon({ role }: { readonly role: TraceRole }) {
   if (role === 'tool') {
     return (
       <span className="grid size-7 place-items-center rounded-full border border-amber-600/70 bg-amber-50 text-amber-700">
-        <Wrench aria-hidden="true" className="size-3.5" />
+        <span aria-hidden="true" className="text-xs font-semibold">
+          T
+        </span>
       </span>
     );
   }
   return (
     <span className="grid size-7 place-items-center rounded-full border border-fuchsia-500/70 bg-fuchsia-50 text-fuchsia-700">
-      <Bot aria-hidden="true" className="size-3.5" />
+      <span aria-hidden="true" className="text-xs font-semibold">
+        A
+      </span>
     </span>
   );
 }

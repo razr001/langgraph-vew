@@ -47,8 +47,15 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
   await page.getByRole('button', { name: 'Continue' }).click();
 
+  await expect(page.getByRole('tab', { name: 'Interact' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const interaction = page.getByRole('tabpanel', { name: 'Interact' });
+  await expect(interaction.getByText('Hello agent', { exact: true })).toBeVisible();
+  await expect(interaction.getByText('Fixture assistant response', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Trace' }).click();
   await expect(page.getByText('run.completed').first()).toBeVisible();
-  await expect(page.getByText('Fixture assistant response', { exact: true })).toBeVisible();
   await expect(page.getByText('Checkpoint history')).toBeVisible();
   await page.getByLabel('Edited state (JSON)').fill('{"answer":42}');
   await page.getByRole('button', { name: 'Preview changes' }).click();
@@ -64,7 +71,9 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   await page.getByRole('button', { name: 'Confirm resume' }).click();
   await page.getByRole('button', { name: 'Fork thread' }).click();
   await page.getByRole('button', { name: 'Confirm fork' }).click();
-  await expect(page.getByText('33333333-3333-4333-8333-333333333333')).toBeVisible();
+  await expect(
+    page.getByText('Resulting thread: 33333333-3333-4333-8333-333333333333'),
+  ).toBeVisible();
 
   await page.getByRole('button', { name: 'Switch language' }).click();
   await expect(page.getByText('检查点历史')).toBeVisible();
