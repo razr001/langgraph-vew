@@ -23,6 +23,7 @@ import {
   type RunInput,
   type RunService,
 } from './runs/run-service.js';
+import { createReviewService, type ReviewService } from './runs/review-service.js';
 import {
   createInMemoryWorkspaceStore,
   parseWorkspaceUpdate,
@@ -37,6 +38,7 @@ export interface AppDependencies {
   readonly connectionStore?: ConnectionStore;
   readonly graphService?: GraphService;
   readonly runService?: RunService;
+  readonly reviewService?: ReviewService;
   readonly workspaceStore?: WorkspaceStore;
   readonly telemetry?: Telemetry;
   readonly webDirectory?: string;
@@ -85,6 +87,7 @@ export function buildApp(dependencies: AppDependencies = {}) {
     logger: false,
   });
   const connectionStore = dependencies.connectionStore ?? createInMemoryConnectionStore();
+  const telemetry = dependencies.telemetry ?? createTelemetry();
   const checkpointService =
     dependencies.checkpointService ?? createCheckpointService({ connectionStore, requestJson });
   const connectionService =
@@ -99,8 +102,10 @@ export function buildApp(dependencies: AppDependencies = {}) {
     dependencies.graphService ?? createGraphService({ connectionStore, requestJson });
   const runService =
     dependencies.runService ?? createRunService({ connectionStore, requestJson, requestStream });
+  const reviewService =
+    dependencies.reviewService ??
+    createReviewService({ connectionStore, requestJson, requestStream, telemetry });
   const workspaceStore = dependencies.workspaceStore ?? createInMemoryWorkspaceStore();
-  const telemetry = dependencies.telemetry ?? createTelemetry();
 
   app.addHook('onRequest', async (_request, reply) => {
     reply.headers({
@@ -280,6 +285,47 @@ export function buildApp(dependencies: AppDependencies = {}) {
             : result.error.code === 'RUN_INPUT_INVALID'
               ? 422
               : 502;
+        return reply.code(statusCode).send({ error: result.error });
+      }
+      await relayStream(request, reply, result.value.response, result.value.threadId, telemetry);
+    },
+  );
+  app.get<{ Params: { connectionId: string; threadId: string } }>(
+    '/api/connections/:connectionId/threads/:threadId/reviews/pending',
+    async (request, reply) => {
+      const result = await reviewService.getPending(
+        request.params.connectionId,
+        request.params.threadId,
+      );
+      if (result.ok) return reply.send({ data: result.value });
+      const statusCode =
+        result.error.code === 'CONNECTION_NOT_FOUND'
+          ? 404
+          : result.error.code === 'CAPABILITY_NOT_SUPPORTED'
+            ? 409
+            : 502;
+      return reply.code(statusCode).send({ error: result.error });
+    },
+  );
+  app.post<{ Body: unknown; Params: { connectionId: string; threadId: string } }>(
+    '/api/connections/:connectionId/threads/:threadId/review-responses/stream',
+    async (request, reply) => {
+      const result = await reviewService.submit(
+        request.params.connectionId,
+        request.params.threadId,
+        request.body,
+      );
+      if (!result.ok) {
+        const statusCode =
+          result.error.code === 'CONNECTION_NOT_FOUND'
+            ? 404
+            : result.error.code === 'REVIEW_INPUT_INVALID'
+              ? 422
+              : result.error.code === 'REVIEW_STALE' ||
+                  result.error.code === 'REVIEW_ALREADY_HANDLED' ||
+                  result.error.code === 'CAPABILITY_NOT_SUPPORTED'
+                ? 409
+                : 502;
         return reply.code(statusCode).send({ error: result.error });
       }
       await relayStream(request, reply, result.value.response, result.value.threadId, telemetry);

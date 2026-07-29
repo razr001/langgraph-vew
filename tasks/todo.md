@@ -649,20 +649,20 @@ LangGraph `Command(resume=...)` shape.
 
 **Acceptance criteria:**
 
-- [ ] The BFF rejects stale checkpoint IDs, missing/duplicate interrupt IDs,
+- [x] The BFF rejects stale checkpoint IDs, missing/duplicate interrupt IDs,
       disallowed decisions, excessive payload size/depth, and mismatched action
       counts before starting an upstream run.
-- [ ] One interrupt forwards its direct response; simultaneous interrupts
+- [x] One interrupt forwards its direct response; simultaneous interrupts
       forward an interrupt-ID map; resume streaming retains existing recovery
       behavior.
-- [ ] Duplicate submissions are safe, upstream conflicts map to a stable `409`,
+- [x] Duplicate submissions are safe, upstream conflicts map to a stable `409`,
       and telemetry never records arguments, comments, or response values.
 
 **Verification:**
 
-- [ ] RED then GREEN:
+- [x] RED then GREEN:
       `pnpm vitest run apps/server/src/runs/review-service.test.ts apps/server/src/app.test.ts`
-- [ ] `pnpm --filter @langgraph-view/server typecheck`
+- [x] `pnpm --filter @langgraph-view/server typecheck`
 
 **Dependencies:** T22
 

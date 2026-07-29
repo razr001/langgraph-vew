@@ -4,6 +4,7 @@ import { buildApp } from './app.js';
 import type { ConnectionService } from './connections/connection-service.js';
 import { createInMemoryConnectionStore } from './connections/connection-store.js';
 import type { RunService } from './runs/run-service.js';
+import type { ReviewService } from './runs/review-service.js';
 
 describe('connection route', () => {
   it('maps service success to a created response without credentials', async () => {
@@ -139,6 +140,78 @@ describe('run stream route', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['x-thread-id']).toBe('thread-1');
     expect(response.body).toContain('event: values');
+    await app.close();
+  });
+});
+
+describe('review routes', () => {
+  it('returns pending reviews and relays a submitted review stream', async () => {
+    const reviewService: ReviewService = {
+      getPending: () =>
+        Promise.resolve({
+          ok: true,
+          value: { checkpointId: 'cp-1', interrupts: [] },
+        }),
+      submit: () =>
+        Promise.resolve({
+          ok: true,
+          value: {
+            threadId: 'thread-1',
+            response: new Response('event: end\ndata: null\n\n', {
+              headers: { 'content-type': 'text/event-stream' },
+            }),
+          },
+        }),
+    };
+    const app = buildApp({ reviewService });
+
+    const pending = await app.inject({
+      method: 'GET',
+      url: '/api/connections/connection-1/threads/thread-1/reviews/pending',
+    });
+    const submitted = await app.inject({
+      method: 'POST',
+      url: '/api/connections/connection-1/threads/thread-1/review-responses/stream',
+      payload: {
+        assistantId: 'agent',
+        checkpointId: 'cp-1',
+        idempotencyKey: '11111111-1111-4111-8111-111111111111',
+        responses: [],
+      },
+    });
+
+    expect(pending.statusCode).toBe(200);
+    expect(pending.json()).toMatchObject({ data: { checkpointId: 'cp-1' } });
+    expect(submitted.statusCode).toBe(200);
+    expect(submitted.body).toContain('event: end');
+    await app.close();
+  });
+
+  it('maps stale review submissions to a stable conflict response', async () => {
+    const reviewService: ReviewService = {
+      getPending: () =>
+        Promise.resolve({
+          ok: false,
+          error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
+        }),
+      submit: () =>
+        Promise.resolve({
+          ok: false,
+          error: { code: 'REVIEW_STALE', recoverable: true },
+        }),
+    };
+    const app = buildApp({ reviewService });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/connections/connection-1/threads/thread-1/review-responses/stream',
+      payload: {},
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({
+      error: { code: 'REVIEW_STALE', recoverable: true },
+    });
     await app.close();
   });
 });
