@@ -192,3 +192,93 @@ T19 address model and API boundary
 None required for implementation. The initial address is
 `http://127.0.0.1:2024`; connection occurs on Enter or the trailing connect
 button, not automatically on page load.
+
+## Change Plan: Human-in-the-Loop Manual Review
+
+### Overview
+
+Add a production-oriented manual-review flow for dynamic LangGraph interrupts
+in the current active session. When a graph requests human input, the workspace
+shows the pending operation, permitted decisions, arguments, and context before
+resuming the same thread. Standard LangChain HITL tool requests receive a
+purpose-built review UI; arbitrary `interrupt()` payloads remain usable through
+a guarded JSON response fallback.
+
+Static `interrupt_before` and `interrupt_after` controls remain debugger
+breakpoints. They are not presented as approval requests because LangGraph
+recommends dynamic `interrupt()` for Human-in-the-loop workflows.
+
+### Architecture Decisions
+
+- Normalize external interrupts in `langgraph-client`. Preserve interrupt ID,
+  value, task/node metadata, resumability, and namespace without treating an
+  interrupt ID as a checkpoint ID.
+- Reconcile streamed interrupts with the latest authoritative `ThreadState`.
+  The latest state supplies the checkpoint and all pending task interrupts, so
+  refreshes and stream gaps cannot silently lose an approval request.
+- Support both Python snake_case and JavaScript camelCase HITL request shapes,
+  then expose one internal model: action requests, review configuration, and
+  allowed `approve`, `edit`, `reject`, or `respond` decisions.
+- Submit an ordered response per action. One interrupt resumes with its value;
+  simultaneous interrupts resume with an ID-to-value map as required by
+  LangGraph.
+- Add a dedicated BFF review-response endpoint. It validates connection,
+  thread, checkpoint, pending interrupt IDs, JSON size/depth, decision count,
+  and allowed decision types before forwarding `command.resume`.
+- Use optimistic concurrency against the current upstream checkpoint, a
+  client-generated idempotency key, disabled controls while submitting, and
+  explicit `409` stale/already-handled feedback. Upstream state remains the
+  source of truth.
+- Render untrusted descriptions, arguments, and feedback as escaped text/JSON.
+  Telemetry records decision type and identifiers but never tool arguments,
+  comments, credentials, or full interrupt payloads.
+- Scope review to the approved single active session. Reviewer accounts, RBAC,
+  organization approval queues, notifications, and durable compliance audit
+  storage remain out of scope until authentication is introduced.
+
+### Dependency Graph
+
+```text
+T22 normalized interrupt contract
+ ├─ T23 interrupt-aware debugger state
+ └─ T24 review response BFF
+      └─ T25 review decision UI
+           └─ T26 workspace recovery and bilingual integration
+                └─ T27 compatibility fixtures and E2E verification
+```
+
+### Checkpoints
+
+- **After T22-T24:** real checkpoint identity, multiple interrupts, structured
+  resume values, stale requests, and invalid payloads pass contract and server
+  tests.
+- **After T25-T26:** standard approve/edit/reject/respond and generic JSON
+  response flows work in the active workspace, including reload recovery.
+- **After T27:** Python and JavaScript fixtures pass bilingual browser journeys,
+  `pnpm verify` succeeds, and `cli/` remains unchanged.
+
+### Risks and Mitigations
+
+| Risk                                                                      | Impact | Mitigation                                                                                     |
+| ------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| Interrupt ID is confused with checkpoint ID                               | High   | Resolve checkpoint from authoritative thread state and type the identifiers separately         |
+| Two reviewers or retries resume the same checkpoint                       | High   | Check current checkpoint/pending IDs, require idempotency key, map upstream conflicts to `409` |
+| Python and JavaScript HITL payloads differ                                | High   | Normalize snake_case/camelCase fixtures at the adapter boundary                                |
+| Multiple actions are resumed in the wrong order                           | High   | Preserve request order and require exactly one permitted decision per action                   |
+| Arbitrary interrupt payloads cause unsafe rendering or oversized requests | High   | Escaped rendering plus bounded JSON validation at browser and BFF boundaries                   |
+| Audit logs leak proposed tool arguments                                   | Medium | Record only identifiers, counts, decision types, outcome, and timing                           |
+
+### Authoritative Sources
+
+- Local LangGraph API `0.11.2`: `http://127.0.0.1:2024/openapi.json`
+- LangGraph interrupts:
+  `https://docs.langchain.com/oss/python/langgraph/interrupts`
+- LangChain HITL decisions:
+  `https://docs.langchain.com/oss/python/langchain/human-in-the-loop`
+- LangGraph server HITL:
+  `https://docs.langchain.com/langsmith/add-human-in-the-loop`
+
+### Approval Gate
+
+Implementation of T22-T27 starts after the project owner approves this change
+plan and its task checklist.

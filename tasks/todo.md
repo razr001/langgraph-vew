@@ -570,3 +570,219 @@ update the critical browser journey.
 - [x] English and Simplified Chinese address-bar flows are equivalent.
 - [x] `cli/` is unchanged.
 - [ ] Project owner approves implementation.
+
+## T22: Normalize dynamic interrupt contracts
+
+**Description:** Parse LangGraph interrupt and task payloads into a stable
+internal model without conflating interrupt IDs with checkpoint IDs. Recognize
+standard Python and JavaScript HITL action requests while preserving arbitrary
+JSON payloads for the generic response path.
+
+**Acceptance criteria:**
+
+- [ ] Thread state exposes checkpoint identity, task/node identity, and every
+      pending interrupt with its ID, value, namespace, and resumability.
+- [ ] Python snake_case and JavaScript camelCase HITL payloads normalize to the
+      same ordered action/review model; unknown payloads remain generic.
+- [ ] Missing IDs, malformed review configuration, and oversized action lists
+      degrade safely without inventing approval semantics.
+
+**Verification:**
+
+- [ ] RED then GREEN:
+      `pnpm vitest run packages/langgraph-client/src/contracts.test.ts packages/langgraph-client/src/hitl.test.ts`
+- [ ] `pnpm --filter @langgraph-view/langgraph-client typecheck`
+
+**Dependencies:** T04
+
+**Files likely touched:** `view/packages/langgraph-client/src/contracts.ts`,
+`view/packages/langgraph-client/src/contracts.test.ts`,
+`view/packages/langgraph-client/src/hitl.ts`,
+`view/packages/langgraph-client/src/hitl.test.ts`,
+`view/packages/langgraph-client/src/index.ts`
+
+**Estimated scope:** Medium (5 files)
+
+## T23: Track pending reviews in debugger state
+
+**Description:** Extend the deterministic debugger model so an interrupted run
+retains all pending reviews independently from checkpoint history and clears
+them only after a successful resume or authoritative reconciliation.
+
+**Acceptance criteria:**
+
+- [ ] `run.interrupted` carries normalized pending interrupts and an optional
+      authoritative checkpoint instead of deriving a checkpoint from an
+      interrupt ID.
+- [ ] Duplicate/out-of-order stream frames cannot duplicate or discard pending
+      reviews.
+- [ ] Resume, completion, cancellation, connection switching, and a new
+      interrupt produce deterministic review state.
+
+**Verification:**
+
+- [ ] RED then GREEN:
+      `pnpm vitest run packages/debugger-core/src/reducer.test.ts apps/web/src/features/runs/run-stream.test.ts`
+- [ ] `pnpm --filter @langgraph-view/debugger-core typecheck && pnpm --filter @langgraph-view/web typecheck`
+
+**Dependencies:** T22
+
+**Files likely touched:** `view/packages/debugger-core/src/types.ts`,
+`view/packages/debugger-core/src/reducer.ts`,
+`view/packages/debugger-core/src/reducer.test.ts`,
+`view/apps/web/src/features/runs/run-stream.ts`,
+`view/apps/web/src/features/runs/run-stream.test.ts`
+
+**Estimated scope:** Medium (5 files)
+
+## Checkpoint F1: Interrupt foundation
+
+- [ ] Contract fixtures cover Python, JavaScript, generic, malformed, and
+      simultaneous interrupt payloads.
+- [ ] Interrupt IDs and checkpoint IDs have separate types and tests.
+
+## T24: Add the guarded review-response BFF
+
+**Description:** Expose the authoritative pending-review snapshot and accept
+bounded, idempotent review responses that resume the same thread with the exact
+LangGraph `Command(resume=...)` shape.
+
+**Acceptance criteria:**
+
+- [ ] The BFF rejects stale checkpoint IDs, missing/duplicate interrupt IDs,
+      disallowed decisions, excessive payload size/depth, and mismatched action
+      counts before starting an upstream run.
+- [ ] One interrupt forwards its direct response; simultaneous interrupts
+      forward an interrupt-ID map; resume streaming retains existing recovery
+      behavior.
+- [ ] Duplicate submissions are safe, upstream conflicts map to a stable `409`,
+      and telemetry never records arguments, comments, or response values.
+
+**Verification:**
+
+- [ ] RED then GREEN:
+      `pnpm vitest run apps/server/src/runs/review-service.test.ts apps/server/src/app.test.ts`
+- [ ] `pnpm --filter @langgraph-view/server typecheck`
+
+**Dependencies:** T22
+
+**Files likely touched:** `view/apps/server/src/runs/review-service.ts`,
+`view/apps/server/src/runs/review-service.test.ts`,
+`view/apps/server/src/runs/run-service.ts`,
+`view/apps/server/src/runs/run-service.test.ts`,
+`view/apps/server/src/app.ts`
+
+**Estimated scope:** Medium (5 files)
+
+## T25: Build structured and generic review decisions
+
+**Description:** Build an isolated review feature that displays proposed
+operations and collects exactly one permitted decision per action. Standard
+HITL requests use action cards; arbitrary interrupts use a bounded JSON response
+editor.
+
+**Acceptance criteria:**
+
+- [ ] Action cards show escaped description, tool name, arguments, and only the
+      decisions allowed by the matching review configuration.
+- [ ] Edit preserves the action name and validates edited JSON arguments;
+      reject/respond collect the required message; approve changes nothing.
+- [ ] Multiple actions and interrupts cannot be submitted until every item has
+      one valid response in original order.
+
+**Verification:**
+
+- [ ] RED then GREEN:
+      `pnpm vitest run apps/web/src/features/reviews/review-decisions.test.ts apps/web/src/features/reviews/review-panel.test.tsx`
+- [ ] Manual check: approve, edit, reject, respond, generic JSON, and mixed
+      multi-action validation.
+
+**Dependencies:** T22, T24
+
+**Files likely touched:** `view/apps/web/src/features/reviews/review-decisions.ts`,
+`view/apps/web/src/features/reviews/review-decisions.test.ts`,
+`view/apps/web/src/features/reviews/review-panel.tsx`,
+`view/apps/web/src/features/reviews/review-panel.test.tsx`,
+`view/packages/ui/src/index.ts`
+
+**Estimated scope:** Medium (5 files)
+
+## T26: Integrate review recovery into the active workspace
+
+**Description:** Open the review panel when the active run interrupts, restore
+pending review state after refresh from authoritative thread state, submit the
+response stream, and surface localized success, stale, conflict, and retry
+states.
+
+**Acceptance criteria:**
+
+- [ ] An interrupt automatically reveals the review panel without replacing
+      graph, input, timeline, or checkpoint inspection.
+- [ ] Refreshing or reopening the current thread reconstructs pending reviews;
+      switching server, graph, or thread clears stale local decisions.
+- [ ] Submit is single-flight, stale/conflict errors preserve the review for
+      reconciliation, and a successful response streams the resumed run and
+      handles a subsequent interrupt.
+
+**Verification:**
+
+- [ ] RED then GREEN:
+      `pnpm vitest run apps/web/src/features/reviews/review-controller.test.tsx apps/web/src/app/app-shell.test.tsx packages/i18n/src/catalogs.test.ts`
+- [ ] `pnpm --filter @langgraph-view/web typecheck`
+
+**Dependencies:** T23, T25
+
+**Files likely touched:** `view/apps/web/src/features/reviews/review-controller.tsx`,
+`view/apps/web/src/features/reviews/review-controller.test.tsx`,
+`view/apps/web/src/app/app-shell.tsx`,
+`view/apps/web/src/app/app-shell.test.tsx`,
+`view/packages/i18n/src/catalogs.ts`
+
+**Estimated scope:** Medium (5 files)
+
+## Checkpoint F2: Manual review journey
+
+- [ ] Approve, edit, reject, respond, and generic response journeys work in
+      English and Simplified Chinese.
+- [ ] Reload, duplicate click, stale checkpoint, retry, multiple actions,
+      multiple interrupts, and chained interrupts have deterministic outcomes.
+
+## T27: Prove HITL compatibility end to end
+
+**Description:** Add representative Python-style, JavaScript-style, generic,
+parallel, and chained interrupt fixtures; cover the critical browser journeys;
+and document supported behavior and deliberate boundaries.
+
+**Acceptance criteria:**
+
+- [ ] Fixtures prove standard tool review and arbitrary `interrupt()` response
+      semantics for Python and JavaScript payload conventions.
+- [ ] Playwright verifies approve, edit, reject, multiple actions, refresh
+      recovery, stale conflict, and a second interrupt after resume.
+- [ ] Documentation distinguishes dynamic HITL from static debugger
+      breakpoints and states that RBAC/organization approval queues are not
+      provided in single-session mode.
+
+**Verification:**
+
+- [ ] `pnpm test:integration && pnpm test:e2e`
+- [ ] `pnpm verify`
+- [ ] `git diff --exit-code -- cli`
+
+**Dependencies:** T26
+
+**Files likely touched:** `view/tests/fixtures/server.ts`,
+`view/tests/integration/hitl.test.ts`,
+`view/tests/e2e/hitl.spec.ts`,
+`view/docs/compatibility.md`,
+`view/docs/spec.md`
+
+**Estimated scope:** Medium (5 files)
+
+## Checkpoint F3: HITL complete
+
+- [ ] Every T22-T27 acceptance criterion has test or browser evidence.
+- [ ] Security review confirms untrusted payload escaping, boundary validation,
+      conflict handling, and telemetry redaction.
+- [ ] `pnpm verify && pnpm test:e2e` passes and `cli/` is unchanged.
+- [ ] Project owner approves the Human-in-the-loop implementation.
