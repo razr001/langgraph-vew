@@ -694,7 +694,7 @@ editor.
 
 - [x] RED then GREEN:
       `pnpm vitest run apps/web/src/features/reviews/review-decisions.test.ts apps/web/src/features/reviews/review-panel.test.tsx`
-- [ ] Manual check: approve, edit, reject, respond, generic JSON, and mixed
+- [x] Manual check: approve, edit, reject, respond, generic JSON, and mixed
       multi-action validation.
 
 **Dependencies:** T22, T24
@@ -742,9 +742,9 @@ states.
 
 ## Checkpoint F2: Manual review journey
 
-- [ ] Approve, edit, reject, respond, and generic response journeys work in
+- [x] Approve, edit, reject, respond, and generic response journeys work in
       English and Simplified Chinese.
-- [ ] Reload, duplicate click, stale checkpoint, retry, multiple actions,
+- [x] Reload, duplicate click, stale checkpoint, retry, multiple actions,
       multiple interrupts, and chained interrupts have deterministic outcomes.
 
 ## T27: Prove HITL compatibility end to end
@@ -755,19 +755,19 @@ and document supported behavior and deliberate boundaries.
 
 **Acceptance criteria:**
 
-- [ ] Fixtures prove standard tool review and arbitrary `interrupt()` response
+- [x] Fixtures prove standard tool review and arbitrary `interrupt()` response
       semantics for Python and JavaScript payload conventions.
-- [ ] Playwright verifies approve, edit, reject, multiple actions, refresh
+- [x] Playwright verifies approve, edit, reject, multiple actions, refresh
       recovery, stale conflict, and a second interrupt after resume.
-- [ ] Documentation distinguishes dynamic HITL from static debugger
+- [x] Documentation distinguishes dynamic HITL from static debugger
       breakpoints and states that RBAC/organization approval queues are not
       provided in single-session mode.
 
 **Verification:**
 
-- [ ] `pnpm test:integration && pnpm test:e2e`
-- [ ] `pnpm verify`
-- [ ] `git diff --exit-code -- cli`
+- [x] `pnpm test:integration && pnpm test:e2e`
+- [x] `pnpm verify`
+- [x] `git diff --exit-code -- cli`
 
 **Dependencies:** T26
 
@@ -781,8 +781,8 @@ and document supported behavior and deliberate boundaries.
 
 ## Checkpoint F3: HITL complete
 
-- [ ] Every T22-T27 acceptance criterion has test or browser evidence.
-- [ ] Security review confirms untrusted payload escaping, boundary validation,
+- [x] Every T22-T27 acceptance criterion has test or browser evidence.
+- [x] Security review confirms untrusted payload escaping, boundary validation,
       conflict handling, and telemetry redaction.
-- [ ] `pnpm verify && pnpm test:e2e` passes and `cli/` is unchanged.
+- [x] `pnpm verify && pnpm test:e2e` passes and `cli/` is unchanged.
 - [ ] Project owner approves the Human-in-the-loop implementation.

@@ -261,6 +261,25 @@ export function reduceDebuggerState(
 - Delete or rewrite remote threads/checkpoints without explicit confirmation.
 - Disable tests or weaken validation to make a build pass.
 
+## Human-in-the-loop Reviews / 人工审核
+
+Dynamic reviews are reconstructed from the authoritative active thread state,
+not only from transient stream events. Standard LangGraph Agent Inbox payloads
+render structured action decisions; arbitrary `interrupt()` values render a
+JSON response editor. The BFF validates the active checkpoint, interrupt IDs,
+allowed decisions, action counts, nesting depth, and payload size before
+forwarding `Command(resume=...)`.
+
+Multiple pending interrupts are resumed as an interrupt-ID map. A single
+interrupt uses its direct response value. Refreshing the same server restores
+the one active thread; changing server or graph clears local review drafts.
+Static pause, continue, and step controls remain debugger operations and do not
+represent human approval.
+
+人工审核以服务端线程状态为准，可处理标准工具审核、任意 JSON 响应、多个操作、并行
+中断及链式中断。刷新同一服务时恢复当前线程；切换服务或图时清除本地审核草稿。当前
+范围是单一活动会话，不提供 RBAC、组织级审批队列、审核人分配或跨用户工作流。
+
 ## Success Criteria
 
 The release is accepted when:

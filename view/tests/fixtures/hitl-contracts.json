@@ -1,0 +1,102 @@
+{
+  "python": {
+    "values": {},
+    "next": ["review"],
+    "tasks": [
+      {
+        "id": "task-python",
+        "name": "review",
+        "interrupts": [
+          {
+            "id": "interrupt-python",
+            "resumable": true,
+            "ns": ["review"],
+            "value": {
+              "action_requests": [{ "name": "execute_sql", "arguments": { "query": "SELECT 1" } }],
+              "review_configs": [
+                {
+                  "action_name": "execute_sql",
+                  "allowed_decisions": ["approve", "edit", "reject"]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "checkpoint": {
+      "thread_id": "thread-python",
+      "checkpoint_id": "checkpoint-python",
+      "checkpoint_ns": ""
+    },
+    "metadata": {},
+    "created_at": "2026-07-29T00:00:00Z"
+  },
+  "javascript": {
+    "values": {},
+    "next": ["review"],
+    "tasks": [],
+    "interrupts": [
+      {
+        "id": "interrupt-javascript",
+        "value": {
+          "actionRequests": [{ "name": "ask_user", "args": { "prompt": "Continue?" } }],
+          "reviewConfigs": [{ "actionName": "ask_user", "allowedDecisions": ["respond"] }]
+        }
+      }
+    ],
+    "checkpoint": {
+      "thread_id": "thread-javascript",
+      "checkpoint_id": "checkpoint-javascript",
+      "checkpoint_ns": ""
+    },
+    "metadata": {},
+    "created_at": "2026-07-29T00:00:00Z"
+  },
+  "generic": {
+    "values": {},
+    "next": ["review"],
+    "tasks": [],
+    "interrupts": [{ "id": "interrupt-generic", "value": { "question": "Choose a region" } }],
+    "checkpoint": {
+      "thread_id": "thread-generic",
+      "checkpoint_id": "checkpoint-generic",
+      "checkpoint_ns": ""
+    },
+    "metadata": {},
+    "created_at": "2026-07-29T00:00:00Z"
+  },
+  "parallel": {
+    "values": {},
+    "next": ["review-a", "review-b"],
+    "tasks": [
+      {
+        "id": "task-a",
+        "name": "review-a",
+        "interrupts": [{ "id": "interrupt-a", "value": "Approve A?" }]
+      },
+      {
+        "id": "task-b",
+        "name": "review-b",
+        "interrupts": [{ "id": "interrupt-b", "value": "Approve B?" }]
+      }
+    ],
+    "checkpoint": {
+      "thread_id": "thread-parallel",
+      "checkpoint_id": "checkpoint-parallel",
+      "checkpoint_ns": ""
+    },
+    "metadata": {},
+    "created_at": "2026-07-29T00:00:00Z"
+  },
+  "chained": [
+    {
+      "checkpointId": "checkpoint-chain-1",
+      "interruptId": "interrupt-chain-1"
+    },
+    {
+      "checkpointId": "checkpoint-chain-2",
+      "interruptId": "interrupt-chain-2"
+    }
+  ]
+}
