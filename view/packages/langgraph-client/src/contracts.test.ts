@@ -107,20 +107,49 @@ describe('LangGraph contract parsing', () => {
     const fixture = fixtures.python?.threadState as Record<string, unknown>;
     const result = parseThreadState({
       ...fixture,
-      tasks: [{ id: 'task-1' }],
+      tasks: [
+        {
+          id: 'task-1',
+          name: 'review',
+          interrupts: [
+            {
+              id: 'interrupt-1',
+              value: { question: 'Approve?' },
+              resumable: true,
+              ns: ['review:task-1'],
+              when: 'during',
+            },
+          ],
+        },
+      ],
       parent_checkpoint: {
         thread_id: '22222222-2222-4222-8222-222222222222',
         checkpoint_id: 'checkpoint-parent',
       },
-      interrupts: [{ value: 'approval-required' }],
+      interrupts: [{ id: 'interrupt-root', value: 'approval-required' }],
     });
 
     expect(result).toMatchObject({
       ok: true,
       value: {
-        tasks: [{ id: 'task-1' }],
+        checkpoint: { checkpointId: 'checkpoint-python' },
+        tasks: [
+          {
+            taskId: 'task-1',
+            nodeName: 'review',
+            interrupts: [
+              {
+                interruptId: 'interrupt-1',
+                value: { question: 'Approve?' },
+                resumable: true,
+                namespace: ['review:task-1'],
+                when: 'during',
+              },
+            ],
+          },
+        ],
         parentCheckpoint: { checkpointId: 'checkpoint-parent' },
-        interrupts: [{ value: 'approval-required' }],
+        interrupts: [{ interruptId: 'interrupt-root', value: 'approval-required' }],
       },
     });
   });

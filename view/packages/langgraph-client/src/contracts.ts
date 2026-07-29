@@ -9,6 +9,21 @@ const checkpointSchema = z.object({
   checkpoint_id: z.string().optional(),
   checkpoint_map: jsonObjectSchema.optional(),
 });
+const interruptSchema = z.object({
+  id: z.string().nullable().optional(),
+  value: z.unknown(),
+  resumable: z.boolean().optional(),
+  ns: z.array(z.string()).optional(),
+  when: z.string().optional(),
+});
+const threadTaskSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).optional(),
+  error: z.string().optional(),
+  interrupts: z.array(interruptSchema).optional(),
+  checkpoint: checkpointSchema.optional(),
+  state: z.unknown().optional(),
+});
 
 const runtimeInfoSchema = z.object({
   version: z.string(),
@@ -58,12 +73,12 @@ const graphSchemaSchema = z.object({
 const threadStateSchema = z.object({
   values: z.union([jsonObjectSchema, z.array(jsonObjectSchema)]),
   next: z.array(z.string()),
-  tasks: z.array(jsonObjectSchema).optional(),
+  tasks: z.array(threadTaskSchema).optional(),
   checkpoint: checkpointSchema,
   metadata: jsonObjectSchema,
   created_at: z.string(),
   parent_checkpoint: checkpointSchema.nullable().optional(),
-  interrupts: z.array(z.unknown()).optional(),
+  interrupts: z.array(interruptSchema).optional(),
 });
 
 export interface RuntimeInfo {
@@ -113,15 +128,32 @@ export interface Checkpoint {
   readonly map?: Readonly<Record<string, unknown>> | undefined;
 }
 
+export interface LangGraphInterrupt {
+  readonly interruptId?: string | undefined;
+  readonly value: unknown;
+  readonly resumable?: boolean | undefined;
+  readonly namespace: readonly string[];
+  readonly when?: string | undefined;
+}
+
+export interface ThreadTask {
+  readonly taskId: string;
+  readonly nodeName?: string | undefined;
+  readonly error?: string | undefined;
+  readonly interrupts: readonly LangGraphInterrupt[];
+  readonly checkpoint?: Checkpoint | undefined;
+  readonly state?: unknown;
+}
+
 export interface ThreadState {
   readonly values: Readonly<Record<string, unknown>> | readonly Record<string, unknown>[];
   readonly nextNodeIds: readonly string[];
-  readonly tasks: readonly Readonly<Record<string, unknown>>[];
+  readonly tasks: readonly ThreadTask[];
   readonly checkpoint: Checkpoint;
   readonly metadata: Readonly<Record<string, unknown>>;
   readonly createdAt: string;
   readonly parentCheckpoint?: Checkpoint | undefined;
-  readonly interrupts: readonly unknown[];
+  readonly interrupts: readonly LangGraphInterrupt[];
 }
 
 function parseContract<Input, Output>(
@@ -154,6 +186,16 @@ function normalizeCheckpoint(checkpoint: z.infer<typeof checkpointSchema>): Chec
     namespace: checkpoint.checkpoint_ns,
     checkpointId: checkpoint.checkpoint_id,
     map: checkpoint.checkpoint_map,
+  };
+}
+
+function normalizeInterrupt(interrupt: z.infer<typeof interruptSchema>): LangGraphInterrupt {
+  return {
+    interruptId: interrupt.id ?? undefined,
+    value: interrupt.value,
+    namespace: interrupt.ns ?? [],
+    resumable: interrupt.resumable,
+    when: interrupt.when,
   };
 }
 
@@ -209,13 +251,20 @@ export function parseThreadState(input: unknown): ContractResult<ThreadState> {
   return parseContract(threadStateSchema, input, 'thread-state', (value) => ({
     values: value.values,
     nextNodeIds: value.next,
-    tasks: value.tasks ?? [],
+    tasks: (value.tasks ?? []).map((task) => ({
+      taskId: task.id,
+      nodeName: task.name,
+      error: task.error,
+      interrupts: (task.interrupts ?? []).map(normalizeInterrupt),
+      checkpoint: task.checkpoint ? normalizeCheckpoint(task.checkpoint) : undefined,
+      state: task.state,
+    })),
     checkpoint: normalizeCheckpoint(value.checkpoint),
     metadata: value.metadata,
     createdAt: value.created_at,
     parentCheckpoint: value.parent_checkpoint
       ? normalizeCheckpoint(value.parent_checkpoint)
       : undefined,
-    interrupts: value.interrupts ?? [],
+    interrupts: (value.interrupts ?? []).map(normalizeInterrupt),
   }));
 }

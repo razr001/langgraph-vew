@@ -17,9 +17,18 @@ export {
   type Checkpoint,
   type GraphSchema,
   type GraphTopology,
+  type LangGraphInterrupt,
   type RuntimeInfo,
+  type ThreadTask,
   type ThreadState,
 } from './contracts.js';
+export {
+  HITL_DECISIONS,
+  normalizeHitlRequest,
+  type HitlAction,
+  type HitlDecisionType,
+  type HitlRequest,
+} from './hitl.js';
 export type {
   ContractDiagnostic,
   ContractIssue,

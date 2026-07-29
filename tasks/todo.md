@@ -580,18 +580,18 @@ JSON payloads for the generic response path.
 
 **Acceptance criteria:**
 
-- [ ] Thread state exposes checkpoint identity, task/node identity, and every
+- [x] Thread state exposes checkpoint identity, task/node identity, and every
       pending interrupt with its ID, value, namespace, and resumability.
-- [ ] Python snake_case and JavaScript camelCase HITL payloads normalize to the
+- [x] Python snake_case and JavaScript camelCase HITL payloads normalize to the
       same ordered action/review model; unknown payloads remain generic.
-- [ ] Missing IDs, malformed review configuration, and oversized action lists
+- [x] Missing IDs, malformed review configuration, and oversized action lists
       degrade safely without inventing approval semantics.
 
 **Verification:**
 
-- [ ] RED then GREEN:
+- [x] RED then GREEN:
       `pnpm vitest run packages/langgraph-client/src/contracts.test.ts packages/langgraph-client/src/hitl.test.ts`
-- [ ] `pnpm --filter @langgraph-view/langgraph-client typecheck`
+- [x] `pnpm --filter @langgraph-view/langgraph-client typecheck`
 
 **Dependencies:** T04
 
