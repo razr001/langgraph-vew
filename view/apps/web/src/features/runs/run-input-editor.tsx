@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { matchesJsonSchema } from '../debugger/json-schema.js';
 import { MessageEditor, SchemaField, type MessageInput } from './run-input-fields.js';
+import { RunInputFieldRow } from './run-input-field-row.js';
 import {
   createInitialRunInput,
   createRunInputModel,
@@ -39,6 +40,7 @@ export function RunInputEditor({
   const [value, setValue] = useState<Record<string, unknown>>(() => createInitialRunInput(model));
   const [rawMode, setRawMode] = useState(false);
   const [rawSource, setRawSource] = useState('');
+  const [expandedField, setExpandedField] = useState<string>();
   const [invalidFields, setInvalidFields] = useState<ReadonlySet<string>>(new Set());
   const [formError, setFormError] = useState(false);
 
@@ -48,6 +50,7 @@ export function RunInputEditor({
     setRawSource(JSON.stringify(initialValue, null, 2));
     setInvalidFields(new Set());
     setFormError(false);
+    setExpandedField(undefined);
   }, [model]);
 
   function updateField(key: string, nextValue: unknown) {
@@ -92,13 +95,10 @@ export function RunInputEditor({
 
   return (
     <section aria-labelledby="run-input-title" className="bg-card">
-      <header className="flex items-start justify-between gap-3 border-b px-4 py-3">
-        <div>
-          <h2 className="text-sm font-semibold" id="run-input-title">
-            {t('run.input.title')}
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t('run.input.description')}</p>
-        </div>
+      <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
+        <h2 className="text-base font-semibold" id="run-input-title">
+          {t('run.input.title')}
+        </h2>
         <Button
           onClick={() => {
             if (rawMode) {
@@ -124,9 +124,9 @@ export function RunInputEditor({
         </Button>
       </header>
 
-      <div className="max-h-96 overflow-y-auto px-4 py-3">
+      <div className="max-h-128 overflow-y-auto">
         {rawMode ? (
-          <label className="grid gap-1.5 text-xs font-medium">
+          <label className="m-4 grid gap-1.5 text-xs font-medium">
             {t('run.input')}
             <textarea
               aria-label={t('run.input')}
@@ -140,43 +140,50 @@ export function RunInputEditor({
             />
           </label>
         ) : (
-          <div className="grid gap-4">
-            {model.fields.map((field) =>
-              field.key === 'messages' ? (
-                <MessageEditor
-                  key={field.key}
-                  messages={messagesFrom(value)}
-                  onChange={(messages) => {
-                    updateField(field.key, messages);
-                  }}
-                />
-              ) : (
-                <SchemaField
-                  field={field}
-                  invalid={invalidFields.has(field.key)}
-                  key={field.key}
-                  onRemove={() => {
-                    removeField(field.key);
-                  }}
-                  onUpdate={(nextValue) => {
-                    updateField(field.key, nextValue);
-                  }}
-                  onValidationChange={(invalid) => {
-                    setInvalidFields((current) => {
-                      const next = new Set(current);
-                      if (invalid) next.add(field.key);
-                      else next.delete(field.key);
-                      return next;
-                    });
-                  }}
-                  value={value[field.key]}
-                />
-              ),
-            )}
+          <div className="divide-y">
+            {model.fields.map((field) => (
+              <RunInputFieldRow
+                expanded={expandedField === field.key}
+                field={field}
+                key={field.key}
+                onToggle={() => {
+                  setExpandedField((current) => (current === field.key ? undefined : field.key));
+                }}
+              >
+                {field.key === 'messages' ? (
+                  <MessageEditor
+                    messages={messagesFrom(value)}
+                    onChange={(messages) => {
+                      updateField(field.key, messages);
+                    }}
+                  />
+                ) : (
+                  <SchemaField
+                    field={field}
+                    invalid={invalidFields.has(field.key)}
+                    onRemove={() => {
+                      removeField(field.key);
+                    }}
+                    onUpdate={(nextValue) => {
+                      updateField(field.key, nextValue);
+                    }}
+                    onValidationChange={(invalid) => {
+                      setInvalidFields((current) => {
+                        const next = new Set(current);
+                        if (invalid) next.add(field.key);
+                        else next.delete(field.key);
+                        return next;
+                      });
+                    }}
+                    value={value[field.key]}
+                  />
+                )}
+              </RunInputFieldRow>
+            ))}
           </div>
         )}
         {formError || invalidFields.size > 0 ? (
-          <p className="mt-3 text-xs text-red-600" role="alert">
+          <p className="px-4 py-3 text-xs text-red-600" role="alert">
             {t('run.input.invalid')}
           </p>
         ) : null}

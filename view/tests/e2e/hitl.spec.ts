@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { connectToServer } from './studio-helpers.js';
+import { connectToServer, expandRunInputField } from './studio-helpers.js';
 
 async function startReview(page: Page, marker: string) {
+  await expandRunInputField(page, 'Messages');
   await page.getByRole('textbox', { name: 'Message 1 content' }).fill(marker);
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page.getByText('Human review required')).toBeVisible();

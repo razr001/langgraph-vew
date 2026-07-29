@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { connectToServer } from './studio-helpers.js';
+import { connectToServer, expandRunInputField } from './studio-helpers.js';
 
 for (const variant of [
   {
@@ -23,6 +23,7 @@ for (const variant of [
     await connectToServer(page, variant.address);
     await expect(page.getByLabel('Select graph')).toHaveValue(variant.assistantId);
     await expect(page.getByText(variant.node, { exact: true })).toBeVisible();
+    await expandRunInputField(page, 'Messages');
     await page.getByRole('textbox', { name: 'Message 1 content' }).fill('Compatibility run');
     await page.getByRole('button', { name: 'Submit' }).click();
     await page.getByRole('tab', { name: 'Trace' }).click();

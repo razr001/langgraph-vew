@@ -81,6 +81,7 @@ describe('RunInputEditor', () => {
       </I18nextProvider>,
     );
 
+    await user.click(screen.getByRole('button', { name: /messages.*Optional/i }));
     await user.type(screen.getByRole('textbox', { name: 'Message 1 content' }), 'Hello agent');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
@@ -171,10 +172,15 @@ describe('RunInputEditor', () => {
     const onSubmit = vi.fn();
     renderEditor(onSubmit);
 
+    await user.click(screen.getByRole('button', { name: /messages.*Required/i }));
     await user.type(screen.getByRole('textbox', { name: 'Message 1 content' }), 'Hello agent');
+    await user.click(screen.getByRole('button', { name: /City.*Optional/ }));
     await user.type(screen.getByRole('textbox', { name: 'City' }), 'Shanghai');
+    await user.click(screen.getByRole('button', { name: /Temperature.*Optional/ }));
     await user.type(screen.getByRole('spinbutton', { name: 'Temperature' }), '24.5');
+    await user.click(screen.getByRole('button', { name: /Urgent.*Optional/ }));
     await user.click(screen.getByRole('checkbox', { name: 'Urgent' }));
+    await user.click(screen.getByRole('button', { name: /Context.*Optional/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Context' }), {
       target: { value: '{"source":"studio"}' },
     });
@@ -187,6 +193,30 @@ describe('RunInputEditor', () => {
       urgent: true,
       context: { source: 'studio' },
     });
+  });
+
+  it('renders compact typed rows and expands one field editor at a time', async () => {
+    const user = userEvent.setup();
+    renderEditor(vi.fn());
+
+    const cityRow = screen.getByRole('button', { name: /City.*Optional/ });
+    const temperatureRow = screen.getByRole('button', { name: /Temperature.*Optional/ });
+    expect(cityRow).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('textbox', { name: 'City' })).not.toBeInTheDocument();
+    expect(cityRow.querySelector('[data-field-kind="text"]')).toBeInTheDocument();
+    expect(temperatureRow.querySelector('[data-field-kind="number"]')).toBeInTheDocument();
+
+    await user.click(cityRow);
+    await user.type(screen.getByRole('textbox', { name: 'City' }), 'Shanghai');
+    expect(cityRow).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(temperatureRow);
+    expect(cityRow).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('textbox', { name: 'City' })).not.toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Temperature' })).toBeInTheDocument();
+
+    await user.click(cityRow);
+    expect(screen.getByRole('textbox', { name: 'City' })).toHaveValue('Shanghai');
   });
 
   it('supports editing the complete payload in raw JSON mode', async () => {
@@ -207,5 +237,51 @@ describe('RunInputEditor', () => {
       messages: [{ role: 'user', content: 'Raw hello' }],
       urgent: true,
     });
+  });
+
+  it('round-trips edits between compact fields and raw JSON without losing values', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderEditor(onSubmit);
+
+    await user.click(screen.getByRole('button', { name: /City.*Optional/ }));
+    await user.type(screen.getByRole('textbox', { name: 'City' }), 'Shanghai');
+    await user.click(screen.getByRole('button', { name: 'View raw JSON' }));
+
+    const rawInput = screen.getByRole('textbox', { name: 'Graph input (JSON)' });
+    expect((rawInput as HTMLTextAreaElement).value).toContain('"city": "Shanghai"');
+    fireEvent.change(rawInput, {
+      target: {
+        value: '{"messages":[{"role":"user","content":"Hello"}],"city":"Shanghai","urgent":true}',
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'View form' }));
+    await user.click(screen.getByRole('button', { name: /Urgent.*Optional/ }));
+    expect(screen.getByRole('checkbox', { name: 'Urgent' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      messages: [{ role: 'user', content: 'Hello' }],
+      city: 'Shanghai',
+      urgent: true,
+    });
+  });
+
+  it('keeps invalid raw JSON in raw mode and blocks submission', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderEditor(onSubmit);
+
+    await user.click(screen.getByRole('button', { name: 'View raw JSON' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Graph input (JSON)' }), {
+      target: { value: '{"messages":' },
+    });
+    await user.click(screen.getByRole('button', { name: 'View form' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Review the fields and enter valid input.');
+    expect(screen.getByRole('textbox', { name: 'Graph input (JSON)' })).toHaveValue('{"messages":');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

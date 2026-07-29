@@ -73,8 +73,9 @@ describe('RunComposer', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Input' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Message 1 content' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'City' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /messages.*Optional/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /City.*Optional/ })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Message 1 content' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

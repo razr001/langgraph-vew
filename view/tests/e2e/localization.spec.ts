@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { connectToServer } from './studio-helpers.js';
+import { connectToServer, expandRunInputField } from './studio-helpers.js';
 
 test('completes the critical debugging journey in Simplified Chinese', async ({ page }) => {
   await page.goto('/');
@@ -9,7 +9,9 @@ test('completes the critical debugging journey in Simplified Chinese', async ({ 
   await connectToServer(page, 'http://127.0.0.1:2124', 'zh-CN');
 
   await expect(page.getByLabel('选择图谱')).toHaveValue('11111111-1111-4111-8111-111111111111');
+  await expandRunInputField(page, 'Messages');
   await page.getByRole('textbox', { name: '消息 1 内容' }).fill('你好，智能体');
+  await expandRunInputField(page, 'City');
   await page.getByRole('textbox', { name: 'City' }).fill('上海');
   await page.getByRole('button', { name: '提交' }).click();
   await expect(page.getByRole('button', { name: '暂停' })).toBeEnabled();

@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-import { connectToServer } from './studio-helpers.js';
+import { connectToServer, expandRunInputField } from './studio-helpers.js';
 
 test('drops late run events when the active server is replaced', async ({ page }) => {
   await page.goto('/');
   await connectToServer(page, 'http://127.0.0.1:2124');
+  await expandRunInputField(page, 'Messages');
   await page.getByRole('textbox', { name: 'Message 1 content' }).fill('Old server run');
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();

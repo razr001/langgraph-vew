@@ -14,8 +14,13 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
 
   await expect(page.getByLabel('Select graph')).toHaveValue('11111111-1111-4111-8111-111111111111');
   await expect(page.getByText('agent', { exact: true })).toBeVisible();
+  const messageField = page.getByRole('button', { name: /Messages, Required/i });
+  const cityField = page.getByRole('button', { name: /City, Optional/i });
+  await expect(messageField).toHaveAttribute('aria-expanded', 'false');
+  await expect(cityField).toHaveAttribute('aria-expanded', 'false');
+  await messageField.click();
   const messageInput = page.getByRole('textbox', { name: 'Message 1 content' });
-  const messageLegend = page.getByText('Messages', { exact: true });
+  const messageLegend = page.locator('legend').filter({ hasText: /^Messages$/u });
   const roleSelect = page.getByRole('combobox', { name: 'Message 1 role' });
   expect(await messageInput.evaluate((element) => getComputedStyle(element).paddingTop)).toBe(
     '8px',
@@ -36,9 +41,18 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   ).toBeGreaterThanOrEqual(8);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.react-flow__minimap')).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Input' })).not.toHaveCSS('overflow-x', 'scroll');
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole('textbox', { name: 'Message 1 content' }).fill('Hello agent');
+  await cityField.click();
+  await expect(messageField).toHaveAttribute('aria-expanded', 'false');
+  await expect(cityField).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('textbox', { name: 'City' }).fill('Shanghai');
+  await page.getByRole('button', { name: 'View raw JSON' }).click();
+  await expect(page.getByRole('textbox', { name: 'Graph input (JSON)' })).toHaveValue(
+    /"city": "Shanghai"/u,
+  );
+  await page.getByRole('button', { name: 'View form' }).click();
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
   await page.getByRole('button', { name: 'Pause' }).click();
@@ -77,7 +91,7 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
     .getByLabel('Edited state (JSON)')
     .fill('{"answer":"edited","messages":[{"content":"nested state"}]}');
   await page.getByRole('button', { name: 'Preview changes' }).click();
-  const messagesState = page.getByRole('button', { name: 'messages' });
+  const messagesState = page.getByRole('button', { name: 'messages', exact: true });
   await expect(messagesState).toHaveAttribute('aria-expanded', 'true');
   const firstMessageState = page.getByRole('button', { name: '[0]' });
   await expect(firstMessageState).toHaveAttribute('aria-expanded', 'false');
@@ -124,6 +138,7 @@ test('switches between historical threads and restores their Interact and Trace 
     page.getByLabel('Server navigation').getByText('Connected', { exact: true }),
   ).toBeVisible();
 
+  await page.getByRole('button', { name: /Messages, Required/i }).click();
   await page.getByRole('textbox', { name: 'Message 1 content' }).fill('Current question');
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page.getByText('Fixture assistant response', { exact: true })).toBeVisible();

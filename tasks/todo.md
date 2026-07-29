@@ -857,18 +857,18 @@ the React components.
 
 **Acceptance criteria:**
 
-- [ ] String, number, integer, boolean, object, array, enum, and message fields
+- [x] String, number, integer, boolean, object, array, enum, and message fields
       expose a deterministic presentation kind.
-- [ ] Required status follows the merged input/state schema; untouched optional
+- [x] Required status follows the merged input/state schema; untouched optional
       fields are absent from the initial payload.
-- [ ] Local `$ref`, nullable types, defaults, and input-over-state precedence
+- [x] Local `$ref`, nullable types, defaults, and input-over-state precedence
       retain their current behavior.
 
 **Verification:**
 
-- [ ] RED then GREEN:
+- [x] RED then GREEN:
       `pnpm vitest run apps/web/src/features/runs/run-input-editor.test.tsx`
-- [ ] `pnpm --filter @langgraph-view/web typecheck`
+- [x] `pnpm --filter @langgraph-view/web typecheck`
 
 **Dependencies:** T08
 
@@ -886,18 +886,18 @@ expand the selected field's editor inline.
 
 **Acceptance criteria:**
 
-- [ ] Every schema field renders one row matching the reference hierarchy and
+- [x] Every schema field renders one row matching the reference hierarchy and
       visual density.
-- [ ] Clicking a row expands its editor and collapses the previously selected
+- [x] Clicking a row expands its editor and collapses the previously selected
       row without changing field values.
-- [ ] Messages reuse the message editor; scalar, enum, boolean, object, and
+- [x] Messages reuse the message editor; scalar, enum, boolean, object, and
       array fields reuse type-appropriate controls.
 
 **Verification:**
 
-- [ ] RED then GREEN:
+- [x] RED then GREEN:
       `pnpm vitest run apps/web/src/features/runs/run-input-editor.test.tsx`
-- [ ] Component check at desktop and narrow widths.
+- [x] Component check at desktop and narrow widths.
 
 **Dependencies:** T30
 
@@ -917,17 +917,17 @@ LangGraph payload.
 
 **Acceptance criteria:**
 
-- [ ] View Raw and View Fields switch modes without losing valid edits.
-- [ ] Invalid field JSON and invalid complete payloads show localized,
+- [x] View Raw and View Fields switch modes without losing valid edits.
+- [x] Invalid field JSON and invalid complete payloads show localized,
       field-relevant errors and cannot submit.
-- [ ] Required fields, optional field presence, messages, defaults, and nested
+- [x] Required fields, optional field presence, messages, defaults, and nested
       objects submit exactly once in the expected payload.
 
 **Verification:**
 
-- [ ] RED then GREEN:
+- [x] RED then GREEN:
       `pnpm vitest run apps/web/src/features/runs/run-input-editor.test.tsx apps/web/src/features/runs/run-composer.test.tsx`
-- [ ] `pnpm --filter @langgraph-view/web typecheck`
+- [x] `pnpm --filter @langgraph-view/web typecheck`
 
 **Dependencies:** T31
 
@@ -941,10 +941,10 @@ LangGraph payload.
 
 ## Checkpoint H1: Compact State input
 
-- [ ] Field order, icons, labels, status badges, and expansion match the
+- [x] Field order, icons, labels, status badges, and expansion match the
       approved reference.
-- [ ] Structured and Raw payloads pass the same schema validation.
-- [ ] Existing message submission remains green.
+- [x] Structured and Raw payloads pass the same schema validation.
+- [x] Existing message submission remains green.
 
 ## T33: Verify the real schema-driven input journey
 
@@ -953,18 +953,18 @@ the running LangGraph CLI service, then close visual and regression gaps.
 
 **Acceptance criteria:**
 
-- [ ] The real `course-workflow` fields render from its schema with correct
+- [x] The real `course-workflow` fields render from its schema with correct
       types and Optional/Required labels.
-- [ ] Chromium can expand, edit, submit, switch Raw mode, and recover from an
+- [x] Chromium can expand, edit, submit, switch Raw mode, and recover from an
       invalid value without overlap or console errors.
-- [ ] English and Simplified Chinese layouts remain readable at desktop and
+- [x] English and Simplified Chinese layouts remain readable at desktop and
       narrow widths.
 
 **Verification:**
 
-- [ ] `pnpm test:e2e`
-- [ ] `pnpm format:check && pnpm lint && pnpm typecheck && pnpm vitest run --maxWorkers=1 && pnpm build`
-- [ ] `pnpm verify:cli`
+- [x] `pnpm test:e2e`
+- [x] `pnpm format:check && pnpm lint && pnpm typecheck && pnpm vitest run --maxWorkers=1 && pnpm build`
+- [x] `pnpm verify:cli`
 
 **Dependencies:** T32
 
@@ -977,7 +977,7 @@ the running LangGraph CLI service, then close visual and regression gaps.
 
 ## Checkpoint H2: State input complete
 
-- [ ] T30-T33 acceptance criteria have automated or browser evidence.
-- [ ] No layout overlap, value loss, or schema-validation regression remains.
-- [ ] All quality gates pass and `cli/` is unchanged.
+- [x] T30-T33 acceptance criteria have automated or browser evidence.
+- [x] No layout overlap, value loss, or schema-validation regression remains.
+- [x] All quality gates pass and `cli/` is unchanged.
 - [ ] Project owner approves the implementation.

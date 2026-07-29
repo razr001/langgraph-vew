@@ -16,3 +16,10 @@ export async function connectToServer(page: Page, address: string, locale: 'en' 
     page.getByLabel(labels.navigation).getByText(labels.connected, { exact: true }),
   ).toBeVisible();
 }
+
+export async function expandRunInputField(page: Page, fieldName: string) {
+  const field = page.locator('button[aria-expanded]').filter({ hasText: fieldName });
+  if ((await field.getAttribute('aria-expanded')) === 'false') {
+    await field.click();
+  }
+}
