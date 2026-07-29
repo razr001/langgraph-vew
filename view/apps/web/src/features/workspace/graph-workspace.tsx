@@ -119,11 +119,11 @@ export function GraphWorkspace({
         >
           {assistants.data?.length ? (
             <>
-              <div className="absolute inset-x-3 top-3 z-10 flex gap-3">
+              <div className="absolute inset-x-3 top-3 z-10 flex gap-2">
                 <div className="min-w-0 flex-1 sm:max-w-52">
                   <select
                     aria-label={t('graph.select')}
-                    className="field-input bg-card"
+                    className="field-input graph-toolbar-field bg-card"
                     onChange={(event) => {
                       setAssistantId(event.target.value);
                     }}
@@ -144,7 +144,7 @@ export function GraphWorkspace({
                   />
                   <input
                     aria-label={t('toolbar.search')}
-                    className="field-input field-input-leading-icon bg-card"
+                    className="field-input field-input-leading-icon graph-toolbar-field bg-card"
                     onChange={(event) => {
                       setSearchQuery(event.target.value);
                     }}
