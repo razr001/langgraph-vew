@@ -230,6 +230,67 @@ describe('LangGraph contract parsing', () => {
     });
   });
 
+  it('accepts nullable checkpoint maps returned for interrupted LangGraph runs', () => {
+    const fixture = fixtures.python?.threadState as Record<string, unknown>;
+    const result = parseThreadState({
+      ...fixture,
+      next: ['review_outline'],
+      checkpoint: {
+        thread_id: 'thread-interrupted',
+        checkpoint_id: 'checkpoint-interrupted',
+        checkpoint_ns: '',
+        checkpoint_map: null,
+      },
+      parent_checkpoint: {
+        thread_id: 'thread-interrupted',
+        checkpoint_id: 'checkpoint-parent',
+        checkpoint_ns: '',
+        checkpoint_map: null,
+      },
+      tasks: [
+        {
+          id: 'task-review',
+          name: 'review_outline',
+          error: null,
+          interrupts: [
+            {
+              id: 'interrupt-review',
+              value: { reviewType: 'outline' },
+            },
+          ],
+          checkpoint: null,
+          state: null,
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        nextNodeIds: ['review_outline'],
+        checkpoint: {
+          checkpointId: 'checkpoint-interrupted',
+          map: undefined,
+        },
+        parentCheckpoint: {
+          checkpointId: 'checkpoint-parent',
+          map: undefined,
+        },
+        tasks: [
+          {
+            nodeName: 'review_outline',
+            interrupts: [
+              {
+                interruptId: 'interrupt-review',
+                value: { reviewType: 'outline' },
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
   it('returns a stable sanitized diagnostic for malformed upstream data', () => {
     const result = parseGraphTopology({
       nodes: [{ id: 42 }],

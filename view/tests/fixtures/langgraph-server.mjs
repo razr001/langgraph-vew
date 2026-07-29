@@ -298,6 +298,7 @@ const server = createServer(async (request, response) => {
         thread_id: threadId,
         checkpoint_id: interruptState?.checkpointId ?? `checkpoint-${String(checkpointSequence)}`,
         checkpoint_ns: '',
+        checkpoint_map: null,
       },
       parent_checkpoint: null,
       metadata: {},

@@ -7,7 +7,7 @@ const checkpointSchema = z.object({
   thread_id: z.string().optional(),
   checkpoint_ns: z.string().optional(),
   checkpoint_id: z.string().optional(),
-  checkpoint_map: jsonObjectSchema.optional(),
+  checkpoint_map: jsonObjectSchema.nullish(),
 });
 const interruptSchema = z.object({
   id: z.string().nullable().optional(),
@@ -205,7 +205,7 @@ function normalizeCheckpoint(checkpoint: z.infer<typeof checkpointSchema>): Chec
     threadId: checkpoint.thread_id,
     namespace: checkpoint.checkpoint_ns,
     checkpointId: checkpoint.checkpoint_id,
-    map: checkpoint.checkpoint_map,
+    map: checkpoint.checkpoint_map ?? undefined,
   };
 }
 
