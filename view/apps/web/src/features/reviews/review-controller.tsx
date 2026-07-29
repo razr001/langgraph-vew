@@ -1,6 +1,8 @@
 import type { DebuggerEvent, DebuggerStatus } from '@langgraph-view/debugger-core';
+import { Button } from '@langgraph-view/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import * as z from 'zod';
 
 import { createRunEventMapper, parseSseFrames } from '../runs/run-stream.js';
@@ -8,6 +10,15 @@ import { ReviewPanel } from './review-panel.js';
 import type { PendingReviewSnapshot, ReviewResponse } from './review-decisions.js';
 
 const decisionTypeSchema = z.enum(['approve', 'edit', 'reject', 'respond']);
+const reviewErrorCodes = new Set([
+  'REVIEW_ALREADY_HANDLED',
+  'REVIEW_DECISION_INVALID',
+  'REVIEW_INCOMPLETE',
+  'REVIEW_INPUT_INVALID',
+  'REVIEW_JSON_INVALID',
+  'REVIEW_STALE',
+  'UPSTREAM_UNREACHABLE',
+]);
 const pendingSnapshotSchema = z.object({
   checkpointId: z.string(),
   interrupts: z.array(
@@ -78,7 +89,9 @@ function errorCodeFrom(responseBody: unknown): string {
   const error = (responseBody as { error?: unknown }).error;
   if (typeof error !== 'object' || error === null) return 'UPSTREAM_UNREACHABLE';
   const code = (error as { code?: unknown }).code;
-  return typeof code === 'string' ? code : 'UPSTREAM_UNREACHABLE';
+  return typeof code === 'string' && reviewErrorCodes.has(code)
+    ? code
+    : 'UPSTREAM_UNREACHABLE';
 }
 
 export function ReviewController({
@@ -96,8 +109,10 @@ export function ReviewController({
   readonly onEvent: (event: DebuggerEvent) => void;
   readonly threadId: string;
 }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [errorCode, setErrorCode] = useState<string>();
+  const [submitted, setSubmitted] = useState(false);
   const mounted = useRef(true);
   const submitting = useRef(false);
   const streamController = useRef<AbortController | null>(null);
@@ -126,6 +141,7 @@ export function ReviewController({
 
   useEffect(() => {
     submitting.current = false;
+    if (pending.data?.interrupts.length) setSubmitted(false);
   }, [pending.data?.checkpointId]);
 
   const submission = useMutation({
@@ -165,6 +181,7 @@ export function ReviewController({
     },
     onSuccess: () => {
       if (!mounted.current) return;
+      setSubmitted(true);
       void queryClient.invalidateQueries({ queryKey });
     },
     onSettled: () => {
@@ -172,7 +189,31 @@ export function ReviewController({
     },
   });
 
-  if (!pending.data || pending.data.interrupts.length === 0) return null;
+  if (pending.isError) {
+    return (
+      <section className="space-y-3 border-t bg-card p-4">
+        <p className="text-xs text-red-600" role="alert">
+          {t('review.error.UPSTREAM_UNREACHABLE')}
+        </p>
+        <Button
+          onClick={() => {
+            void pending.refetch();
+          }}
+          size="sm"
+          variant="outline"
+        >
+          {t('review.retry')}
+        </Button>
+      </section>
+    );
+  }
+  if (!pending.data || pending.data.interrupts.length === 0) {
+    return submitted ? (
+      <p className="border-t bg-card p-4 text-xs text-emerald-700" role="status">
+        {t('review.success')}
+      </p>
+    ) : null;
+  }
   return (
     <ReviewPanel
       errorCode={errorCode}

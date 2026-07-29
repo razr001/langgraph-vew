@@ -105,9 +105,11 @@ const en = {
   'review.generic.response': 'Response value (JSON)',
   'review.reject.message': 'Rejection reason',
   'review.request': 'Request {{index}} · {{nodeId}}',
+  'review.retry': 'Retry review',
   'review.respond.message': 'Human response',
   'review.submit': 'Submit review',
   'review.submitting': 'Submitting…',
+  'review.success': 'Review submitted. The graph is continuing.',
   'review.title': 'Human review required',
   'theme.change': 'Toggle color theme',
   'timeline.empty': 'Run events will appear here.',
@@ -242,9 +244,11 @@ const zhCN = {
   'review.generic.response': '响应值（JSON）',
   'review.reject.message': '拒绝原因',
   'review.request': '请求 {{index}} · {{nodeId}}',
+  'review.retry': '重试审核',
   'review.respond.message': '人工回复',
   'review.submit': '提交审核',
   'review.submitting': '提交中…',
+  'review.success': '审核已提交，Graph 正在继续运行。',
   'review.title': '需要人工审核',
 } as const satisfies Record<MessageKey, string>;
 

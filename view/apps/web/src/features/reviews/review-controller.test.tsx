@@ -160,4 +160,29 @@ describe('ReviewController', () => {
     });
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
   });
+
+  it('shows a localized retry when pending review reconciliation fails', async () => {
+    const user = userEvent.setup();
+    let attempts = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        attempts += 1;
+        return Promise.resolve(
+          attempts === 1
+            ? new Response(null, { status: 502 })
+            : new Response(JSON.stringify(pending)),
+        );
+      }),
+    );
+    renderController();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The review could not be submitted. Try again.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Retry review' }));
+
+    expect(await screen.findByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    expect(attempts).toBe(2);
+  });
 });
