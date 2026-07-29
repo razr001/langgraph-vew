@@ -4,7 +4,12 @@ export type DebuggerSessionId = string & {
 
 export { createDebuggerState, reduceDebuggerState } from './reducer.js';
 export { selectActiveNodeIds, selectCanCancel, selectLatestCheckpoint } from './selectors.js';
-export { diffState, type StateDiffEntry } from './state-diff.js';
+export {
+  diffState,
+  diffStateTree,
+  type StateDiffEntry,
+  type StateDiffTreeNode,
+} from './state-diff.js';
 export type {
   DebuggerCheckpoint,
   DebuggerDiagnostic,
