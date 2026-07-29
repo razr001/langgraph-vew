@@ -52,6 +52,24 @@ describe('checkpoint mutations', () => {
       target: { value: '{"answer":42}' },
     });
     await user.click(within(view.container).getByRole('button', { name: 'Preview changes' }));
+    expect(within(view.container).getByRole('alert')).toHaveTextContent(
+      'JSON does not match the graph state schema.',
+    );
+  });
+
+  it('reports malformed JSON separately from schema mismatches', async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <I18nextProvider i18n={createI18n()}>
+        <StateEditor initialValue={{ answer: 'old' }} onSubmit={vi.fn()} />
+      </I18nextProvider>,
+    );
+    fireEvent.change(within(view.container).getByLabelText('Edited state (JSON)'), {
+      target: { value: '{"answer":' },
+    });
+
+    await user.click(within(view.container).getByRole('button', { name: 'Preview changes' }));
+
     expect(within(view.container).getByRole('alert')).toHaveTextContent('Enter valid JSON state.');
   });
 

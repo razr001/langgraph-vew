@@ -70,7 +70,9 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   await expect(page.getByText('Checkpoint history')).toBeVisible();
   await page.getByLabel('Edited state (JSON)').fill('{"answer":42}');
   await page.getByRole('button', { name: 'Preview changes' }).click();
-  await expect(page.getByRole('alert')).toContainText('Enter valid JSON state.');
+  await expect(page.getByRole('alert')).toContainText(
+    'JSON does not match the graph state schema.',
+  );
   await page
     .getByLabel('Edited state (JSON)')
     .fill('{"answer":"edited","messages":[{"content":"nested state"}]}');
