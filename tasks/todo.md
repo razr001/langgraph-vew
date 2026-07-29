@@ -848,3 +848,136 @@ historical Threads prove mutually exclusive detail rendering.
 - [x] Live and historical Thread traces pass browser verification.
 - [x] All quality gates pass and `cli/` remains unchanged.
 - [x] Project owner approved T28-T29 implementation.
+
+## T30: Normalize schema fields for compact State input
+
+**Description:** Extend the run input model with the presentation metadata
+needed by the compact row UI while keeping JSON Schema interpretation outside
+the React components.
+
+**Acceptance criteria:**
+
+- [ ] String, number, integer, boolean, object, array, enum, and message fields
+      expose a deterministic presentation kind.
+- [ ] Required status follows the merged input/state schema; untouched optional
+      fields are absent from the initial payload.
+- [ ] Local `$ref`, nullable types, defaults, and input-over-state precedence
+      retain their current behavior.
+
+**Verification:**
+
+- [ ] RED then GREEN:
+      `pnpm vitest run apps/web/src/features/runs/run-input-editor.test.tsx`
+- [ ] `pnpm --filter @langgraph-view/web typecheck`
+
+**Dependencies:** T08
+
+**Files likely touched:**
+`view/apps/web/src/features/runs/run-input-schema.ts`,
+`view/apps/web/src/features/runs/run-input-editor.test.tsx`
+
+**Estimated scope:** Small (2 files)
+
+## T31: Build collapsible typed field rows
+
+**Description:** Replace the always-expanded structured form with compact rows
+that display a type icon, field name, Required/Optional badge, and chevron, then
+expand the selected field's editor inline.
+
+**Acceptance criteria:**
+
+- [ ] Every schema field renders one row matching the reference hierarchy and
+      visual density.
+- [ ] Clicking a row expands its editor and collapses the previously selected
+      row without changing field values.
+- [ ] Messages reuse the message editor; scalar, enum, boolean, object, and
+      array fields reuse type-appropriate controls.
+
+**Verification:**
+
+- [ ] RED then GREEN:
+      `pnpm vitest run apps/web/src/features/runs/run-input-editor.test.tsx`
+- [ ] Component check at desktop and narrow widths.
+
+**Dependencies:** T30
+
+**Files likely touched:**
+`view/apps/web/src/features/runs/run-input-fields.tsx`,
+`view/apps/web/src/features/runs/run-input-editor.tsx`,
+`view/apps/web/src/features/runs/run-input-editor.test.tsx`,
+`view/packages/i18n/src/catalogs.ts`
+
+**Estimated scope:** Medium (4 files)
+
+## T32: Preserve structured and Raw input parity
+
+**Description:** Integrate the compact rows with validation, submission, and
+the Raw JSON mode so both editing paths remain lossless and produce the same
+LangGraph payload.
+
+**Acceptance criteria:**
+
+- [ ] View Raw and View Fields switch modes without losing valid edits.
+- [ ] Invalid field JSON and invalid complete payloads show localized,
+      field-relevant errors and cannot submit.
+- [ ] Required fields, optional field presence, messages, defaults, and nested
+      objects submit exactly once in the expected payload.
+
+**Verification:**
+
+- [ ] RED then GREEN:
+      `pnpm vitest run apps/web/src/features/runs/run-input-editor.test.tsx apps/web/src/features/runs/run-composer.test.tsx`
+- [ ] `pnpm --filter @langgraph-view/web typecheck`
+
+**Dependencies:** T31
+
+**Files likely touched:**
+`view/apps/web/src/features/runs/run-input-editor.tsx`,
+`view/apps/web/src/features/runs/run-input-editor.test.tsx`,
+`view/apps/web/src/features/runs/run-composer.test.tsx`,
+`view/packages/i18n/src/catalogs.ts`
+
+**Estimated scope:** Medium (4 files)
+
+## Checkpoint H1: Compact State input
+
+- [ ] Field order, icons, labels, status badges, and expansion match the
+      approved reference.
+- [ ] Structured and Raw payloads pass the same schema validation.
+- [ ] Existing message submission remains green.
+
+## T33: Verify the real schema-driven input journey
+
+**Description:** Exercise the compact input against representative fixtures and
+the running LangGraph CLI service, then close visual and regression gaps.
+
+**Acceptance criteria:**
+
+- [ ] The real `course-workflow` fields render from its schema with correct
+      types and Optional/Required labels.
+- [ ] Chromium can expand, edit, submit, switch Raw mode, and recover from an
+      invalid value without overlap or console errors.
+- [ ] English and Simplified Chinese layouts remain readable at desktop and
+      narrow widths.
+
+**Verification:**
+
+- [ ] `pnpm test:e2e`
+- [ ] `pnpm format:check && pnpm lint && pnpm typecheck && pnpm vitest run --maxWorkers=1 && pnpm build`
+- [ ] `pnpm verify:cli`
+
+**Dependencies:** T32
+
+**Files likely touched:**
+`view/tests/e2e/debugger.spec.ts`,
+`view/tests/fixtures/server.ts`,
+`view/apps/web/src/features/runs/run-input-editor.test.tsx`
+
+**Estimated scope:** Small (3 files)
+
+## Checkpoint H2: State input complete
+
+- [ ] T30-T33 acceptance criteria have automated or browser evidence.
+- [ ] No layout overlap, value loss, or schema-validation regression remains.
+- [ ] All quality gates pass and `cli/` is unchanged.
+- [ ] Project owner approves the implementation.

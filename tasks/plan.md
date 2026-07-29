@@ -109,14 +109,14 @@ must land before dependent UI work.
 
 ## Risks and Mitigations
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| LangGraph API drift | High | Capability handshake, normalized adapter, versioned contract fixtures |
-| “Step” semantics vary by graph | High | Define node-boundary semantics and expose unsupported capabilities |
-| Stream gaps or duplicate events | High | Cursor-based resume, idempotent reducer, reconnect integration tests |
-| Remote URL SSRF or secret leakage | High | Server-side allowlist, DNS/IP checks, encryption and redaction tests |
-| Large graphs/payloads freeze UI | Medium | Incremental layout, virtualization, workers, explicit performance fixtures |
-| Bilingual catalog drift | Medium | Typed keys and CI parity checks |
+| Risk                               | Impact | Mitigation                                                                     |
+| ---------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| LangGraph API drift                | High   | Capability handshake, normalized adapter, versioned contract fixtures          |
+| “Step” semantics vary by graph     | High   | Define node-boundary semantics and expose unsupported capabilities             |
+| Stream gaps or duplicate events    | High   | Cursor-based resume, idempotent reducer, reconnect integration tests           |
+| Remote URL SSRF or secret leakage  | High   | Server-side allowlist, DNS/IP checks, encryption and redaction tests           |
+| Large graphs/payloads freeze UI    | Medium | Incremental layout, virtualization, workers, explicit performance fixtures     |
+| Bilingual catalog drift            | Medium | Typed keys and CI parity checks                                                |
 | Shared mode implies premature auth | Medium | Keep an auth boundary, ship shared mode without claiming multi-tenant security |
 
 ## Plan Decisions Requiring No Further Block
@@ -180,11 +180,11 @@ T19 address model and API boundary
 
 ### Risks and Mitigations
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| Stale graph/run data survives a server switch | High | Reset runtime state and invalidate connection-scoped queries atomically |
-| URL type inference weakens SSRF policy | High | Keep inference advisory and retain authoritative BFF DNS/IP validation |
-| Rapid Enter presses race connection responses | Medium | Abort or ignore superseded requests; only the latest submission may activate |
+| Risk                                                    | Impact | Mitigation                                                                                |
+| ------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
+| Stale graph/run data survives a server switch           | High   | Reset runtime state and invalidate connection-scoped queries atomically                   |
+| URL type inference weakens SSRF policy                  | High   | Keep inference advisory and retain authoritative BFF DNS/IP validation                    |
+| Rapid Enter presses race connection responses           | Medium | Abort or ignore superseded requests; only the latest submission may activate              |
 | Removing the API-key field blocks authenticated servers | Medium | Keep credentials out of the URL; add a separate secure auth affordance only when required |
 
 ### Open Questions
@@ -317,12 +317,12 @@ T28 exclusive Trace detail tabs
 
 ### Risks and Mitigations
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| Hidden panels remain mounted and retain large payload DOM | Medium | Conditionally render exactly one active panel |
-| Tree selection shows a stale tab from the previous span | Medium | Reset the active detail tab on `selection.key` changes |
-| Visual tabs lack actual interaction semantics | Medium | Use native buttons with `role="tab"` and `aria-selected` |
-| Existing tests expect all sections simultaneously | Low | Update assertions to select each tab before checking its content |
+| Risk                                                      | Impact | Mitigation                                                       |
+| --------------------------------------------------------- | ------ | ---------------------------------------------------------------- |
+| Hidden panels remain mounted and retain large payload DOM | Medium | Conditionally render exactly one active panel                    |
+| Tree selection shows a stale tab from the previous span   | Medium | Reset the active detail tab on `selection.key` changes           |
+| Visual tabs lack actual interaction semantics             | Medium | Use native buttons with `role="tab"` and `aria-selected`         |
+| Existing tests expect all sections simultaneously         | Low    | Update assertions to select each tab before checking its content |
 
 ### Open Questions
 
@@ -332,4 +332,67 @@ visible.
 ### Approval Gate
 
 Implementation of T28-T29 starts after the project owner approves this change
+plan and task checklist.
+
+## Change Plan: Schema-Driven State Input Rows
+
+### Overview
+
+Refactor the run input area into the compact LangSmith-style layout shown in
+the reference: a header with a Raw JSON toggle, followed by typed State/Input
+field rows that show name, type, and Required/Optional status. Fields remain
+collapsed until selected, then expose the existing type-appropriate editor
+inline. The submitted payload and LangGraph API contract do not change.
+
+### Architecture Decisions
+
+- Keep `createRunInputModel` as the schema boundary, but enrich its normalized
+  field model with a stable presentation kind. UI components must not interpret
+  raw JSON Schema independently.
+- Split the row shell, type indicator, and expanded editor into focused
+  components. `RunInputEditor` remains the orchestration and submission layer.
+- Show one expanded field at a time. This keeps large State schemas compact and
+  prevents nested object editors from dominating the composer.
+- Preserve the current structured/Raw JSON round trip. Switching modes must not
+  lose edits, defaults, message values, or optional-field absence.
+- Reuse the existing message editor and JSON Schema validation. No server API,
+  checkpoint, or `cli/` changes are required.
+
+### Dependency Graph
+
+```text
+T30 normalize field presentation metadata
+  └─ T31 build collapsible typed field rows
+       └─ T32 integrate mode switching and submission
+            └─ T33 browser and regression verification
+```
+
+### Checkpoints
+
+- **After T30-T31:** representative string, numeric, boolean, object, array, and
+  message fields render the correct icon and Required/Optional status and can
+  expand independently.
+- **After T32:** structured and Raw modes produce the same validated payload;
+  optional untouched fields remain absent.
+- **After T33:** the real `course-workflow` schema is usable at desktop and
+  narrow widths, all quality gates pass, and `cli/` is unchanged.
+
+### Risks and Mitigations
+
+| Risk                                                          | Impact | Mitigation                                                                |
+| ------------------------------------------------------------- | ------ | ------------------------------------------------------------------------- |
+| JSON Schema unions or `$ref` values show the wrong field type | Medium | Resolve presentation metadata once in the schema model and cover fixtures |
+| Switching Raw/structured mode drops unsaved values            | High   | Add round-trip component tests before changing the layout                 |
+| Optional booleans are submitted as `false` without user input | High   | Track field presence separately and omit untouched optional values        |
+| Large object fields make the list unusable                    | Medium | Keep rows collapsed and allow only one expanded editor                    |
+| Message input behavior regresses                              | High   | Reuse `MessageEditor` and preserve its existing submission tests          |
+
+### Open Questions
+
+None. The reference establishes the interaction: compact typed rows, explicit
+Required/Optional labels, inline expansion, and a Raw JSON alternative.
+
+### Approval Gate
+
+Implementation of T30-T33 starts after the project owner approves this change
 plan and task checklist.
