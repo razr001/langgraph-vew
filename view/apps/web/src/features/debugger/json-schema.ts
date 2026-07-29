@@ -26,7 +26,10 @@ function matchesType(value: unknown, type: unknown): boolean {
   }
 }
 
-function resolveLocalReference(root: JsonSchema, reference: string): JsonSchema | undefined {
+export function resolveLocalSchemaReference(
+  root: JsonSchema,
+  reference: string,
+): JsonSchema | undefined {
   if (!reference.startsWith('#/')) return undefined;
   let current: unknown = root;
   for (const encodedSegment of reference.slice(2).split('/')) {
@@ -45,7 +48,7 @@ function matchesSchema(
 ): boolean {
   if (depth > 128) return true;
   if (typeof schema.$ref === 'string') {
-    const referenced = resolveLocalReference(root, schema.$ref);
+    const referenced = resolveLocalSchemaReference(root, schema.$ref);
     if (referenced && !matchesSchema(value, referenced, root, depth + 1)) return false;
   }
   if (!matchesType(value, schema.type)) return false;

@@ -9,7 +9,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RunInputEditor } from './run-input-editor.js';
-import { createRunInputModel } from './run-input-schema.js';
+import { createInitialRunInput, createRunInputModel } from './run-input-schema.js';
 
 afterEach(cleanup);
 
@@ -111,6 +111,58 @@ describe('RunInputEditor', () => {
       ['messages', 'messages'],
       ['city', 'Input city'],
       ['answer', 'answer'],
+    ]);
+  });
+
+  it('normalizes field presentation kinds and leaves untouched optional values absent', () => {
+    const model = createRunInputModel(
+      {
+        type: 'object',
+        properties: {
+          title: { type: ['null', 'string'] },
+          count: { type: 'integer' },
+          approved: { type: 'boolean' },
+          outline: {},
+          sections: { type: 'array' },
+          mode: { enum: ['draft', 'final'], type: 'string' },
+        },
+      },
+      undefined,
+    );
+
+    expect(model.fields.map((field) => [field.key, field.kind])).toEqual([
+      ['title', 'text'],
+      ['count', 'number'],
+      ['approved', 'boolean'],
+      ['outline', 'structured'],
+      ['sections', 'structured'],
+      ['mode', 'enum'],
+    ]);
+    expect(createRunInputModel(undefined, undefined).fields).toEqual([]);
+    expect(createInitialRunInput(model)).not.toHaveProperty('approved');
+  });
+
+  it('resolves local schema references for field presentation', () => {
+    const model = createRunInputModel(
+      {
+        type: 'object',
+        definitions: {
+          Approval: { type: 'boolean', title: 'Approved' },
+        },
+        properties: {
+          approved: { $ref: '#/definitions/Approval' },
+        },
+      },
+      undefined,
+    );
+
+    expect(model.fields).toMatchObject([
+      {
+        key: 'approved',
+        kind: 'boolean',
+        label: 'Approved',
+        required: false,
+      },
     ]);
   });
 
