@@ -215,16 +215,12 @@
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 25%, transparent);
 }
 
+textarea.field-input {
+  padding: 0.5rem 0.75rem;
+}
+
 .field-input.field-input-leading-icon {
-  padding-left: 2.25rem;
-}
-
-.field-input.graph-toolbar-field {
-  height: 2.25rem;
-}
-
-select.field-input.graph-toolbar-field {
-  padding-right: 2rem;
+  padding-left: 2rem;
 }
 
 .graph-grid {
