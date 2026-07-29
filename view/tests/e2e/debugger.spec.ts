@@ -48,6 +48,7 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page.getByText('run.completed').first()).toBeVisible();
+  await expect(page.getByText('Fixture assistant response', { exact: true })).toBeVisible();
   await expect(page.getByText('Checkpoint history')).toBeVisible();
   await page.getByLabel('Edited state (JSON)').fill('{"answer":42}');
   await page.getByRole('button', { name: 'Preview changes' }).click();

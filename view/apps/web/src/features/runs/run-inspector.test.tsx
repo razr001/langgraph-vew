@@ -61,6 +61,54 @@ describe('run inspection', () => {
     expect(screen.getAllByText('Not reported').length).toBeGreaterThanOrEqual(3);
   });
 
+  it('shows the final assistant response from a completed update payload', () => {
+    renderLocalized(
+      <RunInspector
+        event={{
+          type: 'run.completed',
+          eventId: 'event-3',
+          sequence: 3,
+          payload: {
+            agent: {
+              messages: [
+                { type: 'human', content: 'What is the weather in sf?' },
+                {
+                  type: 'ai',
+                  content: 'The current weather in San Francisco is 60°F and foggy.',
+                },
+              ],
+            },
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Assistant response')).toBeInTheDocument();
+    expect(
+      screen.getByText('The current weather in San Francisco is 60°F and foggy.'),
+    ).toBeInTheDocument();
+  });
+
+  it('renders assistant output as text rather than executable markup', () => {
+    renderLocalized(
+      <RunInspector
+        event={{
+          type: 'run.completed',
+          eventId: 'event-4',
+          sequence: 4,
+          payload: {
+            agent: {
+              messages: [{ type: 'ai', content: '<img src=x onerror=alert(1)>' }],
+            },
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument();
+    expect(document.querySelector('img')).toBeNull();
+  });
+
   it('truncates large previews while keeping the complete payload copyable', () => {
     const value = { output: 'x'.repeat(30_000) };
 

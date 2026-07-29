@@ -40,6 +40,7 @@ export function createRunEventMapper(threadId: string, initialSequence = 0) {
   let sequence = initialSequence;
   let runId = 'pending';
   let activeNodeId = '__interrupt__';
+  let latestUpdate: unknown;
   const seenFrameIds = new Set<string>();
 
   return {
@@ -49,6 +50,7 @@ export function createRunEventMapper(threadId: string, initialSequence = 0) {
         type: 'run.completed',
         eventId: `stream-${String(sequence)}`,
         sequence,
+        payload: latestUpdate,
       };
     },
     control(type: 'run.cancel.requested' | 'run.cancelled'): DebuggerEvent {
@@ -140,6 +142,7 @@ export function createRunEventMapper(threadId: string, initialSequence = 0) {
             payload: frame.data,
           };
         }
+        latestUpdate = frame.data;
       }
       if (frame.event === 'error') {
         sequence += 1;
@@ -159,6 +162,7 @@ export function createRunEventMapper(threadId: string, initialSequence = 0) {
           type: 'run.completed',
           eventId,
           sequence,
+          payload: latestUpdate,
         };
       }
       return undefined;

@@ -56,6 +56,38 @@ describe('run stream adapter', () => {
     ).toMatchObject({ type: 'run.failed', code: 'MODEL_ERROR' });
   });
 
+  it('preserves the latest ordinary update on the completed run event', () => {
+    const mapper = createRunEventMapper('thread-1');
+    const update = {
+      agent: {
+        messages: [{ type: 'ai', content: 'The weather in San Francisco is foggy.' }],
+      },
+    };
+
+    expect(mapper.map({ event: 'updates', data: update })).toBeUndefined();
+
+    expect(mapper.map({ event: 'end', data: null })).toMatchObject({
+      type: 'run.completed',
+      payload: update,
+    });
+  });
+
+  it('preserves the latest ordinary update when the stream closes without an end frame', () => {
+    const mapper = createRunEventMapper('thread-1');
+    const update = {
+      agent: {
+        messages: [{ type: 'ai', content: 'Fallback response' }],
+      },
+    };
+
+    mapper.map({ event: 'updates', data: update });
+
+    expect(mapper.complete()).toMatchObject({
+      type: 'run.completed',
+      payload: update,
+    });
+  });
+
   it('maps every protocol interrupt without treating its ID as a checkpoint', () => {
     const mapper = createRunEventMapper('thread-1');
     mapper.map({ event: 'events', data: { event: 'on_chain_start', name: 'agent' } });

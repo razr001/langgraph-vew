@@ -59,6 +59,7 @@ const en = {
   'inspector.notReported': 'Not reported',
   'inspector.payload': 'Event payload',
   'inspector.payload.truncated': 'Preview truncated for performance.',
+  'inspector.response': 'Assistant response',
   'inspector.sequence': 'Sequence',
   'inspector.timing': 'Timing',
   'inspector.title': 'Inspector',
@@ -250,6 +251,7 @@ const zhCN = {
   'review.submitting': '提交中…',
   'review.success': '审核已提交，Graph 正在继续运行。',
   'review.title': '需要人工审核',
+  'inspector.response': '助手回复',
 } as const satisfies Record<MessageKey, string>;
 
 export type SupportedLocale = 'en' | 'zh-CN';

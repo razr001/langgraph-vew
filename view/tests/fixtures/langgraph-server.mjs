@@ -267,7 +267,19 @@ const server = createServer(async (request, response) => {
       {
         values: { answer: 'sunny' },
         next: [],
-        tasks: [],
+        tasks: [
+          {
+            id: 'agent-task',
+            name: 'agent',
+            error: null,
+            interrupts: [],
+            checkpoint: null,
+            state: null,
+            result: {
+              messages: [{ type: 'ai', content: 'Fixture assistant response' }],
+            },
+          },
+        ],
         checkpoint: {
           thread_id: '22222222-2222-4222-8222-222222222222',
           checkpoint_id: `checkpoint-${String(checkpointSequence)}`,
@@ -356,7 +368,14 @@ const server = createServer(async (request, response) => {
           `id: 4`,
           ...(isStep
             ? ['event: updates', 'data: {"__interrupt__":[{"id":"checkpoint-step"}]}']
-            : ['event: end', 'data: {}']),
+            : [
+                'event: updates',
+                'data: {"agent":{"messages":[{"type":"ai","content":"Fixture assistant response"}]}}',
+                '',
+                'id: 5',
+                'event: end',
+                'data: {}',
+              ]),
           '',
           '',
         ].join('\n'),
