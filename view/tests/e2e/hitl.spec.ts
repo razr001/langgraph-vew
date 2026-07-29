@@ -70,6 +70,9 @@ test('restores an active interrupt after refresh', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: /Provide a value to resume execution for/u }),
   ).toBeVisible();
+  await expect(page.locator('.react-flow__node[data-id="agent"]')).toHaveClass(
+    /graph-node-interrupted/u,
+  );
 });
 
 test('offers the generic interrupt journey in Simplified Chinese', async ({ page }) => {

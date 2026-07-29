@@ -206,7 +206,7 @@ describe('AppShell', () => {
             JSON.stringify({
               data: {
                 values: {},
-                next: [],
+                nextNodeIds: [],
                 tasks: [],
                 checkpoint: {
                   threadId: 'thread-1',

@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConnectionAddressBar } from '../features/connections/connection-address-bar.js';
+import { deriveThreadNodeStates } from '../features/graphs/graph-node-state.js';
 import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { RunComposer } from '../features/runs/run-composer.js';
 import { InterruptController } from '../features/interrupts/interrupt-controller.js';
@@ -87,6 +88,13 @@ export function AppShell() {
   const interruptSnapshot = useMemo(
     () => (threadState.data ? createInterruptSnapshot(threadState.data) : undefined),
     [threadState.data],
+  );
+  const graphNodeStates = useMemo(
+    () => ({
+      ...deriveThreadNodeStates(threadState.data),
+      ...debuggerState.nodes,
+    }),
+    [debuggerState.nodes, threadState.data],
   );
   const visibleRunEvents =
     activeThreadId === undefined
@@ -249,7 +257,7 @@ export function AppShell() {
         <GraphWorkspace
           capabilities={capabilities}
           connectionId={connectionId}
-          nodeStates={debuggerState.nodes}
+          nodeStates={graphNodeStates}
           onAssistantChange={handleAssistantChange}
           onEventSelect={setSelectedEventId}
           onNodeSelect={(nodeId) => {

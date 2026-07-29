@@ -37,7 +37,7 @@ function writeInterruptStream(response, interrupts, runId) {
       'event: events',
       `data: ${JSON.stringify({
         event: 'on_chain_start',
-        name: 'review_outline',
+        name: 'agent',
         run_id: runId,
         parent_ids: [],
       })}`,
@@ -290,10 +290,8 @@ const server = createServer(async (request, response) => {
             },
           }
         : {},
-      next: interrupts.length ? ['review_outline'] : [],
-      tasks: interrupts.length
-        ? [{ id: 'interrupt-task', name: 'review_outline', interrupts }]
-        : [],
+      next: interrupts.length ? ['agent'] : [],
+      tasks: interrupts.length ? [{ id: 'interrupt-task', name: 'agent', interrupts }] : [],
       checkpoint: {
         thread_id: threadId,
         checkpoint_id: interruptState?.checkpointId ?? `checkpoint-${String(checkpointSequence)}`,
