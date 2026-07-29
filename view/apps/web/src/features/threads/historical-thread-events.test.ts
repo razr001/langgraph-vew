@@ -16,32 +16,30 @@ describe('buildHistoricalThreadEvents', () => {
     });
 
     expect(events.filter((event) => event.type === 'run.started')).toHaveLength(2);
-    expect(events).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'node.started',
-          nodeId: '__start__',
-          payload: expect.objectContaining({
-            event: 'on_chain_start',
-            run_id: 'history-thread-1-1',
-            parent_ids: [],
-            data: { input: { messages: [{ type: 'human', content: 'weather in sf' }] } },
-          }),
-        }),
-        expect.objectContaining({
-          type: 'node.completed',
-          nodeId: 'tools',
-          payload: expect.objectContaining({
-            event: 'on_tool_end',
-            data: {
-              output: {
-                messages: [{ type: 'tool', name: 'search', content: '60 degrees' }],
-              },
-            },
-          }),
-        }),
-      ]),
+    const start = events.find(
+      (event) => event.type === 'node.started' && event.nodeId === '__start__',
     );
+    expect(start?.payload).toEqual({
+      event: 'on_chain_start',
+      name: '__start__',
+      run_id: 'history-thread-1-1',
+      parent_ids: [],
+      data: { input: { messages: [{ type: 'human', content: 'weather in sf' }] } },
+    });
+    const tool = events.find(
+      (event) => event.type === 'node.completed' && event.nodeId === 'tools',
+    );
+    expect(tool?.payload).toEqual({
+      event: 'on_tool_end',
+      name: 'search',
+      run_id: 'history-thread-1-1-tools-2',
+      parent_ids: ['history-thread-1-1'],
+      data: {
+        output: {
+          messages: [{ type: 'tool', name: 'search', content: '60 degrees' }],
+        },
+      },
+    });
   });
 
   it('bounds malformed or deeply nested state', () => {
