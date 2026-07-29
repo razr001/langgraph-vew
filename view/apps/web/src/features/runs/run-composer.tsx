@@ -17,6 +17,7 @@ export function RunComposer({
   checkpointId,
   activeNodeId,
   connectionId,
+  debuggerCursor = 0,
   debuggerStatus,
   onEvent,
   onThreadChange,
@@ -26,6 +27,7 @@ export function RunComposer({
   readonly checkpointId?: string | undefined;
   readonly activeNodeId?: string | undefined;
   readonly connectionId: string;
+  readonly debuggerCursor?: number | undefined;
   readonly debuggerStatus: DebuggerStatus;
   readonly onEvent: (event: DebuggerEvent) => void;
   readonly onThreadChange: (threadId: string) => void;
@@ -218,7 +220,7 @@ export function RunComposer({
       });
       if (!isCurrent()) return;
       if (!response.ok || !response.body) throw new Error('CHECKPOINT_RUN_FAILED');
-      const mapper = createRunEventMapper(threadId);
+      const mapper = createRunEventMapper(threadId, debuggerCursor);
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let remainder = '';

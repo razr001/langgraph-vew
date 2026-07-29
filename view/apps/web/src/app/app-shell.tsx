@@ -202,6 +202,7 @@ export function AppShell() {
                 capabilities={capabilities}
                 checkpointId={activeCheckpointId}
                 connectionId={connectionId}
+                debuggerCursor={debuggerState.cursor}
                 debuggerStatus={debuggerState.status}
                 key={`${connectionId}:${assistantId}`}
                 onEvent={handleRunEvent}
@@ -211,10 +212,7 @@ export function AppShell() {
           }
           selectedEvent={selectedEvent}
           reviewPanel={
-            connectionId &&
-            assistantId &&
-            activeThreadId &&
-            capabilities?.resume.supported ? (
+            connectionId && assistantId && activeThreadId && capabilities?.resume.supported ? (
               <ReviewController
                 assistantId={assistantId}
                 connectionId={connectionId}

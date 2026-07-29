@@ -89,9 +89,7 @@ function errorCodeFrom(responseBody: unknown): string {
   const error = (responseBody as { error?: unknown }).error;
   if (typeof error !== 'object' || error === null) return 'UPSTREAM_UNREACHABLE';
   const code = (error as { code?: unknown }).code;
-  return typeof code === 'string' && reviewErrorCodes.has(code)
-    ? code
-    : 'UPSTREAM_UNREACHABLE';
+  return typeof code === 'string' && reviewErrorCodes.has(code) ? code : 'UPSTREAM_UNREACHABLE';
 }
 
 export function ReviewController({

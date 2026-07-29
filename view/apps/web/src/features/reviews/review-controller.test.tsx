@@ -140,10 +140,9 @@ describe('ReviewController', () => {
           return Promise.resolve(new Response(JSON.stringify(pending)));
         }
         return Promise.resolve(
-          new Response(
-            JSON.stringify({ error: { code: 'REVIEW_STALE', recoverable: true } }),
-            { status: 409 },
-          ),
+          new Response(JSON.stringify({ error: { code: 'REVIEW_STALE', recoverable: true } }), {
+            status: 409,
+          }),
         );
       }),
     );
