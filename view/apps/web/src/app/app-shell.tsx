@@ -14,13 +14,14 @@ import { useTranslation } from 'react-i18next';
 import { ConnectionAddressBar } from '../features/connections/connection-address-bar.js';
 import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { RunComposer } from '../features/runs/run-composer.js';
-import { ReviewController } from '../features/reviews/review-controller.js';
-import { buildHistoricalThreadEvents } from '../features/threads/historical-thread-events.js';
+import { InterruptController } from '../features/interrupts/interrupt-controller.js';
+import { createInterruptSnapshot } from '../features/interrupts/interrupt-model.js';
 import {
-  clearActiveReviewSession,
-  readActiveReviewSession,
-  saveActiveReviewSession,
-} from '../features/reviews/review-session.js';
+  clearActiveSession,
+  readActiveSession,
+  saveActiveSession,
+} from '../features/interrupts/active-session.js';
+import { buildHistoricalThreadEvents } from '../features/threads/historical-thread-events.js';
 
 type Theme = 'dark' | 'light';
 
@@ -74,6 +75,10 @@ export function AppShell() {
         ? buildHistoricalThreadEvents(activeThreadId, threadState.data.values)
         : [],
     [activeThreadId, threadState.data],
+  );
+  const interruptSnapshot = useMemo(
+    () => (threadState.data ? createInterruptSnapshot(threadState.data) : undefined),
+    [threadState.data],
   );
   const visibleRunEvents =
     activeThreadId === undefined
@@ -133,14 +138,14 @@ export function AppShell() {
     }
     if (nextAssistantId !== assistantId) {
       setActiveThreadId(undefined);
-      clearActiveReviewSession();
+      clearActiveSession();
     }
   }
 
   function handleThreadChange(threadId: string) {
     setActiveThreadId(threadId);
     if (connectionBaseUrl && assistantId) {
-      saveActiveReviewSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
+      saveActiveSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
     }
   }
 
@@ -149,9 +154,9 @@ export function AppShell() {
     setDebuggerState(createDebuggerState());
     setSelectedEventId(undefined);
     if (threadId && connectionBaseUrl && assistantId) {
-      saveActiveReviewSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
+      saveActiveSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
     } else {
-      clearActiveReviewSession();
+      clearActiveSession();
     }
   }
 
@@ -186,14 +191,14 @@ export function AppShell() {
               setConnectionId(connection.id);
               setCapabilities(connection.capabilities);
               setConnectionBaseUrl(connection.baseUrl);
-              const saved = readActiveReviewSession();
+              const saved = readActiveSession();
               if (saved?.baseUrl === connection.baseUrl) {
                 setActiveThreadId(saved.threadId);
                 setRestoredAssistantId(saved.assistantId);
               } else {
                 setActiveThreadId(undefined);
                 setRestoredAssistantId(undefined);
-                clearActiveReviewSession();
+                clearActiveSession();
               }
             }}
             onConnecting={resetConnectionWorkspace}
@@ -265,14 +270,18 @@ export function AppShell() {
               />
             ) : null
           }
-          reviewPanel={
-            connectionId && assistantId && activeThreadId && capabilities?.resume.supported ? (
-              <ReviewController
+          interruptPanel={
+            connectionId &&
+            assistantId &&
+            activeThreadId &&
+            interruptSnapshot &&
+            capabilities?.resume.supported ? (
+              <InterruptController
                 assistantId={assistantId}
                 connectionId={connectionId}
                 debuggerCursor={debuggerState.cursor}
-                debuggerStatus={debuggerState.status}
                 onEvent={handleRunEvent}
+                snapshot={interruptSnapshot}
                 threadId={activeThreadId}
               />
             ) : null

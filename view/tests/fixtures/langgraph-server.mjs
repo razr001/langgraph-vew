@@ -8,62 +8,24 @@ const largeAssistantId = '55555555-5555-4555-8555-555555555555';
 let checkpointSequence = 1;
 const threadId = '22222222-2222-4222-8222-222222222222';
 const historicalThreadId = '66666666-6666-4666-8666-666666666666';
-let reviewState;
+let interruptState;
 
 function json(response, status, body) {
   response.writeHead(status, { 'content-type': 'application/json' });
   response.end(JSON.stringify(body));
 }
 
-function reviewRequest(mode, variant, stage = 1) {
+function interruptRequest(mode) {
   if (mode === 'parallel') {
     return [
       { id: 'interrupt-parallel-a', value: { prompt: 'Provide value A' } },
       { id: 'interrupt-parallel-b', value: { prompt: 'Provide value B' } },
     ];
   }
-  if (mode === 'generic' || (mode === 'chain' && stage === 2)) {
-    return [{ id: `interrupt-${mode}-${String(stage)}`, value: { prompt: 'Provide a value' } }];
-  }
-  const actions =
-    mode === 'multiple'
-      ? [
-          { name: 'execute_sql', args: { query: 'SELECT 1' }, description: 'Review SQL' },
-          { name: 'send_email', args: { to: 'owner@example.com' } },
-        ]
-      : [
-          {
-            name:
-              mode === 'edit' ? 'update_record' : mode === 'respond' ? 'ask_user' : 'execute_sql',
-            args: mode === 'respond' ? { prompt: 'Continue?' } : { query: 'SELECT 1' },
-          },
-        ];
-  const allowed =
-    mode === 'edit'
-      ? ['edit']
-      : mode === 'reject'
-        ? ['reject']
-        : mode === 'respond'
-          ? ['respond']
-          : ['approve', 'edit', 'reject'];
-  const configs = actions.map((action) => ({
-    actionName: action.name,
-    allowedDecisions: mode === 'multiple' ? ['approve', 'reject'] : allowed,
-  }));
-  const value =
-    variant === 'javascript'
-      ? { actionRequests: actions, reviewConfigs: configs }
-      : {
-          action_requests: actions.map(({ args, ...action }) => ({ ...action, arguments: args })),
-          review_configs: configs.map(({ actionName, allowedDecisions }) => ({
-            action_name: actionName,
-            allowed_decisions: allowedDecisions,
-          })),
-        };
-  return [{ id: `interrupt-${mode}-${String(stage)}`, value, resumable: true, ns: ['review'] }];
+  return [{ id: 'interrupt-generic', value: { prompt: 'Provide a value' } }];
 }
 
-function writeReviewStream(response, interrupts, runId) {
+function writeInterruptStream(response, interrupts, runId) {
   response.writeHead(200, { 'content-type': 'text/event-stream' });
   response.end(
     [
@@ -75,7 +37,7 @@ function writeReviewStream(response, interrupts, runId) {
       'event: events',
       `data: ${JSON.stringify({
         event: 'on_chain_start',
-        name: 'review',
+        name: 'review_outline',
         run_id: runId,
         parent_ids: [],
       })}`,
@@ -312,14 +274,27 @@ const server = createServer(async (request, response) => {
         interrupts: [],
       });
     }
-    const interrupts = reviewState?.interrupts ?? [];
+    const interrupts = interruptState?.interrupts ?? [];
     return json(response, 200, {
-      values: {},
-      next: interrupts.length ? ['review'] : [],
-      tasks: interrupts.length ? [{ id: 'review-task', name: 'review', interrupts }] : [],
+      values: interrupts.length
+        ? {
+            outline: {
+              title: 'Spring AI',
+              sections: ['Introduction', 'Agents', 'RAG'],
+            },
+            stats: {
+              chapters: 10,
+              tags: ['Spring AI', 'RAG', 'Agent'],
+            },
+          }
+        : {},
+      next: interrupts.length ? ['review_outline'] : [],
+      tasks: interrupts.length
+        ? [{ id: 'interrupt-task', name: 'review_outline', interrupts }]
+        : [],
       checkpoint: {
         thread_id: threadId,
-        checkpoint_id: reviewState?.checkpointId ?? `checkpoint-${String(checkpointSequence)}`,
+        checkpoint_id: interruptState?.checkpointId ?? `checkpoint-${String(checkpointSequence)}`,
         checkpoint_ns: '',
       },
       parent_checkpoint: null,
@@ -394,41 +369,24 @@ const server = createServer(async (request, response) => {
     let source = '';
     for await (const chunk of request) source += chunk;
     const body = source ? JSON.parse(source) : {};
-    if (reviewState && body.command?.resume !== undefined) {
-      if (body.checkpoint?.checkpoint_id !== reviewState?.checkpointId) {
+    if (interruptState && body.command?.resume !== undefined) {
+      if (body.checkpoint?.checkpoint_id !== interruptState?.checkpointId) {
         return json(response, 409, { error: 'stale checkpoint' });
       }
-      if (reviewState.mode === 'chain' && reviewState.stage === 1) {
-        reviewState = {
-          ...reviewState,
-          stage: 2,
-          checkpointId: 'checkpoint-chain-2',
-          interrupts: reviewRequest('chain', variant, 2),
-        };
-        return writeReviewStream(response, reviewState.interrupts, 'run-chain-2');
-      }
-      reviewState = undefined;
-      return writeReviewStream(response, [], 'run-reviewed');
+      interruptState = undefined;
+      return writeInterruptStream(response, [], 'run-resumed');
     }
     const inputSource = JSON.stringify(body.input ?? {});
-    const mode = [
-      'approve',
-      'edit',
-      'reject',
-      'respond',
-      'multiple',
-      'parallel',
-      'generic',
-      'chain',
-    ].find((candidate) => inputSource.includes(`hitl-${candidate}`));
+    const mode = ['parallel', 'generic'].find((candidate) =>
+      inputSource.includes(`interrupt-${candidate}`),
+    );
     if (mode) {
-      reviewState = {
+      interruptState = {
         mode,
-        stage: 1,
         checkpointId: `checkpoint-${mode}-1`,
-        interrupts: reviewRequest(mode, variant),
+        interrupts: interruptRequest(mode),
       };
-      return writeReviewStream(response, reviewState.interrupts, `run-${mode}-1`);
+      return writeInterruptStream(response, interruptState.interrupts, `run-${mode}-1`);
     }
     const isStep = body.interrupt_after === '*';
     response.writeHead(200, { 'content-type': 'text/event-stream' });

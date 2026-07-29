@@ -22,7 +22,7 @@ export function RunPanel({
   onThreadChange,
   onThreadSelect,
   onViewChange,
-  reviewPanel,
+  interruptPanel,
   selectedEventId,
   threadDetailStatus = 'ready',
   threadId,
@@ -38,7 +38,7 @@ export function RunPanel({
   readonly onThreadChange?: (threadId: string) => void;
   readonly onThreadSelect?: (threadId: string | undefined) => void;
   readonly onViewChange?: (tab: RunPanelTab) => void;
-  readonly reviewPanel?: ReactNode | undefined;
+  readonly interruptPanel?: ReactNode | undefined;
   readonly selectedEventId?: string | undefined;
   readonly threadDetailStatus?: 'error' | 'loading' | 'ready' | undefined;
   readonly threadId?: string | undefined;
@@ -103,7 +103,7 @@ export function RunPanel({
           <ThreadDetailNotice status={threadDetailStatus} />
         ) : tab === 'interact' ? (
           <div aria-label={t('trace.interact')} role="tabpanel">
-            {reviewPanel}
+            {interruptPanel}
             <InteractionTrace events={events} onSelect={onSelect} />
           </div>
         ) : tab === 'trace' ? (

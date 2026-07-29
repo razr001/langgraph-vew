@@ -187,9 +187,26 @@ describe('AppShell', () => {
           ),
         );
       }
-      if (url.endsWith('/reviews/pending')) {
+      if (url.endsWith('/state')) {
         return Promise.resolve(
-          new Response(JSON.stringify({ data: { checkpointId: 'cp-1', interrupts: [] } })),
+          new Response(
+            JSON.stringify({
+              data: {
+                values: {},
+                next: [],
+                tasks: [],
+                checkpoint: {
+                  threadId: 'thread-1',
+                  checkpointId: 'cp-1',
+                  checkpointNs: '',
+                },
+                parentCheckpoint: null,
+                metadata: {},
+                createdAt: '2026-07-29T00:00:00Z',
+                interrupts: [],
+              },
+            }),
+          ),
         );
       }
       if (url.endsWith('/checkpoints')) {
@@ -214,9 +231,7 @@ describe('AppShell', () => {
     await user.click(screen.getByRole('button', { name: 'Connect to server' }));
 
     await waitFor(() => {
-      expect(request).toHaveBeenCalledWith(
-        '/api/connections/connection-1/threads/thread-1/reviews/pending',
-      );
+      expect(request).toHaveBeenCalledWith('/api/connections/connection-1/threads/thread-1/state');
     });
   });
 });

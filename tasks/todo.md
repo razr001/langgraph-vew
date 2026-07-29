@@ -981,3 +981,35 @@ the running LangGraph CLI service, then close visual and regression gaps.
 - [x] No layout overlap, value loss, or schema-validation regression remains.
 - [x] All quality gates pass and `cli/` is unchanged.
 - [ ] Project owner approves the implementation.
+
+## T34: Replace review modeling with generic interrupts
+
+- [x] Derive pending interrupt IDs, node names, checkpoint, and state from
+      `ThreadState`.
+- [x] Remove approval/edit/reject/respond normalization and legacy review
+      exports.
+- [x] Preserve active thread restoration without review-specific persistence.
+
+## T35: Build the interrupt state and resume panel
+
+- [x] Render current state as an expandable JSON tree.
+- [x] Render one opaque JSON editor per interrupt with its interrupt ID.
+- [x] Validate JSON locally and keep user edits stable across rerenders.
+- [x] Provide localized Resume, loading, and error states.
+
+## T36: Proxy generic resume streams
+
+- [x] Add the interrupt resume stream endpoint.
+- [x] Validate the current checkpoint and bound incoming JSON.
+- [x] Send a direct resume value for one interrupt and an ID-to-value map for
+      simultaneous interrupts.
+- [x] Remove the legacy pending-review and review-response endpoints.
+
+## T37: Verify generic interrupt handling
+
+- [x] Unit and integration tests cover generic values, invalid input,
+      simultaneous interrupts, stale checkpoints, and query invalidation.
+- [x] Chromium covers resume, refresh restoration, state trees, and
+      Simplified Chinese.
+- [x] Full formatting, lint, typecheck, unit, build, and CLI-isolation gates
+      pass.

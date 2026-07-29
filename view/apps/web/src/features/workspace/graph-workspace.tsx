@@ -42,7 +42,7 @@ export function GraphWorkspace({
   onThreadChange,
   onThreadSelect,
   inputPanel,
-  reviewPanel,
+  interruptPanel,
   runEvents = [],
   selectedEventId,
   threadDetailStatus,
@@ -58,7 +58,7 @@ export function GraphWorkspace({
   readonly onThreadChange?: (threadId: string) => void;
   readonly onThreadSelect?: (threadId: string | undefined) => void;
   readonly inputPanel?: ReactNode | undefined;
-  readonly reviewPanel?: ReactNode | undefined;
+  readonly interruptPanel?: ReactNode | undefined;
   readonly runEvents?: readonly DebuggerEvent[];
   readonly selectedEventId?: string | undefined;
   readonly threadDetailStatus?: 'error' | 'loading' | 'ready' | undefined;
@@ -211,7 +211,7 @@ export function GraphWorkspace({
         {...(onThreadChange === undefined ? {} : { onThreadChange })}
         {...(onThreadSelect === undefined ? {} : { onThreadSelect })}
         onViewChange={setRunView}
-        reviewPanel={reviewPanel}
+        interruptPanel={interruptPanel}
         selectedEventId={selectedEventId}
         threadDetailStatus={threadDetailStatus}
         threadId={threadId}

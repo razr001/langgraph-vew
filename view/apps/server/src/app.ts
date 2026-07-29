@@ -23,7 +23,7 @@ import {
   type RunInput,
   type RunService,
 } from './runs/run-service.js';
-import { createReviewService, type ReviewService } from './runs/review-service.js';
+import { createInterruptService, type InterruptService } from './runs/interrupt-service.js';
 import {
   createInMemoryWorkspaceStore,
   parseWorkspaceUpdate,
@@ -39,7 +39,7 @@ export interface AppDependencies {
   readonly connectionStore?: ConnectionStore;
   readonly graphService?: GraphService;
   readonly runService?: RunService;
-  readonly reviewService?: ReviewService;
+  readonly interruptService?: InterruptService;
   readonly threadService?: ThreadService;
   readonly workspaceStore?: WorkspaceStore;
   readonly telemetry?: Telemetry;
@@ -104,9 +104,9 @@ export function buildApp(dependencies: AppDependencies = {}) {
     dependencies.graphService ?? createGraphService({ connectionStore, requestJson });
   const runService =
     dependencies.runService ?? createRunService({ connectionStore, requestJson, requestStream });
-  const reviewService =
-    dependencies.reviewService ??
-    createReviewService({ connectionStore, requestJson, requestStream, telemetry });
+  const interruptService =
+    dependencies.interruptService ??
+    createInterruptService({ connectionStore, requestJson, requestStream, telemetry });
   const threadService =
     dependencies.threadService ?? createThreadService({ connectionStore, requestJson });
   const workspaceStore = dependencies.workspaceStore ?? createInMemoryWorkspaceStore();
@@ -322,27 +322,10 @@ export function buildApp(dependencies: AppDependencies = {}) {
       await relayStream(request, reply, result.value.response, result.value.threadId, telemetry);
     },
   );
-  app.get<{ Params: { connectionId: string; threadId: string } }>(
-    '/api/connections/:connectionId/threads/:threadId/reviews/pending',
-    async (request, reply) => {
-      const result = await reviewService.getPending(
-        request.params.connectionId,
-        request.params.threadId,
-      );
-      if (result.ok) return reply.send({ data: result.value });
-      const statusCode =
-        result.error.code === 'CONNECTION_NOT_FOUND'
-          ? 404
-          : result.error.code === 'CAPABILITY_NOT_SUPPORTED'
-            ? 409
-            : 502;
-      return reply.code(statusCode).send({ error: result.error });
-    },
-  );
   app.post<{ Body: unknown; Params: { connectionId: string; threadId: string } }>(
-    '/api/connections/:connectionId/threads/:threadId/review-responses/stream',
+    '/api/connections/:connectionId/threads/:threadId/interrupts/resume/stream',
     async (request, reply) => {
-      const result = await reviewService.submit(
+      const result = await interruptService.resume(
         request.params.connectionId,
         request.params.threadId,
         request.body,
@@ -351,10 +334,10 @@ export function buildApp(dependencies: AppDependencies = {}) {
         const statusCode =
           result.error.code === 'CONNECTION_NOT_FOUND'
             ? 404
-            : result.error.code === 'REVIEW_INPUT_INVALID'
+            : result.error.code === 'INTERRUPT_INPUT_INVALID'
               ? 422
-              : result.error.code === 'REVIEW_STALE' ||
-                  result.error.code === 'REVIEW_ALREADY_HANDLED' ||
+              : result.error.code === 'INTERRUPT_STALE' ||
+                  result.error.code === 'INTERRUPT_ALREADY_RESUMED' ||
                   result.error.code === 'CAPABILITY_NOT_SUPPORTED'
                 ? 409
                 : 502;

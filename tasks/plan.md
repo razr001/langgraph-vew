@@ -396,3 +396,39 @@ Required/Optional labels, inline expansion, and a Raw JSON alternative.
 
 Implementation of T30-T33 starts after the project owner approves this change
 plan and task checklist.
+
+## Change Plan: Generic Interrupt Resume
+
+### Overview
+
+Replace the approval-specific review flow with LangGraph's generic interrupt
+contract. When a thread is interrupted, the Studio shows the current state,
+one JSON resume editor per pending interrupt, and resumes execution through
+`Command(resume=value)` semantics.
+
+### Architecture Decisions
+
+- Derive pending interrupts from the authoritative thread-state response.
+- Treat interrupt payloads and resume values as opaque JSON; the Studio must
+  not infer approve, edit, reject, or respond actions.
+- Keep the web client, server proxy, and LangGraph transport in separate
+  modules. The server validates checkpoint freshness and maps simultaneous
+  interrupt IDs to their corresponding values.
+- Remove the legacy review endpoint, components, normalization model, and
+  approval-oriented fixtures rather than maintaining two incompatible flows.
+
+### Dependency Graph
+
+```text
+T34 generic interrupt model
+  ├── T35 state tree and resume UI
+  └── T36 resume stream proxy
+       └── T37 regression and browser verification
+```
+
+### Checkpoints
+
+- **After T34-T36:** component and service tests prove opaque JSON handling,
+  stale-checkpoint protection, and simultaneous interrupt mapping.
+- **After T37:** refresh restoration, English/Chinese UI, and the complete
+  browser journey pass without any legacy review request.
