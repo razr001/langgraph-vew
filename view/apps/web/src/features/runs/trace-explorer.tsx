@@ -1,6 +1,6 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
 import { Braces, MessageSquareText } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { TraceDataView } from './trace-data-view.js';
@@ -50,7 +50,7 @@ export function TraceExplorer({
         selectedKey={selection.key}
         turns={turns}
       />
-      <TraceDetails selection={selection} />
+      <TraceDetails key={selection.key} selection={selection} />
     </div>
   );
 }
@@ -97,21 +97,14 @@ function findSelection(turns: readonly TraceTurn[], key: string): TraceSelection
 function TraceDetails({ selection }: { readonly selection: TraceSelection }) {
   const { t } = useTranslation();
   const [activeSection, setActiveSection] = useState<TraceDetailSection>('feedback');
-  const sectionRefs = useRef<Record<TraceDetailSection, HTMLElement | null>>({
-    feedback: null,
-    input: null,
-    output: null,
-    attributes: null,
-  });
-
-  useEffect(() => {
-    setActiveSection('feedback');
-  }, [selection.key]);
-
-  const navigateTo = (section: TraceDetailSection) => {
-    setActiveSection(section);
-    sectionRefs.current[section]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const tabSetId = useId();
+  const tabLabels: Readonly<Record<TraceDetailSection, string>> = {
+    feedback: t('trace.feedback'),
+    input: t('trace.input'),
+    output: t('trace.output'),
+    attributes: t('trace.attributes'),
   };
+  const tabs: readonly TraceDetailSection[] = ['feedback', 'input', 'output', 'attributes'];
 
   return (
     <div className="min-w-0 overflow-y-auto">
@@ -122,70 +115,39 @@ function TraceDetails({ selection }: { readonly selection: TraceSelection }) {
           ID {selection.id}
         </span>
       </header>
-      <nav
+      <div
         aria-label={t('trace.detailNavigation')}
-        className="sticky top-0 z-10 flex gap-1 border-b bg-card px-5 py-2 text-sm text-muted-foreground"
+        className="flex gap-1 border-b px-5 py-2 text-sm text-muted-foreground"
+        role="tablist"
       >
-        {(
-          [
-            ['feedback', t('trace.feedback')],
-            ['input', t('trace.input')],
-            ['output', t('trace.output')],
-            ['attributes', t('trace.attributes')],
-          ] as const
-        ).map(([section, label]) => (
+        {tabs.map((section) => (
           <button
-            aria-current={activeSection === section ? 'true' : undefined}
-            className="rounded px-3 py-1.5 hover:bg-muted/65 hover:text-foreground aria-current:bg-muted aria-current:text-foreground"
+            aria-controls={`${tabSetId}-${section}-panel`}
+            aria-selected={activeSection === section}
+            className="rounded px-3 py-1.5 hover:bg-muted/65 hover:text-foreground aria-selected:bg-muted aria-selected:text-foreground"
+            id={`${tabSetId}-${section}-tab`}
             key={section}
             onClick={() => {
-              navigateTo(section);
+              setActiveSection(section);
             }}
+            role="tab"
             type="button"
           >
-            {label}
+            {tabLabels[section]}
           </button>
         ))}
-      </nav>
-      <div className="space-y-5 p-5">
-        <DetailSection
-          elementRef={(element) => {
-            sectionRefs.current.feedback = element;
-          }}
-          icon={<MessageSquareText aria-hidden="true" className="size-4" />}
-          title={t('trace.feedback')}
-        >
-          <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-            {t('trace.feedbackUnavailable')}
-          </p>
-        </DetailSection>
-        <DetailSection
-          elementRef={(element) => {
-            sectionRefs.current.input = element;
-          }}
-          icon={<MessageSquareText aria-hidden="true" className="size-4" />}
-          title={t('trace.input')}
-        >
-          <TraceDataView value={selection.input} />
-        </DetailSection>
-        <DetailSection
-          elementRef={(element) => {
-            sectionRefs.current.output = element;
-          }}
-          icon={<MessageSquareText aria-hidden="true" className="size-4" />}
-          title={t('trace.output')}
-        >
-          <TraceDataView value={selection.output} />
-        </DetailSection>
-        <DetailSection
-          elementRef={(element) => {
-            sectionRefs.current.attributes = element;
-          }}
-          icon={<Braces aria-hidden="true" className="size-4" />}
-          title={t('trace.attributes')}
-        >
-          <TraceDataView value={selection.attributes} />
-        </DetailSection>
+      </div>
+      <div
+        aria-labelledby={`${tabSetId}-${activeSection}-tab`}
+        className="p-5"
+        id={`${tabSetId}-${activeSection}-panel`}
+        role="tabpanel"
+      >
+        <TraceDetailPanel
+          section={activeSection}
+          selection={selection}
+          title={tabLabels[activeSection]}
+        />
       </div>
     </div>
   );
@@ -193,19 +155,61 @@ function TraceDetails({ selection }: { readonly selection: TraceSelection }) {
 
 type TraceDetailSection = 'feedback' | 'input' | 'output' | 'attributes';
 
+function TraceDetailPanel({
+  section,
+  selection,
+  title,
+}: {
+  readonly section: TraceDetailSection;
+  readonly selection: TraceSelection;
+  readonly title: string;
+}) {
+  const { t } = useTranslation();
+  if (section === 'feedback') {
+    return (
+      <DetailSection
+        icon={<MessageSquareText aria-hidden="true" className="size-4" />}
+        title={title}
+      >
+        <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+          {t('trace.feedbackUnavailable')}
+        </p>
+      </DetailSection>
+    );
+  }
+  const value =
+    section === 'input'
+      ? selection.input
+      : section === 'output'
+        ? selection.output
+        : selection.attributes;
+  return (
+    <DetailSection
+      icon={
+        section === 'attributes' ? (
+          <Braces aria-hidden="true" className="size-4" />
+        ) : (
+          <MessageSquareText aria-hidden="true" className="size-4" />
+        )
+      }
+      title={title}
+    >
+      <TraceDataView value={value} />
+    </DetailSection>
+  );
+}
+
 function DetailSection({
   children,
-  elementRef,
   icon,
   title,
 }: {
   readonly children: ReactNode;
-  readonly elementRef: (element: HTMLElement | null) => void;
   readonly icon: ReactNode;
   readonly title: string;
 }) {
   return (
-    <section className="scroll-mt-14" ref={elementRef}>
+    <section>
       <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold">
         {icon}
         {title}

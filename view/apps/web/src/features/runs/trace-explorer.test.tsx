@@ -7,14 +7,11 @@ import { createI18n } from '@langgraph-view/i18n';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { TraceExplorer } from './trace-explorer.js';
 
-afterEach(() => {
-  cleanup();
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-});
+afterEach(cleanup);
 
 const events: readonly DebuggerEvent[] = [
   {
@@ -145,41 +142,43 @@ describe('TraceExplorer', () => {
     expect(screen.getByRole('button', { name: /^searchcompleted$/u })).toBeVisible();
   });
 
-  it('shows structured input, output, and attributes for the selected span', async () => {
+  it('renders only the selected detail tab for a span', async () => {
     const user = userEvent.setup();
     renderExplorer();
 
     await user.click(screen.getByRole('button', { name: /^searchcompleted$/u }));
 
     expect(screen.getByRole('heading', { name: 'search' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Input' })).toBeVisible();
-    expect(screen.getByText(/current weather San Francisco/u)).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Output' })).toBeVisible();
-    expect(screen.getByText("It's 60 degrees and foggy.")).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Attributes' })).toBeVisible();
     expect(screen.getByText(/ID run-search/u)).toBeVisible();
+    expect(screen.getByRole('tabpanel', { name: 'Feedback' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Input' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Input' }));
+    expect(screen.getByRole('tabpanel', { name: 'Input' })).toBeVisible();
+    expect(screen.getByText(/current weather San Francisco/u)).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Output' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Output' }));
+    expect(screen.getByRole('tabpanel', { name: 'Output' })).toBeVisible();
+    expect(screen.getByText("It's 60 degrees and foggy.")).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Input' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Attributes' }));
+    expect(screen.getByRole('tabpanel', { name: 'Attributes' })).toBeVisible();
     expect(screen.getByText(/on_tool_end/u)).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Output' })).not.toBeInTheDocument();
   });
 
-  it('navigates to input, output, and attributes from the detail shortcuts', async () => {
+  it('resets the detail tab when another span is selected', async () => {
     const user = userEvent.setup();
-    const scrollIntoView = vi.fn();
-    Object.defineProperty(Element.prototype, 'scrollIntoView', {
-      configurable: true,
-      value: scrollIntoView,
-    });
     renderExplorer();
 
-    const input = screen.getByRole('button', { name: 'Input' });
-    const output = screen.getByRole('button', { name: 'Output' });
-    const attributes = screen.getByRole('button', { name: 'Attributes' });
+    await user.click(screen.getByRole('tab', { name: 'Input' }));
+    expect(screen.getByRole('tab', { name: 'Input' })).toHaveAttribute('aria-selected', 'true');
 
-    await user.click(input);
-    expect(input).toHaveAttribute('aria-current', 'true');
-    await user.click(output);
-    expect(output).toHaveAttribute('aria-current', 'true');
-    await user.click(attributes);
-    expect(attributes).toHaveAttribute('aria-current', 'true');
-    expect(scrollIntoView).toHaveBeenCalledTimes(3);
+    await user.click(screen.getByRole('button', { name: /^searchcompleted$/u }));
+
+    expect(screen.getByRole('tab', { name: 'Feedback' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Feedback' })).toBeVisible();
   });
 });

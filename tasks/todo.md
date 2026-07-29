@@ -786,3 +786,65 @@ and document supported behavior and deliberate boundaries.
       conflict handling, and telemetry redaction.
 - [x] `pnpm verify && pnpm test:e2e` passes and `cli/` is unchanged.
 - [ ] Project owner approves the Human-in-the-loop implementation.
+
+## T28: Convert Trace details to exclusive tabs — Complete
+
+**Description:** Replace the current scroll shortcuts with controlled detail
+tabs so Feedback, Input, Output, and Attributes display one panel at a time for
+the selected trace turn or span.
+
+**Acceptance criteria:**
+
+- [x] Every navigation item is a real tab with a visible selected state.
+- [x] Only the active tab panel is rendered; inactive Input, Output, and
+      Attributes payloads are absent from the DOM.
+- [x] Selecting another turn/span resets the detail view to Feedback.
+
+**Verification:**
+
+- [x] RED then GREEN:
+      `pnpm vitest run apps/web/src/features/runs/trace-explorer.test.tsx`
+- [x] `pnpm --filter @langgraph-view/web typecheck`
+- [x] Component check: inactive payload panels are absent from the DOM.
+
+**Dependencies:** T09
+
+**Files likely touched:**
+`view/apps/web/src/features/runs/trace-explorer.tsx`,
+`view/apps/web/src/features/runs/trace-explorer.test.tsx`,
+`view/packages/i18n/src/catalogs.ts`
+
+**Estimated scope:** Small (3 files)
+
+## T29: Verify real-time and historical Trace tab behavior
+
+**Description:** Extend the critical browser journey so both streamed runs and
+historical Threads prove mutually exclusive detail rendering.
+
+**Acceptance criteria:**
+
+- [ ] Chromium verifies Input, Output, and Attributes independently for a live
+      run.
+- [ ] Historical Thread Trace selection uses the same exclusive tab behavior.
+- [ ] No console errors, layout overlap, or regression in Interact and State.
+
+**Verification:**
+
+- [ ] `pnpm test:e2e`
+- [ ] `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
+- [ ] `pnpm verify:cli`
+
+**Dependencies:** T28
+
+**Files likely touched:**
+`view/tests/e2e/debugger.spec.ts`,
+`view/apps/web/src/features/runs/trace-explorer.test.tsx`
+
+**Estimated scope:** Small (2 files)
+
+## Checkpoint G: Trace detail tabs
+
+- [ ] Each tab renders only its matching detail panel.
+- [ ] Live and historical Thread traces pass browser verification.
+- [ ] All quality gates pass and `cli/` remains unchanged.
+- [ ] Project owner approves T28-T29 implementation.

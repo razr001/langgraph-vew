@@ -282,3 +282,56 @@ T22 normalized interrupt contract
 
 Implementation of T22-T27 starts after the project owner approves this change
 plan and its task checklist.
+
+## Change Plan: Trace Detail Tabs
+
+### Overview
+
+Replace the Trace detail shortcut navigation with mutually exclusive detail
+tabs. Selecting Feedback, Input, Output, or Attributes renders only that
+section for the currently selected turn/span. This keeps large payloads and
+multi-turn traces readable without stacking every detail in one scroll area.
+
+### Architecture Decisions
+
+- Keep the selected trace turn/span and the selected detail tab as independent
+  state. Changing a tree selection resets the detail tab to Feedback.
+- Use real tab semantics (`tablist`, `tab`, and `tabpanel`) rather than scroll
+  anchors. Only the active panel remains rendered.
+- Preserve `TraceDataView` as the canonical renderer for Input, Output, and
+  Attributes; no data-shape or API changes are required.
+- Show an explicit local-runtime limitation in the Feedback panel instead of
+  presenting a non-functional control.
+
+### Dependency Graph
+
+```text
+T28 exclusive Trace detail tabs
+  └─ T29 browser and regression verification
+```
+
+### Checkpoints
+
+- **After T28:** component tests prove that each tab renders only its matching
+  section and changing the selected trace item resets to Feedback.
+- **After T29:** real-time and historical Thread traces pass Chromium E2E;
+  large detail payloads do not cause unrelated panels to render.
+
+### Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Hidden panels remain mounted and retain large payload DOM | Medium | Conditionally render exactly one active panel |
+| Tree selection shows a stale tab from the previous span | Medium | Reset the active detail tab on `selection.key` changes |
+| Visual tabs lack actual interaction semantics | Medium | Use native buttons with `role="tab"` and `aria-selected` |
+| Existing tests expect all sections simultaneously | Low | Update assertions to select each tab before checking its content |
+
+### Open Questions
+
+None. The requested behavior is explicit: only the selected detail category is
+visible.
+
+### Approval Gate
+
+Implementation of T28-T29 starts after the project owner approves this change
+plan and task checklist.
