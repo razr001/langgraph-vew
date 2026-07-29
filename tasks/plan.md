@@ -288,20 +288,18 @@ plan and its task checklist.
 ### Overview
 
 Replace the Trace detail shortcut navigation with mutually exclusive detail
-tabs. Selecting Feedback, Input, Output, or Attributes renders only that
+tabs. Selecting Input, Output, or Attributes renders only that
 section for the currently selected turn/span. This keeps large payloads and
 multi-turn traces readable without stacking every detail in one scroll area.
 
 ### Architecture Decisions
 
 - Keep the selected trace turn/span and the selected detail tab as independent
-  state. Changing a tree selection resets the detail tab to Feedback.
+  state. Changing a tree selection resets the detail tab to Input.
 - Use real tab semantics (`tablist`, `tab`, and `tabpanel`) rather than scroll
   anchors. Only the active panel remains rendered.
 - Preserve `TraceDataView` as the canonical renderer for Input, Output, and
   Attributes; no data-shape or API changes are required.
-- Show an explicit local-runtime limitation in the Feedback panel instead of
-  presenting a non-functional control.
 
 ### Dependency Graph
 
@@ -313,7 +311,7 @@ T28 exclusive Trace detail tabs
 ### Checkpoints
 
 - **After T28:** component tests prove that each tab renders only its matching
-  section and changing the selected trace item resets to Feedback.
+  section and changing the selected trace item resets to Input.
 - **After T29:** real-time and historical Thread traces pass Chromium E2E;
   large detail payloads do not cause unrelated panels to render.
 

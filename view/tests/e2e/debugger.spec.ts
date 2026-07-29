@@ -133,8 +133,11 @@ test('switches between historical threads and restores their Interact and Trace 
   await expect(page.getByRole('heading', { name: 'Turns' })).toBeVisible();
   await expect(page.getByText('search', { exact: true }).first()).toBeVisible();
   const historicalTrace = page.getByRole('tabpanel', { name: 'Trace' });
-  await expect(historicalTrace.getByRole('tabpanel', { name: 'Feedback' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Input' }).click();
+  await expect(historicalTrace.getByRole('tab', { name: 'Feedback' })).toHaveCount(0);
+  await expect(historicalTrace.getByRole('tab', { name: 'Input' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(historicalTrace.getByRole('tabpanel', { name: 'Input' })).toContainText(
     'Historical weather question',
   );

@@ -150,10 +150,8 @@ describe('TraceExplorer', () => {
 
     expect(screen.getByRole('heading', { name: 'search' })).toBeVisible();
     expect(screen.getByText(/ID run-search/u)).toBeVisible();
-    expect(screen.getByRole('tabpanel', { name: 'Feedback' })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Input' })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: 'Input' }));
+    expect(screen.queryByRole('tab', { name: 'Feedback' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Input' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tabpanel', { name: 'Input' })).toBeVisible();
     expect(screen.getByText(/current weather San Francisco/u)).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Output' })).not.toBeInTheDocument();
@@ -173,12 +171,12 @@ describe('TraceExplorer', () => {
     const user = userEvent.setup();
     renderExplorer();
 
-    await user.click(screen.getByRole('tab', { name: 'Input' }));
-    expect(screen.getByRole('tab', { name: 'Input' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('tab', { name: 'Output' }));
+    expect(screen.getByRole('tab', { name: 'Output' })).toHaveAttribute('aria-selected', 'true');
 
     await user.click(screen.getByRole('button', { name: /^searchcompleted$/u }));
 
-    expect(screen.getByRole('tab', { name: 'Feedback' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel', { name: 'Feedback' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Input' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Input' })).toBeVisible();
   });
 });

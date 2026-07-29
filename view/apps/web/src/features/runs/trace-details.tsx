@@ -15,16 +15,15 @@ export interface TraceSelection {
   readonly kind: 'graph' | TraceSpan['kind'];
 }
 
-type TraceDetailSection = 'feedback' | 'input' | 'output' | 'attributes';
+type TraceDetailSection = 'input' | 'output' | 'attributes';
 
-const detailTabs: readonly TraceDetailSection[] = ['feedback', 'input', 'output', 'attributes'];
+const detailTabs: readonly TraceDetailSection[] = ['input', 'output', 'attributes'];
 
 export function TraceDetails({ selection }: { readonly selection: TraceSelection }) {
   const { t } = useTranslation();
-  const [activeSection, setActiveSection] = useState<TraceDetailSection>('feedback');
+  const [activeSection, setActiveSection] = useState<TraceDetailSection>('input');
   const tabSetId = useId();
   const tabLabels: Readonly<Record<TraceDetailSection, string>> = {
-    feedback: t('trace.feedback'),
     input: t('trace.input'),
     output: t('trace.output'),
     attributes: t('trace.attributes'),
@@ -86,19 +85,6 @@ function TraceDetailPanel({
   readonly selection: TraceSelection;
   readonly title: string;
 }) {
-  const { t } = useTranslation();
-  if (section === 'feedback') {
-    return (
-      <DetailSection
-        icon={<MessageSquareText aria-hidden="true" className="size-4" />}
-        title={title}
-      >
-        <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-          {t('trace.feedbackUnavailable')}
-        </p>
-      </DetailSection>
-    );
-  }
   const values = {
     input: selection.input,
     output: selection.output,

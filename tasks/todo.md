@@ -790,7 +790,7 @@ and document supported behavior and deliberate boundaries.
 ## T28: Convert Trace details to exclusive tabs — Complete
 
 **Description:** Replace the current scroll shortcuts with controlled detail
-tabs so Feedback, Input, Output, and Attributes display one panel at a time for
+tabs so Input, Output, and Attributes display one panel at a time for
 the selected trace turn or span.
 
 **Acceptance criteria:**
@@ -798,7 +798,7 @@ the selected trace turn or span.
 - [x] Every navigation item is a real tab with a visible selected state.
 - [x] Only the active tab panel is rendered; inactive Input, Output, and
       Attributes payloads are absent from the DOM.
-- [x] Selecting another turn/span resets the detail view to Feedback.
+- [x] Selecting another turn/span resets the detail view to Input.
 
 **Verification:**
 
