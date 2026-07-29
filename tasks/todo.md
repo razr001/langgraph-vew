@@ -683,16 +683,16 @@ editor.
 
 **Acceptance criteria:**
 
-- [ ] Action cards show escaped description, tool name, arguments, and only the
+- [x] Action cards show escaped description, tool name, arguments, and only the
       decisions allowed by the matching review configuration.
-- [ ] Edit preserves the action name and validates edited JSON arguments;
+- [x] Edit preserves the action name and validates edited JSON arguments;
       reject/respond collect the required message; approve changes nothing.
-- [ ] Multiple actions and interrupts cannot be submitted until every item has
+- [x] Multiple actions and interrupts cannot be submitted until every item has
       one valid response in original order.
 
 **Verification:**
 
-- [ ] RED then GREEN:
+- [x] RED then GREEN:
       `pnpm vitest run apps/web/src/features/reviews/review-decisions.test.ts apps/web/src/features/reviews/review-panel.test.tsx`
 - [ ] Manual check: approve, edit, reject, respond, generic JSON, and mixed
       multi-action validation.
