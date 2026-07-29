@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -79,12 +81,18 @@ export function TraceDataView({ value }: { readonly value: unknown }) {
 }
 
 function MessageCard({ value }: { readonly value: Record<string, unknown> }) {
+  const { t } = useTranslation();
   const role = messageRole(value);
   const content = contentText(value.content);
   const toolCalls = Array.isArray(value.tool_calls)
     ? value.tool_calls.filter(isRecord).slice(0, 20)
     : [];
-  const label = role === 'human' ? 'User' : role === 'tool' ? String(value.name ?? 'Tool') : 'AI';
+  const label =
+    role === 'human'
+      ? t('trace.human')
+      : role === 'tool'
+        ? String(value.name ?? t('trace.tool'))
+        : t('trace.ai');
 
   return (
     <div className="rounded-md border bg-card px-3 py-3">
@@ -95,7 +103,7 @@ function MessageCard({ value }: { readonly value: Record<string, unknown> }) {
           className="mt-2 rounded-sm bg-muted/55 px-3 py-2 text-xs"
           key={String(call.id ?? index)}
         >
-          <p className="font-medium">{String(call.name ?? 'Tool call')}</p>
+          <p className="font-medium">{String(call.name ?? t('trace.tool'))}</p>
           {'args' in call ? (
             <pre className="mt-1 overflow-auto font-mono text-xs whitespace-pre-wrap">
               {JSON.stringify(call.args, null, 2)}
