@@ -296,6 +296,39 @@ describe('reduceDebuggerState', () => {
     expect(result.diagnostics).toEqual([]);
   });
 
+  it('accepts new run metadata when an interrupted run continues', () => {
+    const interrupted = [
+      event({ type: 'run.started', runId: 'r1', threadId: 't1' }, 1),
+      event({ type: 'node.started', nodeId: 'review' }, 2),
+      event(
+        {
+          type: 'run.interrupted',
+          interrupts: [
+            {
+              interruptId: 'interrupt-1',
+              value: 'Review',
+              namespace: [],
+              nodeId: 'review',
+            },
+          ],
+          nodeId: 'review',
+        },
+        3,
+      ),
+    ].reduce(reduceDebuggerState, createDebuggerState());
+
+    const resumed = reduceDebuggerState(
+      interrupted,
+      event({ type: 'run.started', runId: 'r2', threadId: 't1' }, 4),
+    );
+
+    expect(resumed.status).toBe('running');
+    expect(resumed.runId).toBe('r2');
+    expect(resumed.nodes.review?.status).toBe('running');
+    expect(resumed.pendingInterrupts).toEqual([]);
+    expect(resumed.diagnostics).toEqual([]);
+  });
+
   it('tracks pending interrupts separately from an optional checkpoint', () => {
     const started = reduceDebuggerState(
       createDebuggerState(),

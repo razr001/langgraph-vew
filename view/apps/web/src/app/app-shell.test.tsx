@@ -16,6 +16,7 @@ afterEach(() => {
   document.documentElement.className = '';
   document.documentElement.lang = 'en';
   localStorage.clear();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -134,5 +135,87 @@ describe('AppShell', () => {
 
     expect(document.documentElement).toHaveClass('dark');
     expect(localStorage.getItem('langgraph-view.theme')).toBe('dark');
+  });
+
+  it('restores the active thread for the same server after reconnecting', async () => {
+    const user = userEvent.setup();
+    sessionStorage.setItem(
+      'langgraph-view.active-session',
+      JSON.stringify({
+        assistantId: 'assistant-1',
+        baseUrl: 'http://127.0.0.1:2024',
+        threadId: 'thread-1',
+      }),
+    );
+    const request = vi.fn((input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === '/api/workspace') {
+        return Promise.resolve(
+          new Response(JSON.stringify({ data: { version: 2, graphLayouts: {}, preferences: {} } })),
+        );
+      }
+      if (url === '/api/connections') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                id: 'connection-1',
+                name: 'local',
+                baseUrl: 'http://127.0.0.1:2024',
+                capabilities: {
+                  discovery: { supported: true, evidence: [] },
+                  streaming: { supported: true, evidence: [] },
+                  interrupt: { supported: true, evidence: [] },
+                  stateUpdate: { supported: true, evidence: [] },
+                  resume: { supported: true, evidence: [] },
+                  replay: { supported: true, evidence: [] },
+                  fork: { supported: true, evidence: [] },
+                },
+              },
+            }),
+            { status: 201 },
+          ),
+        );
+      }
+      if (url === '/api/connections/connection-1/graphs') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: [{ assistantId: 'assistant-1', name: 'Agent' }],
+            }),
+          ),
+        );
+      }
+      if (url.endsWith('/reviews/pending')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ data: { checkpointId: 'cp-1', interrupts: [] } })),
+        );
+      }
+      if (url.endsWith('/checkpoints')) {
+        return Promise.resolve(new Response(JSON.stringify({ data: [] })));
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            data: {
+              nodes: [],
+              edges: [],
+              input: {},
+              state: {},
+            },
+          }),
+        ),
+      );
+    });
+    vi.stubGlobal('fetch', request);
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Connect to server' }));
+
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledWith(
+        '/api/connections/connection-1/threads/thread-1/reviews/pending',
+      );
+    });
   });
 });

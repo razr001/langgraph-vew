@@ -716,19 +716,19 @@ states.
 
 **Acceptance criteria:**
 
-- [ ] An interrupt automatically reveals the review panel without replacing
+- [x] An interrupt automatically reveals the review panel without replacing
       graph, input, timeline, or checkpoint inspection.
-- [ ] Refreshing or reopening the current thread reconstructs pending reviews;
+- [x] Refreshing or reopening the current thread reconstructs pending reviews;
       switching server, graph, or thread clears stale local decisions.
-- [ ] Submit is single-flight, stale/conflict errors preserve the review for
+- [x] Submit is single-flight, stale/conflict errors preserve the review for
       reconciliation, and a successful response streams the resumed run and
       handles a subsequent interrupt.
 
 **Verification:**
 
-- [ ] RED then GREEN:
+- [x] RED then GREEN:
       `pnpm vitest run apps/web/src/features/reviews/review-controller.test.tsx apps/web/src/app/app-shell.test.tsx packages/i18n/src/catalogs.test.ts`
-- [ ] `pnpm --filter @langgraph-view/web typecheck`
+- [x] `pnpm --filter @langgraph-view/web typecheck`
 
 **Dependencies:** T23, T25
 

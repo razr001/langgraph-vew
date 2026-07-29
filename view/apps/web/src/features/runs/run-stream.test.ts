@@ -3,6 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { createRunEventMapper, parseSseFrames } from './run-stream.js';
 
 describe('run stream adapter', () => {
+  it('continues event sequences from the active debugger cursor', () => {
+    const mapper = createRunEventMapper('thread-1', 7);
+
+    expect(
+      mapper.map({
+        event: 'metadata',
+        data: { run_id: 'run-resumed' },
+      }),
+    ).toMatchObject({ sequence: 8, type: 'run.started' });
+  });
+
   it('parses fragmented SSE frames without losing the trailing buffer', () => {
     const parsed = parseSseFrames(
       'event: metadata\ndata: {"run_id":"r1"}\n\nevent: events\ndata: {"event":"on_chain_start"',

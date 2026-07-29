@@ -82,8 +82,14 @@ export function reduceDebuggerState(state: DebuggerState, event: DebuggerEvent):
   const next = applyEnvelope(state, event);
   switch (event.type) {
     case 'run.started':
-      return state.status === 'idle'
-        ? { ...next, status: 'running', runId: event.runId, threadId: event.threadId }
+      return isStatus(state, ['idle', 'interrupted'])
+        ? resumeInterruptedNodes({
+            ...next,
+            status: 'running',
+            runId: event.runId,
+            threadId: event.threadId,
+            pendingInterrupts: [],
+          })
         : illegalTransition(state, event);
     case 'node.started':
       return state.status === 'running'

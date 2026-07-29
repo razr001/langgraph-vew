@@ -40,6 +40,7 @@ export function GraphWorkspace({
   onRunEvent,
   onThreadChange,
   inputPanel,
+  reviewPanel,
   selectedEvent,
   threadId,
 }: {
@@ -51,6 +52,7 @@ export function GraphWorkspace({
   readonly onRunEvent?: (event: DebuggerEvent) => void;
   readonly onThreadChange?: (threadId: string) => void;
   readonly inputPanel?: ReactNode | undefined;
+  readonly reviewPanel?: ReactNode | undefined;
   readonly selectedEvent?: DebuggerEvent | undefined;
   readonly threadId?: string | undefined;
 }) {
@@ -177,6 +179,7 @@ export function GraphWorkspace({
           <h2 className="text-sm font-semibold">{t('inspector.title')}</h2>
         </div>
         <RunInspector event={selectedEvent} />
+        {reviewPanel}
         {connectionId && threadId ? (
           <CheckpointPanel
             {...(assistantId === undefined ? {} : { assistantId })}

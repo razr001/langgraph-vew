@@ -36,8 +36,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-export function createRunEventMapper(threadId: string) {
-  let sequence = 0;
+export function createRunEventMapper(threadId: string, initialSequence = 0) {
+  let sequence = initialSequence;
   let runId = 'pending';
   let activeNodeId = '__interrupt__';
   const seenFrameIds = new Set<string>();

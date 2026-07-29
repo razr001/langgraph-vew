@@ -16,6 +16,12 @@ import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { WorkspaceSidebar } from '../features/workspace/workspace-sidebar.js';
 import { RunComposer } from '../features/runs/run-composer.js';
 import { RunTimeline } from '../features/runs/run-timeline.js';
+import { ReviewController } from '../features/reviews/review-controller.js';
+import {
+  clearActiveReviewSession,
+  readActiveReviewSession,
+  saveActiveReviewSession,
+} from '../features/reviews/review-session.js';
 
 type Theme = 'dark' | 'light';
 
@@ -41,6 +47,8 @@ export function AppShell() {
   const [runEvents, setRunEvents] = useState<readonly DebuggerEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>();
   const [activeThreadId, setActiveThreadId] = useState<string>();
+  const [connectionBaseUrl, setConnectionBaseUrl] = useState<string>();
+  const [restoredAssistantId, setRestoredAssistantId] = useState<string>();
   const selectedEvent = runEvents.find((event) => event.eventId === selectedEventId);
   const activeCheckpointId = debuggerState.checkpoints.at(-1)?.checkpointId;
   const activeNodeId = Object.values(debuggerState.nodes).find(
@@ -48,15 +56,24 @@ export function AppShell() {
   )?.nodeId;
 
   function handleRunEvent(event: DebuggerEvent) {
-    setRunEvents((events) => (event.type === 'run.started' ? [event] : [...events, event]));
-    setSelectedEventId(event.eventId);
-    setDebuggerState((state) =>
-      reduceDebuggerState(event.type === 'run.started' ? createDebuggerState() : state, event),
+    setRunEvents((events) =>
+      event.type === 'run.started' && debuggerState.status !== 'interrupted'
+        ? [event]
+        : [...events, event],
     );
+    setSelectedEventId(event.eventId);
+    setDebuggerState((state) => {
+      const source =
+        event.type === 'run.started' && state.status !== 'interrupted'
+          ? createDebuggerState()
+          : state;
+      return reduceDebuggerState(source, event);
+    });
   }
 
   function resetConnectionWorkspace() {
     setConnectionId(undefined);
+    setConnectionBaseUrl(undefined);
     setCapabilities(undefined);
     setAssistantId(undefined);
     setDebuggerState(createDebuggerState());
@@ -66,6 +83,26 @@ export function AppShell() {
     queryClient.removeQueries({
       predicate: (query) => connectionScopedQueries.has(String(query.queryKey[0])),
     });
+  }
+
+  function handleAssistantChange(nextAssistantId: string | undefined) {
+    setAssistantId(nextAssistantId);
+    if (!nextAssistantId || !activeThreadId) return;
+    if (restoredAssistantId && nextAssistantId === restoredAssistantId) {
+      setRestoredAssistantId(undefined);
+      return;
+    }
+    if (nextAssistantId !== assistantId) {
+      setActiveThreadId(undefined);
+      clearActiveReviewSession();
+    }
+  }
+
+  function handleThreadChange(threadId: string) {
+    setActiveThreadId(threadId);
+    if (connectionBaseUrl && assistantId) {
+      saveActiveReviewSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
+    }
   }
 
   useEffect(() => {
@@ -100,6 +137,16 @@ export function AppShell() {
             onConnected={(connection) => {
               setConnectionId(connection.id);
               setCapabilities(connection.capabilities);
+              setConnectionBaseUrl(connection.baseUrl);
+              const saved = readActiveReviewSession();
+              if (saved?.baseUrl === connection.baseUrl) {
+                setActiveThreadId(saved.threadId);
+                setRestoredAssistantId(saved.assistantId);
+              } else {
+                setActiveThreadId(undefined);
+                setRestoredAssistantId(undefined);
+                clearActiveReviewSession();
+              }
             }}
             onConnecting={resetConnectionWorkspace}
           />
@@ -142,7 +189,7 @@ export function AppShell() {
           capabilities={capabilities}
           connectionId={connectionId}
           nodeStates={debuggerState.nodes}
-          onAssistantChange={setAssistantId}
+          onAssistantChange={handleAssistantChange}
           onNodeSelect={(nodeId) => {
             const event = [...runEvents]
               .reverse()
@@ -150,7 +197,7 @@ export function AppShell() {
             setSelectedEventId(event?.eventId);
           }}
           onRunEvent={handleRunEvent}
-          onThreadChange={setActiveThreadId}
+          onThreadChange={handleThreadChange}
           inputPanel={
             connectionId && assistantId && capabilities ? (
               <RunComposer
@@ -162,11 +209,26 @@ export function AppShell() {
                 debuggerStatus={debuggerState.status}
                 key={`${connectionId}:${assistantId}`}
                 onEvent={handleRunEvent}
-                onThreadChange={setActiveThreadId}
+                onThreadChange={handleThreadChange}
               />
             ) : null
           }
           selectedEvent={selectedEvent}
+          reviewPanel={
+            connectionId &&
+            assistantId &&
+            activeThreadId &&
+            capabilities?.resume.supported ? (
+              <ReviewController
+                assistantId={assistantId}
+                connectionId={connectionId}
+                debuggerCursor={debuggerState.cursor}
+                debuggerStatus={debuggerState.status}
+                onEvent={handleRunEvent}
+                threadId={activeThreadId}
+              />
+            ) : null
+          }
           threadId={activeThreadId}
         />
 
