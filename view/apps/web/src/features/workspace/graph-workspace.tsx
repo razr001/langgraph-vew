@@ -7,7 +7,7 @@ import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 import type { ReactNode } from 'react';
 
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
-import { RunPanel } from '../runs/run-panel.js';
+import { RunPanel, type RunPanelTab } from '../runs/run-panel.js';
 
 const GraphCanvas = lazy(async () => {
   const module = await import('../graphs/graph-canvas.js');
@@ -42,7 +42,6 @@ export function GraphWorkspace({
   inputPanel,
   reviewPanel,
   runEvents = [],
-  selectedEvent,
   selectedEventId,
   threadId,
 }: {
@@ -57,12 +56,12 @@ export function GraphWorkspace({
   readonly inputPanel?: ReactNode | undefined;
   readonly reviewPanel?: ReactNode | undefined;
   readonly runEvents?: readonly DebuggerEvent[];
-  readonly selectedEvent?: DebuggerEvent | undefined;
   readonly selectedEventId?: string | undefined;
   readonly threadId?: string | undefined;
 }) {
   const { t } = useTranslation();
   const [assistantId, setAssistantId] = useState<string>();
+  const [runView, setRunView] = useState<RunPanelTab>('interact');
   const [searchQuery, setSearchQuery] = useState('');
   const assistants = useQuery({
     queryKey: ['graphs', connectionId],
@@ -114,9 +113,19 @@ export function GraphWorkspace({
       : connectionId
         ? t('graph.loading')
         : t('graph.connect');
+  const assistantName =
+    assistants.data?.find((assistant) => assistant.assistantId === assistantId)?.name ??
+    assistantId ??
+    t('trace.graph');
 
   return (
-    <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
+    <div
+      className={`grid min-h-0 grid-cols-1 ${
+        runView === 'trace'
+          ? 'lg:grid-cols-[minmax(22rem,1fr)_minmax(42rem,2fr)]'
+          : 'lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]'
+      }`}
+    >
       <div className="grid min-h-0 grid-rows-[minmax(28rem,1fr)_auto] lg:border-r">
         <section
           aria-label={t('workspace.graphs')}
@@ -185,14 +194,15 @@ export function GraphWorkspace({
       </div>
       <RunPanel
         {...(assistantId === undefined ? {} : { assistantId })}
+        assistantName={assistantName}
         {...(capabilities === undefined ? {} : { capabilities })}
         {...(connectionId === undefined ? {} : { connectionId })}
         events={runEvents}
         {...(onRunEvent === undefined ? {} : { onEvent: onRunEvent })}
         onSelect={onEventSelect ?? (() => undefined)}
         {...(onThreadChange === undefined ? {} : { onThreadChange })}
+        onViewChange={setRunView}
         reviewPanel={reviewPanel}
-        selectedEvent={selectedEvent}
         selectedEventId={selectedEventId}
         threadId={threadId}
       />

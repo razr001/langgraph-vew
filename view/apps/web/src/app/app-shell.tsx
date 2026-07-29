@@ -47,7 +47,6 @@ export function AppShell() {
   const [activeThreadId, setActiveThreadId] = useState<string>();
   const [connectionBaseUrl, setConnectionBaseUrl] = useState<string>();
   const [restoredAssistantId, setRestoredAssistantId] = useState<string>();
-  const selectedEvent = runEvents.find((event) => event.eventId === selectedEventId);
   const activeCheckpointId = debuggerState.checkpoints.at(-1)?.checkpointId;
   const activeNodeId = Object.values(debuggerState.nodes).find(
     (node) => node.status === 'running' || node.status === 'interrupted',
@@ -207,7 +206,6 @@ export function AppShell() {
               />
             ) : null
           }
-          selectedEvent={selectedEvent}
           reviewPanel={
             connectionId && assistantId && activeThreadId && capabilities?.resume.supported ? (
               <ReviewController

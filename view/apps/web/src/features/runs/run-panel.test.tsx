@@ -27,6 +27,10 @@ const events: readonly DebuggerEvent[] = [
     sequence: 2,
     nodeId: '__start__',
     payload: {
+      event: 'on_chain_start',
+      name: 'weather_agent',
+      run_id: 'run-1',
+      parent_ids: [],
       data: {
         input: {
           messages: [{ type: 'human', content: 'what is the weather in sf' }],
@@ -40,9 +44,9 @@ function renderPanel() {
   return render(
     <I18nextProvider i18n={createI18n()}>
       <RunPanel
+        assistantName="weather_agent"
         events={events}
         onSelect={() => undefined}
-        selectedEvent={events[1]}
         selectedEventId="event-2"
         threadId="thread-1"
       />
@@ -60,14 +64,19 @@ describe('RunPanel', () => {
     expect(screen.queryByText('Event payload')).not.toBeInTheDocument();
   });
 
-  it('keeps raw events in the secondary Trace view', async () => {
+  it('shows the structured call tree in Trace and keeps state separate', async () => {
     const user = userEvent.setup();
     renderPanel();
 
     await user.click(screen.getByRole('tab', { name: 'Trace' }));
 
     expect(screen.getByRole('tab', { name: 'Trace' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Event payload')).toBeVisible();
-    expect(screen.getByText('Timeline')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Turns' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'weather_agent' })).toBeVisible();
+    expect(screen.queryByText('Event payload')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'State' }));
+    expect(screen.getByRole('tab', { name: 'State' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('heading', { name: 'Turns' })).not.toBeInTheDocument();
   });
 });

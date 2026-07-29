@@ -5,38 +5,43 @@ import { useTranslation } from 'react-i18next';
 
 import { CheckpointPanel } from '../debugger/checkpoint-panel.js';
 import { InteractionTrace } from './interaction-trace.js';
-import { RunInspector } from './run-inspector.js';
-import { RunTimeline } from './run-timeline.js';
+import { TraceExplorer } from './trace-explorer.js';
 
-type RunPanelTab = 'interact' | 'trace';
+export type RunPanelTab = 'interact' | 'trace' | 'state';
 
 export function RunPanel({
   assistantId,
+  assistantName,
   capabilities,
   connectionId,
   events,
   onEvent,
   onSelect,
   onThreadChange,
+  onViewChange,
   reviewPanel,
-  selectedEvent,
   selectedEventId,
   threadId,
 }: {
   readonly assistantId?: string | undefined;
+  readonly assistantName: string;
   readonly capabilities?: CapabilitySet | undefined;
   readonly connectionId?: string | undefined;
   readonly events: readonly DebuggerEvent[];
   readonly onEvent?: (event: DebuggerEvent) => void;
   readonly onSelect: (eventId: string) => void;
   readonly onThreadChange?: (threadId: string) => void;
+  readonly onViewChange?: (tab: RunPanelTab) => void;
   readonly reviewPanel?: ReactNode | undefined;
-  readonly selectedEvent?: DebuggerEvent | undefined;
   readonly selectedEventId?: string | undefined;
   readonly threadId?: string | undefined;
 }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<RunPanelTab>('interact');
+  const selectTab = (nextTab: RunPanelTab) => {
+    setTab(nextTab);
+    onViewChange?.(nextTab);
+  };
 
   return (
     <aside
@@ -56,14 +61,21 @@ export function RunPanel({
             active={tab === 'interact'}
             label={t('trace.interact')}
             onClick={() => {
-              setTab('interact');
+              selectTab('interact');
             }}
           />
           <TabButton
             active={tab === 'trace'}
             label={t('trace.details')}
             onClick={() => {
-              setTab('trace');
+              selectTab('trace');
+            }}
+          />
+          <TabButton
+            active={tab === 'state'}
+            label={t('trace.state')}
+            onClick={() => {
+              selectTab('state');
             }}
           />
         </div>
@@ -75,10 +87,17 @@ export function RunPanel({
             {reviewPanel}
             <InteractionTrace events={events} onSelect={onSelect} />
           </div>
-        ) : (
+        ) : tab === 'trace' ? (
           <div aria-label={t('trace.details')} role="tabpanel">
-            <RunTimeline events={events} onSelect={onSelect} selectedEventId={selectedEventId} />
-            <RunInspector event={selectedEvent} />
+            <TraceExplorer
+              assistantName={assistantName}
+              events={events}
+              onSelect={onSelect}
+              selectedEventId={selectedEventId}
+            />
+          </div>
+        ) : (
+          <div aria-label={t('trace.state')} role="tabpanel">
             {connectionId && threadId ? (
               <CheckpointPanel
                 {...(assistantId === undefined ? {} : { assistantId })}
