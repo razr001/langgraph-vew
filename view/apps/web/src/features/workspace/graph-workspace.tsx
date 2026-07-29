@@ -141,7 +141,7 @@ export function GraphWorkspace({
                 />
                 <input
                   aria-label={t('toolbar.search')}
-                  className="field-input w-40 bg-card pl-8 sm:w-48"
+                  className="field-input field-input-leading-icon w-40 bg-card sm:w-48"
                   onChange={(event) => {
                     setSearchQuery(event.target.value);
                   }}

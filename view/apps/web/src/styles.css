@@ -215,6 +215,10 @@
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 25%, transparent);
 }
 
+.field-input.field-input-leading-icon {
+  padding-left: 2rem;
+}
+
 .graph-grid {
   background-image:
     linear-gradient(

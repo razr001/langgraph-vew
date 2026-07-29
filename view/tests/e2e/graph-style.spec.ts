@@ -18,5 +18,7 @@ test('renders LangGraph nodes and branches with Studio visual semantics', async 
   await expect(page.locator('.graph-edge-conditional')).toHaveCount(2);
   await expect(page.locator('.graph-edge-tool')).toHaveCount(1);
   await expect(page.locator('.react-flow__minimap')).toBeHidden();
+  const search = page.getByRole('searchbox', { name: 'Search graph' });
+  expect(await search.evaluate((element) => getComputedStyle(element).paddingLeft)).toBe('32px');
   expect(consoleProblems).toEqual([]);
 });
