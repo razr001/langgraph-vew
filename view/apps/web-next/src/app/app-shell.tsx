@@ -1,14 +1,13 @@
 'use client';
 
-import type { Assistant } from '@langgraph-view/langgraph-client';
 import { Button } from '@langgraph-view/ui';
-import { useQuery } from '@tanstack/react-query';
 import { Languages, Moon, Sun, Waypoints } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConnectionAddressBar } from '../features/connections/connection-address-bar';
 import type { ConnectedServer } from '../features/connections/connection-api';
+import { GraphWorkspace } from '../features/workspace/graph-workspace';
 
 type Theme = 'dark' | 'light';
 
@@ -51,19 +50,9 @@ export function AppShell() {
     }).catch(() => undefined);
   }
 
-  const graphs = useQuery({
-    queryKey: ['graphs', connection?.id],
-    queryFn: async () => {
-      const response = await fetch(`/api/connections/${connection?.id ?? ''}/graphs`);
-      if (!response.ok) throw new Error('GRAPHS_FAILED');
-      return ((await response.json()) as { data: readonly Assistant[] }).data;
-    },
-    enabled: connection !== undefined,
-  });
-
   return (
-    <div className="min-h-dvh bg-background text-card-foreground">
-      <main className="grid min-h-dvh min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]">
+    <div className="min-h-dvh bg-background text-card-foreground lg:h-dvh lg:overflow-hidden">
+      <main className="grid min-h-dvh min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] lg:h-dvh lg:min-h-0 lg:overflow-hidden">
         <header className="flex h-14 items-center gap-3 border-b bg-card px-3 sm:px-4">
           <Waypoints aria-hidden="true" className="size-5 text-primary md:hidden" />
           <h1 className="sr-only">{t('app.name')}</h1>
@@ -103,34 +92,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <section className="min-h-0 min-w-0 overflow-auto p-4">
-          {connection ? (
-            <div className="mx-auto max-w-2xl space-y-3">
-              <h2 className="text-sm font-semibold text-muted-foreground">{t('graph.select')}</h2>
-              {graphs.isPending ? (
-                <p className="text-sm text-muted-foreground">{t('graph.loading')}</p>
-              ) : null}
-              {graphs.isError ? <p className="text-sm text-red-600">{t('graph.error')}</p> : null}
-              <ul className="divide-y rounded-md border">
-                {graphs.data?.map((assistant) => (
-                  <li
-                    className="flex items-center justify-between gap-3 px-3 py-2"
-                    key={assistant.assistantId}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{assistant.name}</span>
-                      <span className="block truncate font-mono text-xs text-muted-foreground">
-                        {assistant.graphId}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="mx-auto max-w-2xl text-sm text-muted-foreground">{t('graph.connect')}</p>
-          )}
-        </section>
+        <GraphWorkspace connectionId={connection?.id} />
       </main>
     </div>
   );
