@@ -146,7 +146,7 @@ export function ConnectionAddressBar({
               <span>{t('connection.connected')}</span>
               {hasLimitedCapabilities ? (
                 <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
-                  <span aria-hidden="true">路</span>
+                  <span aria-hidden="true">·</span>
                   <span>{t('connection.capabilities.limited')}</span>
                 </span>
               ) : null}

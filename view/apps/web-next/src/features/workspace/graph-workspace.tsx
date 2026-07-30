@@ -1,10 +1,10 @@
 'use client';
 
-import type { NodeExecutionState } from '@langgraph-view/debugger-core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { DebuggerEvent, NodeExecutionState } from '@langgraph-view/debugger-core';
 import {
   Input,
   Select,
@@ -13,9 +13,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@langgraph-view/ui';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { clearBreakpoint, toggleBreakpoint, type BreakpointKind } from '../graphs/breakpoint-model';
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout';
+import { RunPanel, type RunPanelTab } from '../runs/run-panel';
+import { WorkspaceSplitHandle } from './workspace-split-handle';
+import {
+  DEFAULT_WORKSPACE_SPLITS,
+  parseWorkspaceSplitPreferences,
+  type WorkspaceSplitMode,
+  type WorkspaceSplitPreferences,
+} from './workspace-split';
+
+const WORKSPACE_SPLIT_STORAGE_KEY = 'langgraph-view.workspace-split';
 
 const GraphCanvas = lazy(async () => {
   const module = await import('../graphs/graph-canvas');
@@ -45,17 +56,42 @@ export function GraphWorkspace({
   connectionId,
   nodeStates = {},
   onAssistantChange,
+  onEventSelect,
   onNodeSelect,
+  onThreadSelect,
+  inputPanel,
+  interruptPanel,
+  historicalState,
+  runEvents = [],
+  selectedEventId,
+  threadDetailStatus,
+  threadId,
 }: {
   readonly canBreakpoint?: boolean | undefined;
   readonly connectionId?: string | undefined;
   readonly nodeStates?: Readonly<Record<string, NodeExecutionState>>;
   readonly onAssistantChange?: (assistantId: string | undefined) => void;
+  readonly onEventSelect?: (eventId: string) => void;
   readonly onNodeSelect?: (nodeId: string) => void;
+  readonly onThreadSelect?: (threadId: string | undefined) => void;
+  readonly inputPanel?: ReactNode | undefined;
+  readonly interruptPanel?: ReactNode | undefined;
+  readonly historicalState?: unknown;
+  readonly runEvents?: readonly DebuggerEvent[];
+  readonly selectedEventId?: string | undefined;
+  readonly threadDetailStatus?: 'error' | 'loading' | 'ready' | undefined;
+  readonly threadId?: string | undefined;
 }) {
   const { t } = useTranslation();
   const [assistantId, setAssistantId] = useState<string>();
+  const [runView, setRunView] = useState<RunPanelTab>('interact');
+  const [splitPreferences, setSplitPreferences] = useState<WorkspaceSplitPreferences>(() =>
+    typeof window === 'undefined'
+      ? {}
+      : parseWorkspaceSplitPreferences(window.localStorage.getItem(WORKSPACE_SPLIT_STORAGE_KEY)),
+  );
   const [searchQuery, setSearchQuery] = useState('');
+  const splitContainerRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const assistants = useQuery({
     queryKey: ['graphs', connectionId],
@@ -69,6 +105,9 @@ export function GraphWorkspace({
   useEffect(() => {
     onAssistantChange?.(assistantId);
   }, [assistantId, onAssistantChange]);
+  useEffect(() => {
+    window.localStorage.setItem(WORKSPACE_SPLIT_STORAGE_KEY, JSON.stringify(splitPreferences));
+  }, [splitPreferences]);
 
   const topology = useQuery({
     queryKey: ['graph-topology', connectionId, assistantId],
@@ -142,76 +181,116 @@ export function GraphWorkspace({
       : connectionId
         ? t('graph.loading')
         : t('graph.connect');
+  const selectedAssistant = assistants.data?.find(
+    (assistant) => assistant.assistantId === assistantId,
+  );
+  const assistantName = selectedAssistant?.name ?? assistantId ?? t('trace.graph');
+  const splitMode: WorkspaceSplitMode = runView === 'trace' ? 'trace' : 'standard';
+  const splitPercentage = splitPreferences[splitMode] ?? DEFAULT_WORKSPACE_SPLITS[splitMode];
+  const updateSplit = (percentage: number) => {
+    setSplitPreferences((current) => ({ ...current, [splitMode]: percentage }));
+  };
 
   return (
     <div
-      className="grid min-h-0 grid-cols-1 grid-rows-1 lg:overflow-hidden"
-      data-testid="graph-workspace"
+      className="workspace-split-layout grid min-h-0 grid-cols-1 lg:overflow-hidden"
+      ref={splitContainerRef}
+      style={{ '--workspace-left-width': `${String(splitPercentage)}%` } as CSSProperties}
     >
-      <section
-        aria-label={t('workspace.graphs')}
-        className="relative min-h-[28rem] overflow-hidden bg-muted/35 lg:min-h-0"
+      <div
+        className="grid min-h-0 min-w-0 grid-rows-[minmax(28rem,1fr)_auto] lg:grid-rows-[minmax(20rem,1fr)_minmax(0,1fr)] lg:overflow-hidden"
+        data-testid="graph-workspace-pane"
       >
-        {assistants.data?.length ? (
-          <div className="absolute inset-x-3 top-3 z-10 flex gap-3">
-            <div className="min-w-0 flex-1 sm:max-w-52">
-              <Select
-                onValueChange={(value) => {
-                  setAssistantId(value);
+        <section
+          aria-label={t('workspace.graphs')}
+          className="relative min-h-[28rem] overflow-hidden bg-muted/35 lg:min-h-0"
+        >
+          {assistants.data?.length ? (
+            <>
+              <div className="absolute inset-x-3 top-3 z-10 flex gap-3">
+                <div className="min-w-0 flex-1 sm:max-w-52">
+                  <Select
+                    onValueChange={(value) => {
+                      setAssistantId(value);
+                    }}
+                    {...(assistantId === undefined ? {} : { value: assistantId })}
+                  >
+                    <SelectTrigger aria-label={t('graph.select')}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {assistants.data.map((assistant) => (
+                        <SelectItem key={assistant.assistantId} value={assistant.assistantId}>
+                          {assistant.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-48">
+                  <span className="sr-only">{t('toolbar.search')}</span>
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+                  />
+                  <Input
+                    aria-label={t('toolbar.search')}
+                    className="bg-card pl-8"
+                    onChange={(event) => {
+                      setSearchQuery(event.target.value);
+                    }}
+                    placeholder={t('toolbar.search')}
+                    type="search"
+                    value={searchQuery}
+                  />
+                </label>
+              </div>
+            </>
+          ) : null}
+          {graph.nodes.length ? (
+            <Suspense fallback={<CanvasMessage message={t('graph.loading')} />}>
+              <GraphCanvas
+                edges={graph.edges}
+                nodes={graph.nodes}
+                onLayoutChange={(layout) => {
+                  if (!assistantId) return;
+                  void fetch(`/api/workspace/layouts/${encodeURIComponent(assistantId)}`, {
+                    method: 'PUT',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify(layout),
+                  });
                 }}
-                {...(assistantId === undefined ? {} : { value: assistantId })}
-              >
-                <SelectTrigger aria-label={t('graph.select')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {assistants.data.map((assistant) => (
-                    <SelectItem key={assistant.assistantId} value={assistant.assistantId}>
-                      {assistant.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-48">
-              <span className="sr-only">{t('toolbar.search')}</span>
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+                onNodeSelect={onNodeSelect}
               />
-              <Input
-                aria-label={t('toolbar.search')}
-                className="bg-card pl-8"
-                onChange={(event) => {
-                  setSearchQuery(event.target.value);
-                }}
-                placeholder={t('toolbar.search')}
-                type="search"
-                value={searchQuery}
-              />
-            </label>
-          </div>
-        ) : null}
-        {graph.nodes.length ? (
-          <Suspense fallback={<CanvasMessage message={t('graph.loading')} />}>
-            <GraphCanvas
-              edges={graph.edges}
-              nodes={graph.nodes}
-              onLayoutChange={(layout) => {
-                if (!assistantId) return;
-                void fetch(`/api/workspace/layouts/${encodeURIComponent(assistantId)}`, {
-                  method: 'PUT',
-                  headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify(layout),
-                });
-              }}
-              onNodeSelect={onNodeSelect}
-            />
-          </Suspense>
-        ) : (
-          <CanvasMessage message={message} />
-        )}
-      </section>
+            </Suspense>
+          ) : (
+            <CanvasMessage message={message} />
+          )}
+        </section>
+        {inputPanel}
+      </div>
+      <WorkspaceSplitHandle
+        containerRef={splitContainerRef}
+        label={t('workspace.resizePanels')}
+        onChange={updateSplit}
+        percentage={splitPercentage}
+      />
+      <RunPanel
+        {...(selectedAssistant?.graphId === undefined
+          ? {}
+          : { assistantGraphId: selectedAssistant.graphId })}
+        assistantName={assistantName}
+        {...(connectionId === undefined ? {} : { connectionId })}
+        events={runEvents}
+        historicalState={historicalState}
+        onSelect={onEventSelect ?? (() => undefined)}
+        {...(onThreadSelect === undefined ? {} : { onThreadSelect })}
+        onViewChange={setRunView}
+        interruptPanel={interruptPanel}
+        selectedEventId={selectedEventId}
+        threadDetailStatus={threadDetailStatus}
+        threadId={threadId}
+      />
     </div>
   );
 }

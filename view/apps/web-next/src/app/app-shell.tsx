@@ -1,20 +1,199 @@
 'use client';
 
 import { Button } from '@langgraph-view/ui';
+import {
+  createDebuggerState,
+  reduceDebuggerState,
+  type DebuggerEvent,
+  type DebuggerState,
+} from '@langgraph-view/debugger-core';
+import type { CapabilitySet, ThreadState } from '@langgraph-view/langgraph-client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Languages, Moon, Sun, Waypoints } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConnectionAddressBar } from '../features/connections/connection-address-bar';
-import type { ConnectedServer } from '../features/connections/connection-api';
+import { toInterruptLists, type BreakpointKind } from '../features/graphs/breakpoint-model';
+import { deriveThreadNodeStates } from '../features/graphs/graph-node-state';
 import { GraphWorkspace } from '../features/workspace/graph-workspace';
+import { RunComposer } from '../features/runs/run-composer';
+import { isLiveRunSparse, selectVisibleRunEvents } from '../features/runs/live-run-trace';
+import { buildHistoricalThreadEvents } from '../features/threads/historical-thread-events';
+import {
+  buildHistoricalCheckpointEvents,
+  type HistoricalCheckpoint,
+} from '../features/threads/historical-checkpoint-events';
 
 type Theme = 'dark' | 'light';
+const INTERRUPT_STATE_REFRESH_INTERVAL_MS = 500;
+
+const connectionScopedQueries = new Set([
+  'checkpoints',
+  'graph-schema',
+  'graph-topology',
+  'graphs',
+  'thread-state',
+  'threads',
+]);
 
 export function AppShell() {
   const { i18n, t } = useTranslation();
+  const queryClient = useQueryClient();
   const [theme, setTheme] = useState<Theme>('light');
-  const [connection, setConnection] = useState<ConnectedServer>();
+  const [connectionId, setConnectionId] = useState<string>();
+  const [capabilities, setCapabilities] = useState<CapabilitySet>();
+  const [assistantId, setAssistantId] = useState<string>();
+  const [debuggerState, setDebuggerState] = useState<DebuggerState>(createDebuggerState);
+  const [runEvents, setRunEvents] = useState<readonly DebuggerEvent[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState<string>();
+  const [activeThreadId, setActiveThreadId] = useState<string>();
+  const liveThreadId = [...runEvents]
+    .reverse()
+    .find((event) => event.type === 'run.started')?.threadId;
+  const isHistoricalThread = activeThreadId !== undefined && activeThreadId !== liveThreadId;
+  const workspace = useQuery({
+    queryKey: ['workspace'],
+    queryFn: async () => {
+      const response = await fetch('/api/workspace');
+      if (!response.ok) throw new Error('WORKSPACE_FAILED');
+      return (
+        (await response.json()) as {
+          data: { graphBreakpoints?: Record<string, Record<string, BreakpointKind>> };
+        }
+      ).data;
+    },
+  });
+  const breakpointLists = toInterruptLists(
+    assistantId ? (workspace.data?.graphBreakpoints?.[assistantId] ?? {}) : {},
+  );
+  const hasBreakpoints =
+    breakpointLists.interruptBefore.length > 0 || breakpointLists.interruptAfter.length > 0;
+  const liveRunSparse = isLiveRunSparse({
+    runEvents,
+    status: debuggerState.status,
+    hasBreakpoints,
+  });
+  const threadState = useQuery({
+    queryKey: ['thread-state', connectionId, activeThreadId],
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/connections/${connectionId ?? ''}/threads/${activeThreadId ?? ''}/state`,
+      );
+      if (!response.ok) throw new Error('THREAD_STATE_FAILED');
+      return ((await response.json()) as { data: ThreadState }).data;
+    },
+    enabled: connectionId !== undefined && activeThreadId !== undefined,
+    refetchInterval: (query) => {
+      if (debuggerState.status === 'running') {
+        return liveRunSparse ? INTERRUPT_STATE_REFRESH_INTERVAL_MS : false;
+      }
+      if (debuggerState.status === 'interrupted') {
+        return query.state.data ? false : INTERRUPT_STATE_REFRESH_INTERVAL_MS;
+      }
+      return false;
+    },
+  });
+  const threadHistory = useQuery({
+    queryKey: ['checkpoints', connectionId, activeThreadId],
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/connections/${connectionId ?? ''}/threads/${activeThreadId ?? ''}/checkpoints`,
+      );
+      if (!response.ok) throw new Error('CHECKPOINTS_FAILED');
+      return ((await response.json()) as { data: readonly HistoricalCheckpoint[] }).data;
+    },
+    enabled: connectionId !== undefined && isHistoricalThread,
+  });
+  const historicalEvents = useMemo(() => {
+    if (!activeThreadId || !threadState.data) return [];
+    const stateEvents = buildHistoricalThreadEvents(activeThreadId, threadState.data.values);
+    const hasMessageSteps = stateEvents.some(
+      (event) => 'nodeId' in event && (event.nodeId === 'agent' || event.nodeId === 'tools'),
+    );
+    return !hasMessageSteps && threadHistory.data?.length
+      ? buildHistoricalCheckpointEvents(activeThreadId, threadHistory.data)
+      : stateEvents;
+  }, [activeThreadId, threadHistory.data, threadState.data]);
+  const graphNodeStates = useMemo(() => {
+    if (
+      debuggerState.status === 'idle' ||
+      (debuggerState.status === 'interrupted' && debuggerState.pendingInterrupts.length === 0) ||
+      (debuggerState.status === 'running' && liveRunSparse)
+    ) {
+      return deriveThreadNodeStates(threadState.data, debuggerState.status === 'interrupted');
+    }
+    return debuggerState.nodes;
+  }, [
+    debuggerState.nodes,
+    debuggerState.pendingInterrupts.length,
+    debuggerState.status,
+    liveRunSparse,
+    threadState.data,
+  ]);
+  const visibleRunEvents = selectVisibleRunEvents({
+    activeThreadId,
+    liveThreadId,
+    runEvents,
+    historicalEvents,
+    liveRunSparse,
+  });
+  const threadDetailStatus = isHistoricalThread
+    ? threadState.isPending || threadHistory.isPending
+      ? 'loading'
+      : threadState.isError
+        ? 'error'
+        : 'ready'
+    : 'ready';
+
+  function handleRunEvent(event: DebuggerEvent) {
+    setRunEvents((events) =>
+      event.type === 'run.started' && event.sequence === 1 ? [event] : [...events, event],
+    );
+    setSelectedEventId(event.eventId);
+    setDebuggerState((state) => {
+      const source =
+        event.type === 'run.started' && event.sequence === 1 ? createDebuggerState() : state;
+      return reduceDebuggerState(source, event);
+    });
+    if (
+      event.type === 'run.completed' ||
+      event.type === 'run.failed' ||
+      event.type === 'run.interrupted'
+    ) {
+      void queryClient.invalidateQueries({ queryKey: ['threads', connectionId] });
+      void queryClient.invalidateQueries({ queryKey: ['thread-state', connectionId] });
+    }
+  }
+
+  function resetConnectionWorkspace() {
+    setConnectionId(undefined);
+    setCapabilities(undefined);
+    setAssistantId(undefined);
+    setDebuggerState(createDebuggerState());
+    setRunEvents([]);
+    setSelectedEventId(undefined);
+    setActiveThreadId(undefined);
+    queryClient.removeQueries({
+      predicate: (query) => connectionScopedQueries.has(String(query.queryKey[0])),
+    });
+  }
+
+  function handleAssistantChange(nextAssistantId: string | undefined) {
+    setAssistantId(nextAssistantId);
+    if (!nextAssistantId || !activeThreadId) return;
+    setActiveThreadId(undefined);
+  }
+
+  function handleThreadChange(threadId: string) {
+    setActiveThreadId(threadId);
+  }
+
+  function handleThreadSelect(threadId: string | undefined) {
+    setActiveThreadId(threadId);
+    setDebuggerState(createDebuggerState());
+    setSelectedEventId(undefined);
+  }
 
   useEffect(() => {
     const saved = localStorage.getItem('langgraph-view.theme');
@@ -57,12 +236,11 @@ export function AppShell() {
           <Waypoints aria-hidden="true" className="size-5 text-primary md:hidden" />
           <h1 className="sr-only">{t('app.name')}</h1>
           <ConnectionAddressBar
-            onConnected={(next) => {
-              setConnection(next);
+            onConnected={(connection) => {
+              setConnectionId(connection.id);
+              setCapabilities(connection.capabilities);
             }}
-            onConnecting={() => {
-              setConnection(undefined);
-            }}
+            onConnecting={resetConnectionWorkspace}
           />
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button
@@ -92,7 +270,39 @@ export function AppShell() {
           </div>
         </header>
 
-        <GraphWorkspace connectionId={connection?.id} />
+        <GraphWorkspace
+          canBreakpoint={capabilities?.interrupt.supported ?? false}
+          connectionId={connectionId}
+          historicalState={
+            activeThreadId && activeThreadId !== liveThreadId ? threadState.data?.values : undefined
+          }
+          nodeStates={graphNodeStates}
+          onAssistantChange={handleAssistantChange}
+          onEventSelect={setSelectedEventId}
+          onNodeSelect={(nodeId) => {
+            const event = [...runEvents]
+              .reverse()
+              .find((candidate) => 'nodeId' in candidate && candidate.nodeId === nodeId);
+            setSelectedEventId(event?.eventId);
+          }}
+          onThreadSelect={handleThreadSelect}
+          inputPanel={
+            connectionId && assistantId && capabilities ? (
+              <RunComposer
+                assistantId={assistantId}
+                connectionId={connectionId}
+                key={`${connectionId}:${assistantId}`}
+                onEvent={handleRunEvent}
+                onThreadChange={handleThreadChange}
+                selectedThreadId={activeThreadId}
+              />
+            ) : null
+          }
+          runEvents={visibleRunEvents}
+          selectedEventId={selectedEventId}
+          threadId={activeThreadId}
+          threadDetailStatus={threadDetailStatus}
+        />
       </main>
     </div>
   );
