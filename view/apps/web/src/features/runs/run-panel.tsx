@@ -1,5 +1,4 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
-import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,16 +10,12 @@ import { TraceExplorer } from './trace-explorer.js';
 export type RunPanelTab = 'interact' | 'trace' | 'state';
 
 export function RunPanel({
-  assistantId,
   assistantGraphId,
   assistantName,
-  capabilities,
   connectionId,
   events,
   historicalState,
-  onEvent,
   onSelect,
-  onThreadChange,
   onThreadSelect,
   onViewChange,
   interruptPanel,
@@ -28,16 +23,12 @@ export function RunPanel({
   threadDetailStatus = 'ready',
   threadId,
 }: {
-  readonly assistantId?: string | undefined;
   readonly assistantGraphId?: string | undefined;
   readonly assistantName: string;
-  readonly capabilities?: CapabilitySet | undefined;
   readonly connectionId?: string | undefined;
   readonly events: readonly DebuggerEvent[];
   readonly historicalState?: unknown;
-  readonly onEvent?: (event: DebuggerEvent) => void;
   readonly onSelect: (eventId: string) => void;
-  readonly onThreadChange?: (threadId: string) => void;
   readonly onThreadSelect?: (threadId: string | undefined) => void;
   readonly onViewChange?: (tab: RunPanelTab) => void;
   readonly interruptPanel?: ReactNode | undefined;
@@ -105,7 +96,6 @@ export function RunPanel({
           <ThreadDetailNotice status={threadDetailStatus} />
         ) : tab === 'interact' ? (
           <div aria-label={t('trace.interact')} role="tabpanel">
-            {interruptPanel}
             <InteractionTrace
               events={events}
               historicalState={historicalState}
@@ -124,18 +114,14 @@ export function RunPanel({
         ) : (
           <div aria-label={t('trace.state')} role="tabpanel">
             {connectionId && threadId ? (
-              <CheckpointPanel
-                {...(assistantId === undefined ? {} : { assistantId })}
-                {...(capabilities === undefined ? {} : { capabilities })}
-                connectionId={connectionId}
-                {...(onEvent === undefined ? {} : { onEvent })}
-                {...(onThreadChange === undefined ? {} : { onThreadChange })}
-                threadId={threadId}
-              />
+              <CheckpointPanel connectionId={connectionId} threadId={threadId} />
             ) : null}
           </div>
         )}
       </div>
+      {tab === 'interact' && threadDetailStatus === 'ready' && interruptPanel ? (
+        <div className="shrink-0">{interruptPanel}</div>
+      ) : null}
     </aside>
   );
 }

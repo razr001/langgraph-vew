@@ -1,35 +1,24 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
-import type { DebuggerStatus } from '@langgraph-view/debugger-core';
-import type { CapabilitySet, GraphSchema } from '@langgraph-view/langgraph-client';
+import type { GraphSchema } from '@langgraph-view/langgraph-client';
 import { Button } from '@langgraph-view/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { toInterruptLists, type BreakpointKind } from '../graphs/breakpoint-model';
 import { createRunEventMapper, parseSseFrames } from './run-stream.js';
 import { retryStream } from './stream-recovery.js';
 import { RunInputEditor } from './run-input-editor.js';
-import { DebugToolbar } from '../debugger/debug-toolbar.js';
 
 export function RunComposer({
   assistantId,
-  capabilities,
-  checkpointId,
-  activeNodeId,
   connectionId,
-  debuggerCursor = 0,
-  debuggerStatus,
   onEvent,
   onThreadChange,
   selectedThreadId,
 }: {
   readonly assistantId: string;
-  readonly capabilities: CapabilitySet;
-  readonly checkpointId?: string | undefined;
-  readonly activeNodeId?: string | undefined;
   readonly connectionId: string;
-  readonly debuggerCursor?: number | undefined;
-  readonly debuggerStatus: DebuggerStatus;
   readonly onEvent: (event: DebuggerEvent) => void;
   readonly onThreadChange: (threadId: string) => void;
   readonly selectedThreadId?: string | undefined;
@@ -38,9 +27,6 @@ export function RunComposer({
   const [threadId, setThreadId] = useState<string>();
   const [error, setError] = useState<string>();
   const [isRunning, setIsRunning] = useState(false);
-  const showDebugControls = ['running', 'interrupted', 'reconnecting', 'cancelling'].includes(
-    debuggerStatus,
-  );
   const graphSchema = useQuery({
     queryKey: ['graph-schema', connectionId, assistantId],
     queryFn: async () => {
@@ -49,6 +35,19 @@ export function RunComposer({
       return ((await response.json()) as { data: GraphSchema }).data;
     },
   });
+  const workspace = useQuery({
+    queryKey: ['workspace'],
+    queryFn: async () => {
+      const response = await fetch('/api/workspace');
+      if (!response.ok) throw new Error('WORKSPACE_FAILED');
+      return (
+        (await response.json()) as {
+          data: { graphBreakpoints?: Record<string, Record<string, BreakpointKind>> };
+        }
+      ).data;
+    },
+  });
+  const interruptLists = toInterruptLists(workspace.data?.graphBreakpoints?.[assistantId] ?? {});
   const activeRun = useRef<{
     readonly mapper: ReturnType<typeof createRunEventMapper>;
     readonly runId: string;
@@ -145,7 +144,17 @@ export function RunComposer({
       const response = await fetch(`/api/connections/${connectionId}/runs/stream`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ assistantId, input, threadId }),
+        body: JSON.stringify({
+          assistantId,
+          input,
+          threadId,
+          ...(interruptLists.interruptBefore.length > 0
+            ? { interruptBefore: interruptLists.interruptBefore }
+            : {}),
+          ...(interruptLists.interruptAfter.length > 0
+            ? { interruptAfter: interruptLists.interruptAfter }
+            : {}),
+        }),
         signal: controller.signal,
       });
       if (!isCurrent()) return;
@@ -189,117 +198,6 @@ export function RunComposer({
     }
   }
 
-  async function cancelRun() {
-    const run = activeRun.current;
-    if (!run) return;
-    cancellationRequested.current = true;
-    onEvent(run.mapper.control('run.cancel.requested'));
-    const response = await fetch(
-      `/api/connections/${connectionId}/threads/${run.threadId}/runs/${run.runId}/cancel`,
-      { method: 'POST' },
-    );
-    if (!isMounted()) return;
-    if (!response.ok) {
-      setError(t('run.error.cancel'));
-      cancellationRequested.current = false;
-      return;
-    }
-    abortController.current?.abort();
-    onEvent(run.mapper.control('run.cancelled'));
-    setIsRunning(false);
-  }
-
-  async function runFromCheckpoint(action: 'resume' | 'step') {
-    if (!checkpointId || !threadId) {
-      setError(t('debug.actionUnavailable'));
-      return;
-    }
-    setError(undefined);
-    setIsRunning(true);
-    const { controller, isCurrent } = beginStreamOperation();
-    try {
-      const response = await fetch(`/api/connections/${connectionId}/checkpoint-runs/stream`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action, assistantId, checkpointId, threadId }),
-        signal: controller.signal,
-      });
-      if (!isCurrent()) return;
-      if (!response.ok || !response.body) throw new Error('CHECKPOINT_RUN_FAILED');
-      const mapper = createRunEventMapper(threadId, debuggerCursor);
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let remainder = '';
-      let started = false;
-      let terminal = false;
-      for (;;) {
-        const chunk = await reader.read();
-        if (chunk.done) break;
-        if (!isCurrent()) {
-          await reader.cancel();
-          return;
-        }
-        const parsed = parseSseFrames(remainder + decoder.decode(chunk.value, { stream: true }));
-        remainder = parsed.remainder;
-        for (const frame of parsed.frames) {
-          const event = mapper.map(frame);
-          if (event?.type === 'run.started') started = true;
-          if (
-            event?.type === 'run.completed' ||
-            event?.type === 'run.failed' ||
-            event?.type === 'run.interrupted'
-          ) {
-            terminal = true;
-          }
-          if (event && isCurrent()) onEvent(event);
-        }
-      }
-      if (started && !terminal && isCurrent()) onEvent(mapper.complete());
-    } catch {
-      if (isCurrent()) setError(t('run.error.stream'));
-    } finally {
-      if (isCurrent()) {
-        setIsRunning(false);
-        abortController.current = null;
-      }
-    }
-  }
-
-  async function pauseRun() {
-    const run = activeRun.current;
-    if (!run) return;
-    const response = await fetch(
-      `/api/connections/${connectionId}/threads/${run.threadId}/runs/${run.runId}/cancel`,
-      { method: 'POST' },
-    );
-    if (!isMounted()) return;
-    if (!response.ok) {
-      setError(t('run.error.cancel'));
-      return;
-    }
-    cancellationRequested.current = true;
-    abortController.current?.abort();
-    const history = await fetch(
-      `/api/connections/${connectionId}/threads/${run.threadId}/checkpoints`,
-    );
-    if (!isMounted()) return;
-    if (!history.ok) {
-      setError(t('checkpoint.error'));
-      return;
-    }
-    const checkpoints = (await history.json()) as {
-      data: readonly { readonly checkpointId: string }[];
-    };
-    const interruptedAt = checkpoints.data[0]?.checkpointId;
-    if (!interruptedAt) {
-      setError(t('checkpoint.error'));
-      return;
-    }
-    if (!isMounted()) return;
-    onEvent(run.mapper.interrupt(interruptedAt, activeNodeId ?? '__interrupt__'));
-    setIsRunning(false);
-  }
-
   if (graphSchema.isPending) {
     return (
       <p className="border-t bg-card p-4 text-xs text-muted-foreground">
@@ -341,24 +239,6 @@ export function RunComposer({
         <p className="truncate text-xs text-muted-foreground">
           {threadId ? t('run.thread.current', { threadId }) : t('run.thread.new')}
         </p>
-        {showDebugControls ? (
-          <DebugToolbar
-            capabilities={capabilities}
-            onContinue={() => {
-              void runFromCheckpoint('resume');
-            }}
-            onPause={() => {
-              void pauseRun();
-            }}
-            onStep={() => {
-              void runFromCheckpoint('step');
-            }}
-            onStop={() => {
-              void cancelRun();
-            }}
-            status={debuggerStatus}
-          />
-        ) : null}
         {error ? (
           <p className="text-sm text-red-600" role="alert">
             {error}

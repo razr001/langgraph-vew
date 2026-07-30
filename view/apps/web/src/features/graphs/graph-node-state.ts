@@ -3,6 +3,7 @@ import type { ThreadState } from '@langgraph-view/langgraph-client';
 
 export function deriveThreadNodeStates(
   state: ThreadState | undefined,
+  paused = false,
 ): Readonly<Record<string, NodeExecutionState>> {
   if (!state) return {};
 
@@ -27,7 +28,7 @@ export function deriveThreadNodeStates(
       nodeId,
       {
         nodeId,
-        status: interruptedNodeIds.has(nodeId) ? 'interrupted' : 'running',
+        status: interruptedNodeIds.has(nodeId) || paused ? 'interrupted' : 'running',
       },
     ]),
   );

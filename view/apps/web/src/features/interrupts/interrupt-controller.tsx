@@ -1,7 +1,8 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
+import { toInterruptLists, type BreakpointKind } from '../graphs/breakpoint-model.js';
 import { createRunEventMapper, parseSseFrames } from '../runs/run-stream.js';
 import type { InterruptResumeValue, InterruptSnapshot } from './interrupt-model.js';
 import { InterruptPanel } from './interrupt-panel.js';
@@ -73,6 +74,19 @@ export function InterruptController({
   const mounted = useRef(true);
   const streamController = useRef<AbortController | null>(null);
   const threadStateKey = ['thread-state', connectionId, threadId] as const;
+  const workspace = useQuery({
+    queryKey: ['workspace'],
+    queryFn: async () => {
+      const response = await fetch('/api/workspace');
+      if (!response.ok) throw new Error('WORKSPACE_FAILED');
+      return (
+        (await response.json()) as {
+          data: { graphBreakpoints?: Record<string, Record<string, BreakpointKind>> };
+        }
+      ).data;
+    },
+  });
+  const interruptLists = toInterruptLists(workspace.data?.graphBreakpoints?.[assistantId] ?? {});
 
   useEffect(() => {
     mounted.current = true;
@@ -96,6 +110,12 @@ export function InterruptController({
             checkpointId: snapshot.checkpointId,
             idempotencyKey: crypto.randomUUID(),
             values,
+            ...(interruptLists.interruptBefore.length > 0
+              ? { interruptBefore: interruptLists.interruptBefore }
+              : {}),
+            ...(interruptLists.interruptAfter.length > 0
+              ? { interruptAfter: interruptLists.interruptAfter }
+              : {}),
           }),
           signal: controller.signal,
         },

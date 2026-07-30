@@ -35,7 +35,7 @@ export function InterruptPanel({
   }
 
   return (
-    <section aria-labelledby="interrupt-title" className="space-y-4 border-b bg-card p-4">
+    <section aria-labelledby="interrupt-title" className="space-y-4 border-t bg-card p-4">
       <div className="flex items-center gap-2">
         <Braces aria-hidden="true" className="size-4 text-muted-foreground" />
         <h3 className="text-sm font-semibold" id="interrupt-title">

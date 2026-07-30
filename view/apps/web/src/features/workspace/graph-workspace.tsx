@@ -1,11 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DebuggerEvent, NodeExecutionState } from '@langgraph-view/debugger-core';
-import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 import type { CSSProperties, ReactNode } from 'react';
 
+import {
+  clearBreakpoint,
+  toggleBreakpoint,
+  type BreakpointKind,
+} from '../graphs/breakpoint-model.js';
 import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../graphs/graph-layout.js';
 import { RunPanel, type RunPanelTab } from '../runs/run-panel.js';
 import { WorkspaceSplitHandle } from './workspace-split-handle.js';
@@ -32,6 +36,7 @@ interface WorkspaceDto {
   readonly graphLayouts: Readonly<
     Record<string, Readonly<Record<string, { readonly x: number; readonly y: number }>>>
   >;
+  readonly graphBreakpoints?: Readonly<Record<string, Readonly<Record<string, BreakpointKind>>>>;
 }
 
 async function getJson<Value>(url: string): Promise<Value> {
@@ -41,14 +46,12 @@ async function getJson<Value>(url: string): Promise<Value> {
 }
 
 export function GraphWorkspace({
-  capabilities,
+  canBreakpoint,
   connectionId,
   nodeStates = {},
   onAssistantChange,
   onEventSelect,
   onNodeSelect,
-  onRunEvent,
-  onThreadChange,
   onThreadSelect,
   inputPanel,
   interruptPanel,
@@ -58,14 +61,12 @@ export function GraphWorkspace({
   threadDetailStatus,
   threadId,
 }: {
-  readonly capabilities?: CapabilitySet | undefined;
+  readonly canBreakpoint?: boolean | undefined;
   readonly connectionId?: string | undefined;
   readonly nodeStates?: Readonly<Record<string, NodeExecutionState>>;
   readonly onAssistantChange?: (assistantId: string | undefined) => void;
   readonly onEventSelect?: (eventId: string) => void;
   readonly onNodeSelect?: (nodeId: string) => void;
-  readonly onRunEvent?: (event: DebuggerEvent) => void;
-  readonly onThreadChange?: (threadId: string) => void;
   readonly onThreadSelect?: (threadId: string | undefined) => void;
   readonly inputPanel?: ReactNode | undefined;
   readonly interruptPanel?: ReactNode | undefined;
@@ -85,6 +86,7 @@ export function GraphWorkspace({
   );
   const [searchQuery, setSearchQuery] = useState('');
   const splitContainerRef = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
   const assistants = useQuery({
     queryKey: ['graphs', connectionId],
     queryFn: () =>
@@ -113,6 +115,25 @@ export function GraphWorkspace({
     queryKey: ['workspace'],
     queryFn: () => getJson<WorkspaceDto>('/api/workspace'),
   });
+  const breakpoints = assistantId ? workspace.data?.graphBreakpoints?.[assistantId] : undefined;
+  const handleToggleBreakpoint = useCallback(
+    async (nodeId: string, kind: BreakpointKind | 'clear') => {
+      if (!assistantId) return;
+      const data = queryClient.getQueryData<WorkspaceDto>(['workspace']);
+      const current = data?.graphBreakpoints?.[assistantId] ?? {};
+      const next =
+        kind === 'clear'
+          ? clearBreakpoint(current, nodeId)
+          : toggleBreakpoint(current, nodeId, kind);
+      await fetch(`/api/workspace/breakpoints/${encodeURIComponent(assistantId)}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(next),
+      });
+      await queryClient.invalidateQueries({ queryKey: ['workspace'] });
+    },
+    [assistantId, queryClient],
+  );
   const graph = useMemo(() => {
     const layout = topology.data ? layoutGraph(topology.data) : { nodes: [], edges: [] };
     const savedLayout = assistantId ? workspace.data?.graphLayouts[assistantId] : undefined;
@@ -122,16 +143,32 @@ export function GraphWorkspace({
       nodes: searched.map((node) => {
         const position = savedLayout?.[node.id] ?? node.position;
         const status = nodeStates[node.id]?.status;
+        const data = {
+          ...node.data,
+          breakpoint: breakpoints?.[node.id],
+          canBreakpoint,
+          onToggleBreakpoint: handleToggleBreakpoint,
+        };
         return status
           ? {
               ...node,
               position,
+              data,
               className: `${node.className ?? ''} graph-node-${status}`.trim(),
             }
-          : { ...node, position };
+          : { ...node, position, data };
       }),
     };
-  }, [assistantId, nodeStates, searchQuery, topology.data, workspace.data?.graphLayouts]);
+  }, [
+    assistantId,
+    breakpoints,
+    canBreakpoint,
+    handleToggleBreakpoint,
+    nodeStates,
+    searchQuery,
+    topology.data,
+    workspace.data?.graphLayouts,
+  ]);
   const message =
     assistants.isError || topology.isError
       ? t('graph.error')
@@ -230,18 +267,14 @@ export function GraphWorkspace({
         percentage={splitPercentage}
       />
       <RunPanel
-        {...(assistantId === undefined ? {} : { assistantId })}
         {...(selectedAssistant?.graphId === undefined
           ? {}
           : { assistantGraphId: selectedAssistant.graphId })}
         assistantName={assistantName}
-        {...(capabilities === undefined ? {} : { capabilities })}
         {...(connectionId === undefined ? {} : { connectionId })}
         events={runEvents}
         historicalState={historicalState}
-        {...(onRunEvent === undefined ? {} : { onEvent: onRunEvent })}
         onSelect={onEventSelect ?? (() => undefined)}
-        {...(onThreadChange === undefined ? {} : { onThreadChange })}
         {...(onThreadSelect === undefined ? {} : { onThreadSelect })}
         onViewChange={setRunView}
         interruptPanel={interruptPanel}

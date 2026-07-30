@@ -54,12 +54,6 @@ test('connects, renders a graph, streams a run, and switches locale', async ({ p
   );
   await page.getByRole('button', { name: 'View form' }).click();
   await page.getByRole('button', { name: 'Submit' }).click();
-  await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Pause' }).click();
-  await expect(page.getByRole('button', { name: 'Step over' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Step over' }).click();
-  await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page.getByRole('tab', { name: 'Interact' })).toHaveAttribute(
     'aria-selected',

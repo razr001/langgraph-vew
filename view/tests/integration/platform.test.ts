@@ -17,7 +17,7 @@ describe('platform integration', () => {
 
     const workspace = await app.inject({ method: 'GET', url: '/api/workspace' });
     expect(workspace.json()).toEqual({
-      data: { version: 2, graphLayouts: {}, preferences: {} },
+      data: { version: 2, graphLayouts: {}, graphBreakpoints: {}, preferences: {} },
     });
   });
 

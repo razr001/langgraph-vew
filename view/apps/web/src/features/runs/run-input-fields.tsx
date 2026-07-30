@@ -119,12 +119,6 @@ export function SchemaField({
     className: 'field-input',
     id: `run-input-${field.key}`,
   } as const;
-  const label = (
-    <span>
-      {field.label}
-      {field.required ? <span className="ml-1 text-red-600">*</span> : null}
-    </span>
-  );
 
   if (field.type === 'boolean') {
     return (

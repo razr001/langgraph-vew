@@ -68,7 +68,7 @@ function TraceStep({
   readonly step: InteractionStep;
 }) {
   const { t } = useTranslation();
-  const isFinalAi = step.role === 'ai' && Boolean(step.content) && !step.toolNames?.length;
+  const isFinalAi = step.role === 'ai' && Boolean(step.content) && !step.toolCalls?.length;
   const isOpen = step.role === 'human' || isFinalAi;
   const label =
     step.role === 'human'
@@ -101,10 +101,22 @@ function TraceStep({
             <div className="mt-2">
               <TraceDataView value={step.value} />
             </div>
-          ) : step.toolNames?.length ? (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t('trace.callingTools', { tools: step.toolNames.join(', ') })}
-            </p>
+          ) : step.toolCalls?.length ? (
+            <div className="mt-2 space-y-2">
+              <p className="text-sm text-muted-foreground">
+                {t('trace.callingTools', {
+                  tools: step.toolCalls.map((call) => call.name).join(', '),
+                })}
+              </p>
+              {step.toolCalls.map((call, index) =>
+                call.args !== undefined ? (
+                  <div key={`${call.name}-${String(index)}`} className="space-y-1">
+                    <p className="font-mono text-xs">{call.name}</p>
+                    <TraceDataView value={call.args} />
+                  </div>
+                ) : null,
+              )}
+            </div>
           ) : null}
         </div>
       </div>

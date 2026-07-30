@@ -3,7 +3,6 @@
 import '@testing-library/jest-dom/vitest';
 
 import { createI18n } from '@langgraph-view/i18n';
-import type { CapabilitySet } from '@langgraph-view/langgraph-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,17 +11,6 @@ import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RunComposer } from './run-composer.js';
-
-const supported = { supported: true, evidence: [] } as const;
-const capabilities = {
-  discovery: supported,
-  fork: supported,
-  interrupt: supported,
-  replay: supported,
-  resume: supported,
-  stateUpdate: supported,
-  streaming: supported,
-} satisfies CapabilitySet;
 
 afterEach(() => {
   cleanup();
@@ -62,9 +50,7 @@ describe('RunComposer', () => {
         <QueryClientProvider client={queryClient}>
           <RunComposer
             assistantId="assistant-1"
-            capabilities={capabilities}
             connectionId="connection-1"
-            debuggerStatus="idle"
             onEvent={() => undefined}
             onThreadChange={() => undefined}
           />
@@ -112,9 +98,7 @@ describe('RunComposer', () => {
         <QueryClientProvider client={queryClient}>
           <RunComposer
             assistantId="assistant-1"
-            capabilities={capabilities}
             connectionId="connection-1"
-            debuggerStatus="idle"
             onEvent={() => undefined}
             onThreadChange={() => undefined}
           />
@@ -147,9 +131,7 @@ describe('RunComposer', () => {
         <QueryClientProvider client={queryClient}>
           <RunComposer
             assistantId="assistant-1"
-            capabilities={capabilities}
             connectionId="connection-1"
-            debuggerStatus="idle"
             onEvent={() => undefined}
             onThreadChange={() => undefined}
           />
@@ -202,9 +184,7 @@ describe('RunComposer', () => {
           <QueryClientProvider client={queryClient}>
             <RunComposer
               assistantId="assistant-1"
-              capabilities={capabilities}
               connectionId="connection-1"
-              debuggerStatus="idle"
               onEvent={onEvent}
               onThreadChange={onThreadChange}
             />
@@ -271,9 +251,7 @@ describe('RunComposer', () => {
           <QueryClientProvider client={queryClient}>
             <RunComposer
               assistantId="assistant-1"
-              capabilities={capabilities}
               connectionId="connection-1"
-              debuggerStatus="idle"
               onEvent={onEvent}
               onThreadChange={onThreadChange}
             />
@@ -292,6 +270,87 @@ describe('RunComposer', () => {
     );
     await waitFor(() => {
       expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'run.completed' }));
+    });
+  });
+
+  it('forwards configured node breakpoints on the run start request', async () => {
+    const user = userEvent.setup();
+    const onEvent = vi.fn();
+    const onThreadChange = vi.fn();
+    let submittedBody: { interruptBefore?: string[]; interruptAfter?: string[] } | undefined;
+    const fetchMock = vi.fn((input: string | URL | Request, init?: RequestInit) => {
+      const url = input as string;
+      if (init?.method === 'POST') {
+        submittedBody = init.body
+          ? (JSON.parse(init.body as string) as typeof submittedBody)
+          : undefined;
+        return Promise.resolve(
+          new Response(
+            [
+              'id: 1',
+              'event: metadata',
+              'data: {"run_id":"break-run"}',
+              '',
+              'event: end',
+              'data: null',
+              '',
+              '',
+            ].join('\n'),
+            { headers: { 'content-type': 'text/event-stream', 'x-thread-id': 'break-thread' } },
+          ),
+        );
+      }
+      if (url.includes('/api/workspace')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: { graphBreakpoints: { 'assistant-1': { agent: 'both', tools: 'after' } } },
+            }),
+            { headers: { 'content-type': 'application/json' }, status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            data: {
+              input: { type: 'object', properties: { messages: { type: 'array' } } },
+              state: { type: 'object', properties: {} },
+            },
+          }),
+        ),
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <StrictMode>
+        <I18nextProvider i18n={createI18n()}>
+          <QueryClientProvider client={queryClient}>
+            <RunComposer
+              assistantId="assistant-1"
+              connectionId="connection-1"
+              onEvent={onEvent}
+              onThreadChange={onThreadChange}
+            />
+          </QueryClientProvider>
+        </I18nextProvider>
+      </StrictMode>,
+    );
+    await screen.findByRole('heading', { name: 'Input' });
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([url]) => url === '/api/workspace')).toBe(true);
+    });
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => {
+      expect(onThreadChange).toHaveBeenCalledWith('break-thread');
+    });
+    expect(submittedBody).toMatchObject({
+      interruptBefore: ['agent'],
+      interruptAfter: ['agent', 'tools'],
     });
   });
 });

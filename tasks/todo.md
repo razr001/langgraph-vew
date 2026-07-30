@@ -328,7 +328,6 @@ for resume, replay, and time-travel forks.
 
 **Dependencies:** T12  
 **Files likely touched:** `view/apps/server/src/routes/checkpoints.ts`,
-`view/apps/web/src/features/debugger/state-editor.tsx`,
 `view/apps/web/src/features/debugger/checkpoint-actions.tsx`,
 `view/apps/web/src/features/debugger/confirmation-dialog.tsx`,
 `view/tests/integration/checkpoint-mutations.test.ts`  

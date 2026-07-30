@@ -18,8 +18,8 @@ import {
 import { requestJson, requestStream, resolveHost } from './connections/upstream-transport.js';
 import { createGraphService, type GraphService } from './graphs/graph-service.js';
 import {
-  type CheckpointRunInput,
   createRunService,
+  type CheckpointResumeInput,
   type RunInput,
   type RunService,
 } from './runs/run-service.js';
@@ -151,6 +151,14 @@ export function buildApp(dependencies: AppDependencies = {}) {
     async (request, reply) => {
       return workspaceStore.setGraphLayout(request.params.graphId, request.body)
         ? reply.send({ data: workspaceStore.read().graphLayouts[request.params.graphId] })
+        : reply.code(422).send({ error: { code: 'WORKSPACE_INPUT_INVALID', recoverable: true } });
+    },
+  );
+  app.put<{ Body: unknown; Params: { graphId: string } }>(
+    '/api/workspace/breakpoints/:graphId',
+    async (request, reply) => {
+      return workspaceStore.setGraphBreakpoints(request.params.graphId, request.body)
+        ? reply.send({ data: workspaceStore.read().graphBreakpoints[request.params.graphId] })
         : reply.code(422).send({ error: { code: 'WORKSPACE_INPUT_INVALID', recoverable: true } });
     },
   );
@@ -306,7 +314,7 @@ export function buildApp(dependencies: AppDependencies = {}) {
       await relayStream(request, reply, response, threadId, telemetry);
     },
   );
-  app.post<{ Body: CheckpointRunInput; Params: { connectionId: string } }>(
+  app.post<{ Body: CheckpointResumeInput; Params: { connectionId: string } }>(
     '/api/connections/:connectionId/checkpoint-runs/stream',
     async (request, reply) => {
       const result = await runService.fromCheckpoint(request.params.connectionId, request.body);
@@ -319,9 +327,11 @@ export function buildApp(dependencies: AppDependencies = {}) {
               : 502;
         return reply.code(statusCode).send({ error: result.error });
       }
-      await relayStream(request, reply, result.value.response, result.value.threadId, telemetry);
+      const { response, threadId } = result.value;
+      await relayStream(request, reply, response, threadId, telemetry);
     },
   );
+
   app.post<{ Body: unknown; Params: { connectionId: string; threadId: string } }>(
     '/api/connections/:connectionId/threads/:threadId/interrupts/resume/stream',
     async (request, reply) => {

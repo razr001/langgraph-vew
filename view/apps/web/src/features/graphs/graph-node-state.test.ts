@@ -51,6 +51,25 @@ describe('deriveThreadNodeStates', () => {
     });
   });
 
+  it('marks scheduled nodes as interrupted when the run is paused at a breakpoint', () => {
+    const states = deriveThreadNodeStates(
+      {
+        values: {},
+        nextNodeIds: ['agent'],
+        tasks: [],
+        checkpoint: {},
+        metadata: {},
+        createdAt: '2026-07-29T00:00:00Z',
+        interrupts: [],
+      },
+      true,
+    );
+
+    expect(states).toEqual({
+      agent: { nodeId: 'agent', status: 'interrupted' },
+    });
+  });
+
   it('marks the end node as completed for a terminal thread state', () => {
     const states = deriveThreadNodeStates({
       values: { result: 'done' },

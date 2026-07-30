@@ -110,6 +110,17 @@ describe('run stream adapter', () => {
     });
   });
 
+  it('maps a checkpoint breakpoint pause (empty __interrupt__) to run.interrupted', () => {
+    const mapper = createRunEventMapper('thread-1');
+    mapper.map({ event: 'metadata', data: { run_id: 'run-1' } });
+
+    expect(mapper.map({ event: 'updates', data: { __interrupt__: [] } })).toMatchObject({
+      type: 'run.interrupted',
+      interrupts: [],
+      sequence: 2,
+    });
+  });
+
   it('maps every protocol interrupt without treating its ID as a checkpoint', () => {
     const mapper = createRunEventMapper('thread-1');
     mapper.map({ event: 'events', data: { event: 'on_chain_start', name: 'agent' } });
@@ -162,6 +173,23 @@ describe('run stream adapter', () => {
         data: { event: 'on_chain_start', name: 'agent' },
       }),
     ).toMatchObject({ sequence: 2 });
+  });
+
+  it('does not dedup a checkpoint interrupt sharing an SSE id with its node update', () => {
+    const mapper = createRunEventMapper('thread-1');
+    mapper.map({ id: '1', event: 'metadata', data: { run_id: 'run-1' } });
+
+    // On a checkpoint resume / interrupt_after stream the node update and the
+    // pause frame share the same SSE id (the step id). The update is buffered
+    // silently; the empty __interrupt__ must still emit run.interrupted.
+    expect(
+      mapper.map({ id: '2', event: 'updates', data: { agent: { answer: 'ok' } } }),
+    ).toBeUndefined();
+    expect(mapper.map({ id: '2', event: 'updates', data: { __interrupt__: [] } })).toMatchObject({
+      type: 'run.interrupted',
+      interrupts: [],
+      sequence: 2,
+    });
   });
 
   it('namespaces repeated SSE IDs by run', () => {

@@ -12,9 +12,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConnectionAddressBar } from '../features/connections/connection-address-bar.js';
+import { toInterruptLists, type BreakpointKind } from '../features/graphs/breakpoint-model.js';
 import { deriveThreadNodeStates } from '../features/graphs/graph-node-state.js';
 import { GraphWorkspace } from '../features/workspace/graph-workspace.js';
 import { RunComposer } from '../features/runs/run-composer.js';
+import { CheckpointResumeController } from '../features/runs/checkpoint-resume-controller.js';
+import { isLiveRunSparse, selectVisibleRunEvents } from '../features/runs/live-run-trace.js';
 import { InterruptController } from '../features/interrupts/interrupt-controller.js';
 import { createInterruptSnapshot } from '../features/interrupts/interrupt-model.js';
 import {
@@ -57,14 +60,33 @@ export function AppShell() {
   const [activeThreadId, setActiveThreadId] = useState<string>();
   const [connectionBaseUrl, setConnectionBaseUrl] = useState<string>();
   const [restoredAssistantId, setRestoredAssistantId] = useState<string>();
-  const activeCheckpointId = debuggerState.checkpoints.at(-1)?.checkpointId;
-  const activeNodeId = Object.values(debuggerState.nodes).find(
-    (node) => node.status === 'running' || node.status === 'interrupted',
-  )?.nodeId;
+  const [checkpointResumeActive, setCheckpointResumeActive] = useState(false);
   const liveThreadId = [...runEvents]
     .reverse()
     .find((event) => event.type === 'run.started')?.threadId;
   const isHistoricalThread = activeThreadId !== undefined && activeThreadId !== liveThreadId;
+  const workspace = useQuery({
+    queryKey: ['workspace'],
+    queryFn: async () => {
+      const response = await fetch('/api/workspace');
+      if (!response.ok) throw new Error('WORKSPACE_FAILED');
+      return (
+        (await response.json()) as {
+          data: { graphBreakpoints?: Record<string, Record<string, BreakpointKind>> };
+        }
+      ).data;
+    },
+  });
+  const breakpointLists = toInterruptLists(
+    assistantId ? (workspace.data?.graphBreakpoints?.[assistantId] ?? {}) : {},
+  );
+  const hasBreakpoints =
+    breakpointLists.interruptBefore.length > 0 || breakpointLists.interruptAfter.length > 0;
+  const liveRunSparse = isLiveRunSparse({
+    runEvents,
+    status: debuggerState.status,
+    hasBreakpoints,
+  });
   const threadState = useQuery({
     queryKey: ['thread-state', connectionId, activeThreadId],
     queryFn: async () => {
@@ -76,9 +98,21 @@ export function AppShell() {
     },
     enabled: connectionId !== undefined && activeThreadId !== undefined,
     refetchInterval: (query) => {
+      // Sparse live runs (checkpoint breakpoints stream `updates` only) emit no
+      // node-lifecycle events, so poll the thread state to keep the Interact
+      // trace and node highlighting in sync while the run progresses.
+      if (debuggerState.status === 'running') {
+        return liveRunSparse ? INTERRUPT_STATE_REFRESH_INTERVAL_MS : false;
+      }
+      if (debuggerState.status !== 'interrupted') return false;
       const state = query.state.data;
-      return debuggerState.status === 'interrupted' &&
-        (!state || createInterruptSnapshot(state) === undefined)
+      // Checkpoint (breakpoint / step) pauses carry no resume value: fetch the
+      // thread state once to surface the paused node, then stop polling.
+      if (debuggerState.pendingInterrupts.length === 0) {
+        return state ? false : INTERRUPT_STATE_REFRESH_INTERVAL_MS;
+      }
+      // Value-based interrupts poll until the resume snapshot is available.
+      return !state || createInterruptSnapshot(state) === undefined
         ? INTERRUPT_STATE_REFRESH_INTERVAL_MS
         : false;
     },
@@ -108,19 +142,39 @@ export function AppShell() {
     () => (threadState.data ? createInterruptSnapshot(threadState.data) : undefined),
     [threadState.data],
   );
-  const graphNodeStates = useMemo(
-    () =>
-      debuggerState.status === 'idle'
-        ? deriveThreadNodeStates(threadState.data)
-        : debuggerState.nodes,
-    [debuggerState.nodes, debuggerState.status, threadState.data],
-  );
-  const visibleRunEvents =
-    activeThreadId === undefined
-      ? []
-      : activeThreadId === liveThreadId
-        ? runEvents
-        : historicalEvents;
+  const checkpointPausedCheckpointId =
+    debuggerState.status === 'interrupted' && debuggerState.pendingInterrupts.length === 0
+      ? threadState.data?.checkpoint.checkpointId
+      : undefined;
+  const pausedNextNodeIds = threadState.data?.nextNodeIds ?? [];
+  const graphNodeStates = useMemo(() => {
+    if (
+      debuggerState.status === 'idle' ||
+      (debuggerState.status === 'interrupted' && debuggerState.pendingInterrupts.length === 0) ||
+      (debuggerState.status === 'running' && liveRunSparse)
+    ) {
+      return deriveThreadNodeStates(threadState.data, debuggerState.status === 'interrupted');
+    }
+    return debuggerState.nodes;
+  }, [
+    debuggerState.nodes,
+    debuggerState.pendingInterrupts.length,
+    debuggerState.status,
+    liveRunSparse,
+    threadState.data,
+  ]);
+  // A checkpoint breakpoint streams `updates` only (the `events` mode disables
+  // checkpoint interrupts), so the live `runEvents` carry no node-lifecycle
+  // frames and the Interact trace would be empty. While such a sparse run is
+  // live (running, paused, or finished), reconstruct the trace from the thread
+  // state, which holds every message so far.
+  const visibleRunEvents = selectVisibleRunEvents({
+    activeThreadId,
+    liveThreadId,
+    runEvents,
+    historicalEvents,
+    liveRunSparse,
+  });
   const threadDetailStatus = isHistoricalThread
     ? threadState.isPending || threadHistory.isPending
       ? 'loading'
@@ -158,6 +212,7 @@ export function AppShell() {
     setRunEvents([]);
     setSelectedEventId(undefined);
     setActiveThreadId(undefined);
+    setCheckpointResumeActive(false);
     queryClient.removeQueries({
       predicate: (query) => connectionScopedQueries.has(String(query.queryKey[0])),
     });
@@ -186,6 +241,7 @@ export function AppShell() {
   function handleThreadSelect(threadId: string | undefined) {
     setActiveThreadId(threadId);
     setDebuggerState(createDebuggerState());
+    setCheckpointResumeActive(false);
     setSelectedEventId(undefined);
     if (threadId && connectionBaseUrl && assistantId) {
       saveActiveSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
@@ -275,7 +331,7 @@ export function AppShell() {
         </header>
 
         <GraphWorkspace
-          capabilities={capabilities}
+          canBreakpoint={capabilities?.interrupt.supported ?? false}
           connectionId={connectionId}
           historicalState={
             activeThreadId && activeThreadId !== liveThreadId ? threadState.data?.values : undefined
@@ -289,19 +345,12 @@ export function AppShell() {
               .find((candidate) => 'nodeId' in candidate && candidate.nodeId === nodeId);
             setSelectedEventId(event?.eventId);
           }}
-          onRunEvent={handleRunEvent}
-          onThreadChange={handleThreadChange}
           onThreadSelect={handleThreadSelect}
           inputPanel={
             connectionId && assistantId && capabilities ? (
               <RunComposer
-                activeNodeId={activeNodeId}
                 assistantId={assistantId}
-                capabilities={capabilities}
-                checkpointId={activeCheckpointId}
                 connectionId={connectionId}
-                debuggerCursor={debuggerState.cursor}
-                debuggerStatus={debuggerState.status}
                 key={`${connectionId}:${assistantId}`}
                 onEvent={handleRunEvent}
                 onThreadChange={handleThreadChange}
@@ -310,19 +359,28 @@ export function AppShell() {
             ) : null
           }
           interruptPanel={
-            connectionId &&
-            assistantId &&
-            activeThreadId &&
-            interruptSnapshot &&
-            capabilities?.resume.supported ? (
-              <InterruptController
-                assistantId={assistantId}
-                connectionId={connectionId}
-                debuggerCursor={debuggerState.cursor}
-                onEvent={handleRunEvent}
-                snapshot={interruptSnapshot}
-                threadId={activeThreadId}
-              />
+            connectionId && assistantId && activeThreadId && capabilities?.resume.supported ? (
+              interruptSnapshot ? (
+                <InterruptController
+                  assistantId={assistantId}
+                  connectionId={connectionId}
+                  debuggerCursor={debuggerState.cursor}
+                  onEvent={handleRunEvent}
+                  snapshot={interruptSnapshot}
+                  threadId={activeThreadId}
+                />
+              ) : checkpointPausedCheckpointId || checkpointResumeActive ? (
+                <CheckpointResumeController
+                  assistantId={assistantId}
+                  connectionId={connectionId}
+                  checkpointId={checkpointPausedCheckpointId}
+                  debuggerCursor={debuggerState.cursor}
+                  nextNodeIds={pausedNextNodeIds}
+                  onEvent={handleRunEvent}
+                  onResumeStateChange={setCheckpointResumeActive}
+                  threadId={activeThreadId}
+                />
+              ) : null
             ) : null
           }
           runEvents={visibleRunEvents}

@@ -110,7 +110,7 @@ describe('interaction trace', () => {
             nodeId: 'agent',
             role: 'ai',
             content: undefined,
-            toolNames: ['search'],
+            toolCalls: [{ name: 'search', args: { query: 'sf weather' } }],
           },
           {
             id: 'event-4:tool',
@@ -126,7 +126,7 @@ describe('interaction trace', () => {
             nodeId: 'agent',
             role: 'ai',
             content: 'The current weather in San Francisco is 60°F and foggy.',
-            toolNames: [],
+            toolCalls: [],
           },
         ],
       },
@@ -153,6 +153,67 @@ describe('interaction trace', () => {
       runId: 'run-2',
       steps: [{ role: 'human', content: 'and tomorrow?' }],
     });
+  });
+
+  it('keeps a single turn across checkpoint resumes until the run completes', () => {
+    const events: readonly DebuggerEvent[] = [
+      event('run.started', 1, { runId: 'run-1', threadId: 'thread-1' }),
+      event('node.started', 2, {
+        nodeId: '__start__',
+        payload: {
+          event: 'on_chain_start',
+          data: {
+            input: {
+              messages: [{ type: 'human', content: 'hi' }],
+            },
+          },
+        },
+      }),
+      event('node.completed', 3, {
+        nodeId: 'agent',
+        payload: {
+          data: {
+            output: {
+              messages: [{ type: 'ai', content: 'thinking' }],
+            },
+          },
+        },
+      }),
+      event('run.interrupted', 4),
+      event('run.started', 5, { runId: 'run-2', threadId: 'thread-1' }),
+      event('node.completed', 6, {
+        nodeId: 'tools',
+        payload: {
+          data: {
+            output: {
+              messages: [
+                {
+                  type: 'tool',
+                  name: 'search',
+                  content: 'result',
+                },
+              ],
+            },
+          },
+        },
+      }),
+      event('run.interrupted', 7),
+      event('run.started', 8, { runId: 'run-3', threadId: 'thread-1' }),
+      event('node.completed', 9, {
+        nodeId: 'agent',
+        payload: {
+          data: {
+            output: {
+              messages: [{ type: 'ai', content: 'done' }],
+            },
+          },
+        },
+      }),
+      event('run.completed', 10),
+    ];
+    const turns = buildInteractionTurns(events);
+    expect(turns).toHaveLength(1);
+    expect(turns[0]?.runId).toBe('run-1');
   });
 
   it('bounds long sessions to the latest 50 turns', () => {
@@ -197,6 +258,17 @@ describe('interaction trace', () => {
     ).toBeVisible();
     expect(screen.getByText('tools').closest('details')).not.toHaveAttribute('open');
     expect(screen.getByText('__start__').closest('details')).toHaveAttribute('open');
+  });
+
+  it('renders tool call names and arguments for ai tool-calling steps', () => {
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <InteractionTrace events={weatherEvents} onSelect={() => undefined} />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByText('search')).toBeInTheDocument();
+    expect(screen.getAllByText(/sf weather/u).length).toBeGreaterThan(0);
   });
 
   it('shows persisted state when a historical thread has no messages', () => {

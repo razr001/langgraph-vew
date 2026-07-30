@@ -1,27 +1,45 @@
 import * as z from 'zod';
 
 import type { ConnectionStore } from '../connections/connection-store.js';
+import {
+  dedupeNodeNames,
+  interruptParams,
+  nodeNamesSchema,
+  streamModeFor,
+} from './run-params.js';
 
 const runInputSchema = z.object({
   assistantId: z.string().trim().min(1).max(256),
   input: z.unknown(),
   threadId: z.uuid().optional(),
+  interruptBefore: nodeNamesSchema,
+  interruptAfter: nodeNamesSchema,
 });
 const threadSchema = z.object({ thread_id: z.string().min(1) });
-const checkpointRunInputSchema = z.object({
-  action: z.enum(['replay', 'resume', 'step']),
+
+const checkpointResumeInputSchema = z.object({
   assistantId: z.string().trim().min(1).max(256),
+  threadId: z.string().min(1),
   checkpointId: z.string().trim().min(1).max(512),
-  threadId: z.string().trim().min(1).max(512),
+  interruptBefore: nodeNamesSchema,
+  interruptAfter: nodeNamesSchema,
 });
 
 export interface RunInput {
   readonly assistantId: string;
   readonly input: unknown;
   readonly threadId?: string | undefined;
+  readonly interruptBefore?: readonly string[] | undefined;
+  readonly interruptAfter?: readonly string[] | undefined;
 }
 
-export type CheckpointRunInput = z.infer<typeof checkpointRunInputSchema>;
+export interface CheckpointResumeInput {
+  readonly assistantId: string;
+  readonly threadId: string;
+  readonly checkpointId: string;
+  readonly interruptBefore?: readonly string[] | undefined;
+  readonly interruptAfter?: readonly string[] | undefined;
+}
 
 interface UpstreamRequest {
   readonly authorization?: string | undefined;
@@ -63,6 +81,8 @@ export function createRunService(dependencies: RunServiceDependencies) {
       if (!parsed.success) {
         return { ok: false, error: { code: 'RUN_INPUT_INVALID', recoverable: true } };
       }
+      const interruptBefore = dedupeNodeNames(parsed.data.interruptBefore);
+      const interruptAfter = dedupeNodeNames(parsed.data.interruptAfter);
 
       const authorization = connection.credential ? `Bearer ${connection.credential}` : undefined;
       try {
@@ -90,9 +110,10 @@ export function createRunService(dependencies: RunServiceDependencies) {
             body: {
               assistant_id: parsed.data.assistantId,
               input: parsed.data.input,
-              stream_mode: ['events', 'updates'],
+              stream_mode: streamModeFor(interruptBefore.length > 0 || interruptAfter.length > 0),
               stream_resumable: true,
               on_disconnect: 'cancel',
+              ...interruptParams(interruptBefore, interruptAfter),
             },
           },
         );
@@ -104,6 +125,46 @@ export function createRunService(dependencies: RunServiceDependencies) {
         return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
       }
     },
+    async fromCheckpoint(
+      connectionId: string,
+      input: CheckpointResumeInput,
+    ): Promise<StartRunResult> {
+      const connection = dependencies.connectionStore.get(connectionId);
+      if (!connection) {
+        return { ok: false, error: { code: 'CONNECTION_NOT_FOUND', recoverable: true } };
+      }
+      const parsed = checkpointResumeInputSchema.safeParse(input);
+      if (!parsed.success) {
+        return { ok: false, error: { code: 'RUN_INPUT_INVALID', recoverable: true } };
+      }
+      const interruptBefore = dedupeNodeNames(parsed.data.interruptBefore);
+      const interruptAfter = dedupeNodeNames(parsed.data.interruptAfter);
+      const hasCheckpointInterrupt = interruptBefore.length > 0 || interruptAfter.length > 0;
+      try {
+        const response = await dependencies.requestStream(
+          `${connection.summary.baseUrl}/threads/${encodeURIComponent(parsed.data.threadId)}/runs/stream`,
+          {
+            method: 'POST',
+            authorization: connection.credential ? `Bearer ${connection.credential}` : undefined,
+            body: {
+              assistant_id: parsed.data.assistantId,
+              checkpoint: { checkpoint_id: parsed.data.checkpointId },
+              stream_mode: streamModeFor(hasCheckpointInterrupt),
+              stream_resumable: true,
+              on_disconnect: 'cancel',
+              ...interruptParams(interruptBefore, interruptAfter),
+            },
+          },
+        );
+        if (!response.ok || !response.body) {
+          return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
+        }
+        return { ok: true, value: { threadId: parsed.data.threadId, response } };
+      } catch {
+        return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
+      }
+    },
+
     async resume(
       connectionId: string,
       threadId: string,
@@ -127,49 +188,6 @@ export function createRunService(dependencies: RunServiceDependencies) {
           return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
         }
         return { ok: true, value: { threadId, response } };
-      } catch {
-        return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
-      }
-    },
-    async fromCheckpoint(connectionId: string, input: CheckpointRunInput): Promise<StartRunResult> {
-      const connection = dependencies.connectionStore.get(connectionId);
-      if (!connection) {
-        return { ok: false, error: { code: 'CONNECTION_NOT_FOUND', recoverable: true } };
-      }
-      const parsed = checkpointRunInputSchema.safeParse(input);
-      if (!parsed.success) {
-        return { ok: false, error: { code: 'RUN_INPUT_INVALID', recoverable: true } };
-      }
-      const capability =
-        parsed.data.action === 'replay'
-          ? connection.summary.capabilities.replay
-          : connection.summary.capabilities.resume;
-      const canStep =
-        parsed.data.action !== 'step' || connection.summary.capabilities.interrupt.supported;
-      if (!capability.supported || !canStep) {
-        return { ok: false, error: { code: 'RUN_INPUT_INVALID', recoverable: true } };
-      }
-      try {
-        const response = await dependencies.requestStream(
-          `${connection.summary.baseUrl}/threads/${encodeURIComponent(parsed.data.threadId)}/runs/stream`,
-          {
-            method: 'POST',
-            authorization: connection.credential ? `Bearer ${connection.credential}` : undefined,
-            body: {
-              assistant_id: parsed.data.assistantId,
-              checkpoint: { checkpoint_id: parsed.data.checkpointId },
-              ...(parsed.data.action === 'replay' ? {} : { command: { resume: null } }),
-              ...(parsed.data.action === 'step' ? { interrupt_after: '*' } : {}),
-              stream_mode: ['events', 'updates'],
-              stream_resumable: true,
-              on_disconnect: 'cancel',
-            },
-          },
-        );
-        if (!response.ok || !response.body) {
-          return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
-        }
-        return { ok: true, value: { threadId: parsed.data.threadId, response } };
       } catch {
         return { ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } };
       }

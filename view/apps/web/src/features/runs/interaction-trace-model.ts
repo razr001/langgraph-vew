@@ -2,6 +2,11 @@ import type { DebuggerEvent } from '@langgraph-view/debugger-core';
 
 export type TraceRole = 'human' | 'ai' | 'tool';
 
+export interface ToolCall {
+  readonly name: string;
+  readonly args?: unknown;
+}
+
 export interface InteractionStep {
   readonly id: string;
   readonly eventId: string;
@@ -9,7 +14,7 @@ export interface InteractionStep {
   readonly role: TraceRole;
   readonly content?: string | undefined;
   readonly toolName?: string | undefined;
-  readonly toolNames?: readonly string[] | undefined;
+  readonly toolCalls?: readonly ToolCall[] | undefined;
   readonly value?: unknown;
 }
 
@@ -23,7 +28,7 @@ interface NormalizedMessage {
   readonly role: TraceRole;
   readonly content?: string | undefined;
   readonly toolName?: string | undefined;
-  readonly toolNames?: readonly string[] | undefined;
+  readonly toolCalls?: readonly ToolCall[] | undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -45,10 +50,10 @@ function readContent(value: unknown): string | undefined {
   return text || undefined;
 }
 
-function readToolNames(value: unknown): readonly string[] {
+function readToolCalls(value: unknown): readonly ToolCall[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((call) =>
-    isRecord(call) && typeof call.name === 'string' ? [call.name] : [],
+    isRecord(call) && typeof call.name === 'string' ? [{ name: call.name, args: call.args }] : [],
   );
 }
 
@@ -67,7 +72,7 @@ function normalizeMessage(value: Record<string, unknown>): NormalizedMessage | u
   return {
     role,
     content: readContent(value.content),
-    ...(role === 'ai' ? { toolNames: readToolNames(value.tool_calls ?? value.toolCalls) } : {}),
+    ...(role === 'ai' ? { toolCalls: readToolCalls(value.tool_calls ?? value.toolCalls) } : {}),
     ...(role === 'tool' && typeof value.name === 'string' ? { toolName: value.name } : {}),
   };
 }
@@ -140,7 +145,7 @@ function sameStep(left: InteractionStep | undefined, right: InteractionStep): bo
     left?.role === right.role &&
     left.content === right.content &&
     left.toolName === right.toolName &&
-    JSON.stringify(left.toolNames ?? []) === JSON.stringify(right.toolNames ?? []) &&
+    JSON.stringify(left.toolCalls ?? []) === JSON.stringify(right.toolCalls ?? []) &&
     JSON.stringify(left.value) === JSON.stringify(right.value)
   );
 }
@@ -150,12 +155,26 @@ export function buildInteractionTurns(
 ): readonly InteractionTurn[] {
   const turns: { number: number; runId?: string; steps: InteractionStep[] }[] = [];
   let current: (typeof turns)[number] | undefined;
+  // Tracks whether the current turn is paused (checkpoint/HITL interrupt). A
+  // `run.started` while paused is a resume and continues the same turn; only a
+  // `run.completed`/`run.failed` closes the turn so the next run starts a new one.
+  let turnPaused = false;
 
   for (const event of events.slice(-1000)) {
     if (event.type === 'run.started') {
+      if (current && turnPaused) {
+        turnPaused = false;
+        continue;
+      }
       current = { number: turns.length + 1, runId: event.runId, steps: [] };
       turns.push(current);
+      turnPaused = false;
       continue;
+    }
+    if (event.type === 'run.interrupted') {
+      turnPaused = true;
+    } else if (event.type === 'run.completed' || event.type === 'run.failed') {
+      turnPaused = false;
     }
     current ??= { number: turns.length + 1, steps: [] };
     if (!turns.includes(current)) turns.push(current);

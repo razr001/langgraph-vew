@@ -123,12 +123,12 @@ describe('run stream route', () => {
           ok: false,
           error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
         }),
+      cancel: () => Promise.resolve({ ok: true, value: undefined }),
       fromCheckpoint: () =>
         Promise.resolve({
           ok: false,
           error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true },
         }),
-      cancel: () => Promise.resolve({ ok: true, value: undefined }),
     };
     const app = buildApp({ runService });
 
@@ -141,6 +141,70 @@ describe('run stream route', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['x-thread-id']).toBe('thread-1');
     expect(response.body).toContain('event: values');
+    await app.close();
+  });
+});
+
+describe('checkpoint resume route', () => {
+  it('relays a resumed checkpoint run stream', async () => {
+    const runService: RunService = {
+      start: () =>
+        Promise.resolve({ ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } }),
+      resume: () =>
+        Promise.resolve({ ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } }),
+      cancel: () => Promise.resolve({ ok: true, value: undefined }),
+      fromCheckpoint: () =>
+        Promise.resolve({
+          ok: true,
+          value: {
+            threadId: 'thread-1',
+            response: new Response('event: end\ndata: null\n\n', {
+              headers: { 'content-type': 'text/event-stream' },
+            }),
+          },
+        }),
+    };
+    const app = buildApp({ runService });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/connections/connection-1/checkpoint-runs/stream',
+      payload: {
+        assistantId: 'agent',
+        threadId: 'thread-1',
+        checkpointId: 'cp-1',
+        interruptAfter: ['tools'],
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['x-thread-id']).toBe('thread-1');
+    expect(response.body).toContain('event: end');
+    await app.close();
+  });
+
+  it('maps an invalid checkpoint resume to a 422 response', async () => {
+    const runService: RunService = {
+      start: () =>
+        Promise.resolve({ ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } }),
+      resume: () =>
+        Promise.resolve({ ok: false, error: { code: 'UPSTREAM_UNREACHABLE', recoverable: true } }),
+      cancel: () => Promise.resolve({ ok: true, value: undefined }),
+      fromCheckpoint: () =>
+        Promise.resolve({ ok: false, error: { code: 'RUN_INPUT_INVALID', recoverable: true } }),
+    };
+    const app = buildApp({ runService });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/connections/connection-1/checkpoint-runs/stream',
+      payload: { assistantId: 'agent', threadId: 'thread-1', checkpointId: 'cp-1' },
+    });
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toEqual({
+      error: { code: 'RUN_INPUT_INVALID', recoverable: true },
+    });
     await app.close();
   });
 });
@@ -247,6 +311,43 @@ describe('interrupt routes', () => {
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({
       error: { code: 'INTERRUPT_STALE', recoverable: true },
+    });
+    await app.close();
+  });
+});
+
+describe('workspace breakpoint route', () => {
+  it('persists graph breakpoints and returns the stored map', async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/api/workspace/breakpoints/agent',
+      payload: { agent: 'both', tools: 'after' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ data: { agent: 'both', tools: 'after' } });
+
+    const workspace = await app.inject({ method: 'GET', url: '/api/workspace' });
+    expect(workspace.json()).toMatchObject({
+      data: { graphBreakpoints: { agent: { agent: 'both', tools: 'after' } } },
+    });
+    await app.close();
+  });
+
+  it('rejects an invalid breakpoint map with a 422 response', async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/api/workspace/breakpoints/agent',
+      payload: { agent: 'sideways' },
+    });
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toEqual({
+      error: { code: 'WORKSPACE_INPUT_INVALID', recoverable: true },
     });
     await app.close();
   });

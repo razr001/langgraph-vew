@@ -73,7 +73,17 @@ export function createRunEventMapper(threadId: string, initialSequence = 0) {
       };
     },
     map(frame: SseFrame): DebuggerEvent | undefined {
-      if (frame.id && seenFrameIds.has(frame.id)) return undefined;
+      // Checkpoint interrupts (interrupt_before/after) can share an SSE id
+      // with the preceding node update (the server tags both with the same
+      // step id). Never dedup them, or an after-breakpoint / resume pause is
+      // missed and the run looks complete.
+      const isCheckpointInterrupt =
+        frame.event === 'updates' &&
+        isRecord(frame.data) &&
+        Array.isArray(frame.data.__interrupt__);
+      if (!isCheckpointInterrupt && frame.id && seenFrameIds.has(frame.id)) {
+        return undefined;
+      }
       if (frame.id) seenFrameIds.add(frame.id);
       if (frame.event === 'metadata' && isRecord(frame.data)) {
         runId = typeof frame.data.run_id === 'string' ? frame.data.run_id : runId;
@@ -122,25 +132,27 @@ export function createRunEventMapper(threadId: string, initialSequence = 0) {
       }
       if (frame.event === 'updates' && isRecord(frame.data)) {
         const interrupts = frame.data.__interrupt__;
-        const normalized = Array.isArray(interrupts)
-          ? interrupts.flatMap((interrupt) => {
-              if (!isRecord(interrupt)) return [];
-              return [
-                {
-                  interruptId: typeof interrupt.id === 'string' ? interrupt.id : undefined,
-                  value: interrupt.value,
-                  namespace: Array.isArray(interrupt.ns)
-                    ? interrupt.ns.filter((item): item is string => typeof item === 'string')
-                    : [],
-                  resumable:
-                    typeof interrupt.resumable === 'boolean' ? interrupt.resumable : undefined,
-                  when: typeof interrupt.when === 'string' ? interrupt.when : undefined,
-                  nodeId: activeNodeId,
-                },
-              ];
-            })
-          : [];
-        if (normalized.length > 0) {
+        // A checkpoint pause (interrupt_before / interrupt_after) signals as an
+        // `__interrupt__` array that may be empty (no resume value), whereas a
+        // value-based interrupt() populates it. Either way the run has paused,
+        // so emit `run.interrupted` whenever the key is present as an array.
+        if (Array.isArray(interrupts)) {
+          const normalized = interrupts.flatMap((interrupt) => {
+            if (!isRecord(interrupt)) return [];
+            return [
+              {
+                interruptId: typeof interrupt.id === 'string' ? interrupt.id : undefined,
+                value: interrupt.value,
+                namespace: Array.isArray(interrupt.ns)
+                  ? interrupt.ns.filter((item): item is string => typeof item === 'string')
+                  : [],
+                resumable:
+                  typeof interrupt.resumable === 'boolean' ? interrupt.resumable : undefined,
+                when: typeof interrupt.when === 'string' ? interrupt.when : undefined,
+                nodeId: activeNodeId,
+              },
+            ];
+          });
           sequence += 1;
           return {
             type: 'run.interrupted',

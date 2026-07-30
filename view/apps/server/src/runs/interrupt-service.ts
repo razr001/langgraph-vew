@@ -11,6 +11,12 @@ import type {
   requestStream as requestStreamType,
 } from '../connections/upstream-transport.js';
 import type { Telemetry } from '../observability/telemetry.js';
+import {
+  dedupeNodeNames,
+  interruptParams,
+  nodeNamesSchema,
+  streamModeFor,
+} from './run-params.js';
 
 const MAX_JSON_DEPTH = 20;
 const MAX_RESUME_BYTES = 15 * 1024;
@@ -21,6 +27,8 @@ const resumeInputSchema = z.object({
   assistantId: z.string().trim().min(1).max(256),
   checkpointId: z.string().trim().min(1).max(512),
   idempotencyKey: z.uuid(),
+  interruptBefore: nodeNamesSchema,
+  interruptAfter: nodeNamesSchema,
   values: z
     .array(
       z.object({
@@ -190,6 +198,9 @@ export function createInterruptService(dependencies: {
       }
       const command = createResumeCommand(parsed.data.values, pendingInterrupts(state.value));
       if (!command.ok) return failure('INTERRUPT_INPUT_INVALID');
+      const interruptBefore = dedupeNodeNames(parsed.data.interruptBefore);
+      const interruptAfter = dedupeNodeNames(parsed.data.interruptAfter);
+      const hasCheckpointInterrupt = interruptBefore.length > 0 || interruptAfter.length > 0;
 
       active.add(checkpointKey);
       dependencies.telemetry.record('interrupt.resume.submitted', {
@@ -207,7 +218,8 @@ export function createInterruptService(dependencies: {
               assistant_id: parsed.data.assistantId,
               checkpoint: serializeCheckpoint(state.value.checkpoint),
               command: { resume: command.value },
-              stream_mode: ['events', 'updates'],
+              ...interruptParams(interruptBefore, interruptAfter),
+              stream_mode: streamModeFor(hasCheckpointInterrupt),
               stream_resumable: true,
               on_disconnect: 'cancel',
             },
