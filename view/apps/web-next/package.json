@@ -21,7 +21,8 @@
     "next": "16.2.12",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-i18next": "17.0.11"
+    "react-i18next": "17.0.11",
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@langgraph-view/config": "workspace:*",
