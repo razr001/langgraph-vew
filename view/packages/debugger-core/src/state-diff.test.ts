@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { diffState, diffStateTree } from './state-diff.js';
+import { diffState, diffStateTree } from './state-diff';
 
 describe('diffState', () => {
   it('classifies added, removed, and changed nested paths deterministically', () => {

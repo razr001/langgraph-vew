@@ -1,8 +1,8 @@
 import { parseThreadState, type ThreadTask } from '@langgraph-view/langgraph-client';
 import * as z from 'zod';
 
-import type { ConnectionStore } from '../connections/connection-store.js';
-import type { JsonRequester } from '../connections/upstream-transport.js';
+import type { ConnectionStore } from '../connections/connection-store';
+import type { JsonRequester } from '../connections/upstream-transport';
 
 const historySchema = z.array(z.unknown());
 const stateValuesSchema = z.record(z.string(), z.unknown());

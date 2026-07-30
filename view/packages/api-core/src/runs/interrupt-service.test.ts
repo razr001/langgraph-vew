@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createInMemoryConnectionStore } from '../connections/connection-store.js';
-import type { requestStream as UpstreamRequestStream } from '../connections/upstream-transport.js';
-import { createTelemetry } from '../observability/telemetry.js';
-import { createInterruptService } from './interrupt-service.js';
+import { createInMemoryConnectionStore } from '../connections/connection-store';
+import type { requestStream as UpstreamRequestStream } from '../connections/upstream-transport';
+import { createTelemetry } from '../observability/telemetry';
+import { createInterruptService } from './interrupt-service';
 
 function createStore() {
   const store = createInMemoryConnectionStore();

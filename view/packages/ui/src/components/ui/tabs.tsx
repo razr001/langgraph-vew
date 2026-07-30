@@ -8,7 +8,7 @@ import {
 } from '@radix-ui/react-tabs';
 import type { ComponentPropsWithoutRef, ComponentRef, Ref } from 'react';
 
-import { cn } from '../../lib/cn.js';
+import { cn } from '../../lib/cn';
 
 export type TabsProps = ComponentPropsWithoutRef<typeof TabsPrimitiveRoot> & {
   ref?: Ref<ComponentRef<typeof TabsPrimitiveRoot>>;

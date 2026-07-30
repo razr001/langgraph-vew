@@ -11,8 +11,8 @@ import {
   validateConnectionTarget,
   type ConnectionKind,
   type HostResolver,
-} from './connection-policy.js';
-import type { ConnectionStore } from './connection-store.js';
+} from './connection-policy';
+import type { ConnectionStore } from './connection-store';
 
 const connectionInputSchema = z.object({
   name: z.string().trim().min(1).max(80),

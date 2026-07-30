@@ -1,4 +1,4 @@
-import type { DebuggerCheckpoint, DebuggerState } from './types.js';
+import type { DebuggerCheckpoint, DebuggerState } from './types';
 
 export function selectActiveNodeIds(state: DebuggerState): readonly string[] {
   return Object.values(state.nodes)

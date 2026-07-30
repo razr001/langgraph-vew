@@ -1,11 +1,5 @@
-import type { CapabilitySet } from './capabilities.js';
-import type {
-  Assistant,
-  GraphSchema,
-  GraphTopology,
-  RuntimeInfo,
-  ThreadState,
-} from './contracts.js';
+import type { CapabilitySet } from './capabilities';
+import type { Assistant, GraphSchema, GraphTopology, RuntimeInfo, ThreadState } from './contracts';
 
 export interface AdapterInspection {
   readonly runtime: RuntimeInfo;

@@ -7,7 +7,7 @@ import {
 import { Check } from 'lucide-react';
 import type { ComponentPropsWithoutRef, ComponentRef, Ref } from 'react';
 
-import { cn } from '../../lib/cn.js';
+import { cn } from '../../lib/cn';
 
 export type CheckboxProps = ComponentPropsWithoutRef<typeof CheckboxPrimitiveRoot> & {
   ref?: Ref<ComponentRef<typeof CheckboxPrimitiveRoot>>;

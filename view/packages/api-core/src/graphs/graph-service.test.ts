@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createInMemoryConnectionStore } from '../connections/connection-store.js';
-import { createGraphService } from './graph-service.js';
+import { createInMemoryConnectionStore } from '../connections/connection-store';
+import { createGraphService } from './graph-service';
 
 describe('graph service', () => {
   it('discovers assistants and loads normalized topology with stored credentials', async () => {

@@ -8,7 +8,7 @@ import {
   selectLatestCheckpoint,
   type DebuggerEvent,
   type DebuggerState,
-} from './index.js';
+} from './index';
 
 type DebuggerEventInput = DebuggerEvent extends infer Event
   ? Event extends DebuggerEvent

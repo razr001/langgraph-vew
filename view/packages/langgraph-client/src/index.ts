@@ -1,4 +1,4 @@
-export type { AdapterInspection, LangGraphAdapter } from './adapter.js';
+export type { AdapterInspection, LangGraphAdapter } from './adapter';
 export {
   getLangGraphCliCapabilities,
   negotiateCapabilities,
@@ -7,7 +7,7 @@ export {
   type CapabilityProbe,
   type CapabilityReason,
   type CapabilitySet,
-} from './capabilities.js';
+} from './capabilities';
 export {
   parseAssistant,
   parseGraphSchema,
@@ -24,13 +24,13 @@ export {
   type Thread,
   type ThreadTask,
   type ThreadState,
-} from './contracts.js';
+} from './contracts';
 export type {
   ContractDiagnostic,
   ContractIssue,
   ContractResult,
   ContractSubject,
-} from './diagnostics.js';
+} from './diagnostics';
 
 export type LangGraphConnectionId = string & {
   readonly __brand: 'LangGraphConnectionId';

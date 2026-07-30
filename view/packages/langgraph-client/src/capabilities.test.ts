@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getLangGraphCliCapabilities, negotiateCapabilities } from './capabilities.js';
+import { getLangGraphCliCapabilities, negotiateCapabilities } from './capabilities';
 
 const fullOperations = {
   '/assistants/search': ['POST'],

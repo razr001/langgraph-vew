@@ -8,8 +8,8 @@ import {
 } from '@langgraph-view/langgraph-client';
 import * as z from 'zod';
 
-import type { ConnectionStore, StoredConnection } from '../connections/connection-store.js';
-import type { JsonRequester } from '../connections/upstream-transport.js';
+import type { ConnectionStore, StoredConnection } from '../connections/connection-store';
+import type { JsonRequester } from '../connections/upstream-transport';
 
 type GraphResult<Value> =
   | { readonly ok: true; readonly value: Value }

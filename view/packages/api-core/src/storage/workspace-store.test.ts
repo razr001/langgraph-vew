@@ -1,10 +1,10 @@
-﻿import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { createFileWorkspaceStore, createInMemoryWorkspaceStore } from './workspace-store.js';
+import { createFileWorkspaceStore, createInMemoryWorkspaceStore } from './workspace-store';
 
 describe('file workspace store', () => {
   it('persists versioned layout and preference metadata across restarts', () => {

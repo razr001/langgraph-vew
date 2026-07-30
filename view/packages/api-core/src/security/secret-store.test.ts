@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { createEncryptedFileSecretStore } from './secret-store.js';
+import { createEncryptedFileSecretStore } from './secret-store';
 
 describe('encrypted secret store', () => {
   it('round-trips credentials without writing plaintext', () => {

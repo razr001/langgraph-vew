@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createInMemoryConnectionStore } from '../connections/connection-store.js';
-import { createCheckpointService } from './checkpoint-service.js';
+import { createInMemoryConnectionStore } from '../connections/connection-store';
+import { createCheckpointService } from './checkpoint-service';
 
 describe('CheckpointService', () => {
   it('normalizes checkpoint ancestry from thread history', async () => {

@@ -5,13 +5,13 @@ import {
 } from '@langgraph-view/langgraph-client';
 import * as z from 'zod';
 
-import type { ConnectionStore, StoredConnection } from '../connections/connection-store.js';
+import type { ConnectionStore, StoredConnection } from '../connections/connection-store';
 import type {
   JsonRequester,
   requestStream as requestStreamType,
-} from '../connections/upstream-transport.js';
-import type { Telemetry } from '../observability/telemetry.js';
-import { dedupeNodeNames, interruptParams, nodeNamesSchema, streamModeFor } from './run-params.js';
+} from '../connections/upstream-transport';
+import type { Telemetry } from '../observability/telemetry';
+import { dedupeNodeNames, interruptParams, nodeNamesSchema, streamModeFor } from './run-params';
 
 const MAX_JSON_DEPTH = 20;
 const MAX_RESUME_BYTES = 15 * 1024;

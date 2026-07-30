@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTelemetry } from './telemetry.js';
+import { createTelemetry } from './telemetry';
 
 describe('telemetry', () => {
   it('records stable redacted diagnostics', () => {

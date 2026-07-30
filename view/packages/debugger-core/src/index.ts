@@ -2,14 +2,14 @@ export type DebuggerSessionId = string & {
   readonly __brand: 'DebuggerSessionId';
 };
 
-export { createDebuggerState, reduceDebuggerState } from './reducer.js';
-export { selectActiveNodeIds, selectCanCancel, selectLatestCheckpoint } from './selectors.js';
+export { createDebuggerState, reduceDebuggerState } from './reducer';
+export { selectActiveNodeIds, selectCanCancel, selectLatestCheckpoint } from './selectors';
 export {
   diffState,
   diffStateTree,
   type StateDiffEntry,
   type StateDiffTreeNode,
-} from './state-diff.js';
+} from './state-diff';
 export type {
   DebuggerCheckpoint,
   DebuggerDiagnostic,
@@ -20,4 +20,4 @@ export type {
   DebuggerStatus,
   NodeExecutionState,
   NodeExecutionStatus,
-} from './types.js';
+} from './types';

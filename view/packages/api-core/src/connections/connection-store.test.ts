@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createInMemoryConnectionStore, type StoredConnection } from './connection-store.js';
+import { createInMemoryConnectionStore, type StoredConnection } from './connection-store';
 
 function connection(id: string): StoredConnection {
   return {

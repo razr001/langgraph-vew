@@ -20,7 +20,7 @@ import {
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import type { ComponentProps, ComponentPropsWithoutRef, ComponentRef, Ref } from 'react';
 
-import { cn } from '../../lib/cn.js';
+import { cn } from '../../lib/cn';
 
 export type SelectProps = ComponentProps<typeof SelectPrimitiveRoot>;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createInMemoryConnectionStore } from '../connections/connection-store.js';
-import { createThreadService } from './thread-service.js';
+import { createInMemoryConnectionStore } from '../connections/connection-store';
+import { createThreadService } from './thread-service';
 
 function connectionStore() {
   const store = createInMemoryConnectionStore();

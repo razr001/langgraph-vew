@@ -1,12 +1,8 @@
 import type { SupportedLocale } from '@langgraph-view/i18n';
 
-export { Button, buttonVariants, type ButtonProps } from './components/ui/button.js';
-export { Checkbox, type CheckboxProps } from './components/ui/checkbox.js';
-export {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from './components/ui/collapsible.js';
+export { Button, buttonVariants, type ButtonProps } from './components/ui/button';
+export { Checkbox, type CheckboxProps } from './components/ui/checkbox';
+export { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/ui/collapsible';
 export {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -38,8 +34,8 @@ export {
   type DropdownMenuSubProps,
   type DropdownMenuSubTriggerProps,
   type DropdownMenuTriggerProps,
-} from './components/ui/dropdown-menu.js';
-export { Input, type InputProps } from './components/ui/input.js';
+} from './components/ui/dropdown-menu';
+export { Input, type InputProps } from './components/ui/input';
 export {
   Select,
   SelectContent,
@@ -61,7 +57,7 @@ export {
   type SelectSeparatorProps,
   type SelectTriggerProps,
   type SelectValueProps,
-} from './components/ui/select.js';
+} from './components/ui/select';
 export {
   Tabs,
   TabsContent,
@@ -71,9 +67,9 @@ export {
   type TabsListProps,
   type TabsProps,
   type TabsTriggerProps,
-} from './components/ui/tabs.js';
-export { Textarea, type TextareaProps } from './components/ui/textarea.js';
-export { cn } from './lib/cn.js';
+} from './components/ui/tabs';
+export { Textarea, type TextareaProps } from './components/ui/textarea';
+export { cn } from './lib/cn';
 
 export interface UiContext {
   locale: SupportedLocale;

@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
-import type { ConnectionStore } from '../connections/connection-store.js';
-import { dedupeNodeNames, interruptParams, nodeNamesSchema, streamModeFor } from './run-params.js';
+import type { ConnectionStore } from '../connections/connection-store';
+import { dedupeNodeNames, interruptParams, nodeNamesSchema, streamModeFor } from './run-params';
 
 const runInputSchema = z.object({
   assistantId: z.string().trim().min(1).max(256),

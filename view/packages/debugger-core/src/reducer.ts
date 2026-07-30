@@ -4,7 +4,7 @@ import type {
   DebuggerState,
   DebuggerStatus,
   NodeExecutionState,
-} from './types.js';
+} from './types';
 
 export function createDebuggerState(options: { readonly cursor?: number } = {}): DebuggerState {
   return {

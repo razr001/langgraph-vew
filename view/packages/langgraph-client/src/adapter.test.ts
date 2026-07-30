@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { LangGraphAdapter } from './adapter.js';
+import type { LangGraphAdapter } from './adapter';
 
 describe('LangGraphAdapter contract', () => {
   it('supports a transport-independent fixture implementation', async () => {

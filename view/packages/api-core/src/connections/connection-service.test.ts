@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createConnectionService } from './connection-service.js';
+import { createConnectionService } from './connection-service';
 
 const openApi = {
   paths: {

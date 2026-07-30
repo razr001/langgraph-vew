@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateConnectionTarget } from './connection-policy.js';
+import { validateConnectionTarget } from './connection-policy';
 
 describe('validateConnectionTarget', () => {
   it.each([

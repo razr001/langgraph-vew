@@ -9,7 +9,7 @@ import {
   parseRuntimeInfo,
   parseThread,
   parseThreadState,
-} from './contracts.js';
+} from './contracts';
 
 const fixtures = JSON.parse(
   readFileSync(

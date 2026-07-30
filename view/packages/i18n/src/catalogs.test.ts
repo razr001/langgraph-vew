@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { catalogs, defaultLocale, getMessage } from './catalogs.js';
+import { catalogs, defaultLocale, getMessage } from './catalogs';
 
 describe('translation catalogs', () => {
   it('keeps English and Simplified Chinese keys in parity', () => {

@@ -20,7 +20,7 @@ import {
 import { Check, ChevronRight, Circle } from 'lucide-react';
 import type { ComponentProps, ComponentPropsWithoutRef, ComponentRef, Ref } from 'react';
 
-import { cn } from '../../lib/cn.js';
+import { cn } from '../../lib/cn';
 
 export type DropdownMenuProps = ComponentProps<typeof DropdownMenuPrimitiveRoot>;
 

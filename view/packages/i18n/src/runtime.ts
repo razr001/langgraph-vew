@@ -1,6 +1,6 @@
 import { createInstance, type i18n } from 'i18next';
 
-import { catalogs, defaultLocale, type SupportedLocale } from './catalogs.js';
+import { catalogs, defaultLocale, type SupportedLocale } from './catalogs';
 
 export function createI18n(locale: SupportedLocale = defaultLocale): i18n {
   const instance = createInstance();

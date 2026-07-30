@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-import type { ContractResult, ContractSubject } from './diagnostics.js';
+import type { ContractResult, ContractSubject } from './diagnostics';
 
 const jsonObjectSchema = z.record(z.string(), z.unknown());
 const checkpointSchema = z.object({

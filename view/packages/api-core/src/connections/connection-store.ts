@@ -1,4 +1,4 @@
-import type { ConnectionInput, ConnectionSummary } from './connection-service.js';
+import type { ConnectionInput, ConnectionSummary } from './connection-service';
 
 export interface StoredConnection {
   readonly summary: ConnectionSummary;
