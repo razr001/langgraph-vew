@@ -17,8 +17,16 @@ import { ConnectionAddressBar } from '../features/connections/connection-address
 import { toInterruptLists, type BreakpointKind } from '../features/graphs/breakpoint-model';
 import { deriveThreadNodeStates } from '../features/graphs/graph-node-state';
 import { GraphWorkspace } from '../features/workspace/graph-workspace';
+import { CheckpointResumeController } from '../features/runs/checkpoint-resume-controller';
 import { RunComposer } from '../features/runs/run-composer';
 import { isLiveRunSparse, selectVisibleRunEvents } from '../features/runs/live-run-trace';
+import {
+  clearActiveSession,
+  readActiveSession,
+  saveActiveSession,
+} from '../features/interrupts/active-session';
+import { createInterruptSnapshot } from '../features/interrupts/interrupt-model';
+import { InterruptController } from '../features/interrupts/interrupt-controller';
 import { buildHistoricalThreadEvents } from '../features/threads/historical-thread-events';
 import {
   buildHistoricalCheckpointEvents,
@@ -48,6 +56,9 @@ export function AppShell() {
   const [runEvents, setRunEvents] = useState<readonly DebuggerEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>();
   const [activeThreadId, setActiveThreadId] = useState<string>();
+  const [connectionBaseUrl, setConnectionBaseUrl] = useState<string>();
+  const [restoredAssistantId, setRestoredAssistantId] = useState<string>();
+  const [checkpointResumeActive, setCheckpointResumeActive] = useState(false);
   const liveThreadId = [...runEvents]
     .reverse()
     .find((event) => event.type === 'run.started')?.threadId;
@@ -88,10 +99,14 @@ export function AppShell() {
       if (debuggerState.status === 'running') {
         return liveRunSparse ? INTERRUPT_STATE_REFRESH_INTERVAL_MS : false;
       }
-      if (debuggerState.status === 'interrupted') {
-        return query.state.data ? false : INTERRUPT_STATE_REFRESH_INTERVAL_MS;
+      if (debuggerState.status !== 'interrupted') return false;
+      const state = query.state.data;
+      if (debuggerState.pendingInterrupts.length === 0) {
+        return state ? false : INTERRUPT_STATE_REFRESH_INTERVAL_MS;
       }
-      return false;
+      return !state || createInterruptSnapshot(state) === undefined
+        ? INTERRUPT_STATE_REFRESH_INTERVAL_MS
+        : false;
     },
   });
   const threadHistory = useQuery({
@@ -115,6 +130,15 @@ export function AppShell() {
       ? buildHistoricalCheckpointEvents(activeThreadId, threadHistory.data)
       : stateEvents;
   }, [activeThreadId, threadHistory.data, threadState.data]);
+  const interruptSnapshot = useMemo(
+    () => (threadState.data ? createInterruptSnapshot(threadState.data) : undefined),
+    [threadState.data],
+  );
+  const checkpointPausedCheckpointId =
+    debuggerState.status === 'interrupted' && debuggerState.pendingInterrupts.length === 0
+      ? threadState.data?.checkpoint.checkpointId
+      : undefined;
+  const pausedNextNodeIds = threadState.data?.nextNodeIds ?? [];
   const graphNodeStates = useMemo(() => {
     if (
       debuggerState.status === 'idle' ||
@@ -168,12 +192,14 @@ export function AppShell() {
 
   function resetConnectionWorkspace() {
     setConnectionId(undefined);
+    setConnectionBaseUrl(undefined);
     setCapabilities(undefined);
     setAssistantId(undefined);
     setDebuggerState(createDebuggerState());
     setRunEvents([]);
     setSelectedEventId(undefined);
     setActiveThreadId(undefined);
+    setCheckpointResumeActive(false);
     queryClient.removeQueries({
       predicate: (query) => connectionScopedQueries.has(String(query.queryKey[0])),
     });
@@ -182,17 +208,33 @@ export function AppShell() {
   function handleAssistantChange(nextAssistantId: string | undefined) {
     setAssistantId(nextAssistantId);
     if (!nextAssistantId || !activeThreadId) return;
-    setActiveThreadId(undefined);
+    if (restoredAssistantId && nextAssistantId === restoredAssistantId) {
+      setRestoredAssistantId(undefined);
+      return;
+    }
+    if (nextAssistantId !== assistantId) {
+      setActiveThreadId(undefined);
+      clearActiveSession();
+    }
   }
 
   function handleThreadChange(threadId: string) {
     setActiveThreadId(threadId);
+    if (connectionBaseUrl && assistantId) {
+      saveActiveSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
+    }
   }
 
   function handleThreadSelect(threadId: string | undefined) {
     setActiveThreadId(threadId);
     setDebuggerState(createDebuggerState());
+    setCheckpointResumeActive(false);
     setSelectedEventId(undefined);
+    if (threadId && connectionBaseUrl && assistantId) {
+      saveActiveSession({ assistantId, baseUrl: connectionBaseUrl, threadId });
+    } else {
+      clearActiveSession();
+    }
   }
 
   useEffect(() => {
@@ -239,6 +281,16 @@ export function AppShell() {
             onConnected={(connection) => {
               setConnectionId(connection.id);
               setCapabilities(connection.capabilities);
+              setConnectionBaseUrl(connection.baseUrl);
+              const saved = readActiveSession();
+              if (saved?.baseUrl === connection.baseUrl) {
+                setActiveThreadId(saved.threadId);
+                setRestoredAssistantId(saved.assistantId);
+              } else {
+                setActiveThreadId(undefined);
+                setRestoredAssistantId(undefined);
+                clearActiveSession();
+              }
             }}
             onConnecting={resetConnectionWorkspace}
           />
@@ -296,6 +348,31 @@ export function AppShell() {
                 onThreadChange={handleThreadChange}
                 selectedThreadId={activeThreadId}
               />
+            ) : null
+          }
+          interruptPanel={
+            connectionId && assistantId && activeThreadId && capabilities?.resume.supported ? (
+              interruptSnapshot ? (
+                <InterruptController
+                  assistantId={assistantId}
+                  connectionId={connectionId}
+                  debuggerCursor={debuggerState.cursor}
+                  onEvent={handleRunEvent}
+                  snapshot={interruptSnapshot}
+                  threadId={activeThreadId}
+                />
+              ) : checkpointPausedCheckpointId || checkpointResumeActive ? (
+                <CheckpointResumeController
+                  assistantId={assistantId}
+                  connectionId={connectionId}
+                  checkpointId={checkpointPausedCheckpointId}
+                  debuggerCursor={debuggerState.cursor}
+                  nextNodeIds={pausedNextNodeIds}
+                  onEvent={handleRunEvent}
+                  onResumeStateChange={setCheckpointResumeActive}
+                  threadId={activeThreadId}
+                />
+              ) : null
             ) : null
           }
           runEvents={visibleRunEvents}
