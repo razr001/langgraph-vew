@@ -12,6 +12,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   transpilePackages: [
     '@langgraph-view/api-core',
     '@langgraph-view/debugger-core',
