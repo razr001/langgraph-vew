@@ -1,3 +1,5 @@
+'use client';
+
 import { AppShell } from './app-shell';
 import { Providers } from '../providers';
 
