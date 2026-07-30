@@ -2,36 +2,30 @@ import { randomUUID } from 'node:crypto';
 
 import Fastify, { LogController, type FastifyReply, type FastifyRequest } from 'fastify';
 
-import {
-  createCheckpointService,
-  type CheckpointService,
-} from './checkpoints/checkpoint-service.js';
+import { createCheckpointService, type CheckpointService } from '@langgraph-view/api-core';
 import {
   createConnectionService,
   type ConnectionInput,
   type ConnectionService,
-} from './connections/connection-service.js';
-import {
-  createInMemoryConnectionStore,
-  type ConnectionStore,
-} from './connections/connection-store.js';
-import { requestJson, requestStream, resolveHost } from './connections/upstream-transport.js';
-import { createGraphService, type GraphService } from './graphs/graph-service.js';
+} from '@langgraph-view/api-core';
+import { createInMemoryConnectionStore, type ConnectionStore } from '@langgraph-view/api-core';
+import { requestJson, requestStream, resolveHost } from '@langgraph-view/api-core';
+import { createGraphService, type GraphService } from '@langgraph-view/api-core';
 import {
   createRunService,
   type CheckpointResumeInput,
   type RunInput,
   type RunService,
-} from './runs/run-service.js';
-import { createInterruptService, type InterruptService } from './runs/interrupt-service.js';
+} from '@langgraph-view/api-core';
+import { createInterruptService, type InterruptService } from '@langgraph-view/api-core';
 import {
   createInMemoryWorkspaceStore,
   parseWorkspaceUpdate,
   type WorkspaceStore,
-} from './storage/workspace-store.js';
+} from '@langgraph-view/api-core';
 import { registerStaticWeb } from './static-web.js';
-import { createThreadService, type ThreadService } from './threads/thread-service.js';
-import { createTelemetry, type Telemetry } from './observability/telemetry.js';
+import { createThreadService, type ThreadService } from '@langgraph-view/api-core';
+import { createTelemetry, type Telemetry } from '@langgraph-view/api-core';
 
 export interface AppDependencies {
   readonly connectionService?: ConnectionService;

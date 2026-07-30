@@ -3,6 +3,7 @@
   "references": [
     { "path": "./apps/server" },
     { "path": "./apps/web" },
+    { "path": "./packages/api-core" },
     { "path": "./packages/config" },
     { "path": "./packages/debugger-core" },
     { "path": "./packages/i18n" },

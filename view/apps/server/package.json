@@ -11,6 +11,7 @@
     "typecheck": "tsc --build --pretty false"
   },
   "dependencies": {
+    "@langgraph-view/api-core": "workspace:*",
     "@langgraph-view/debugger-core": "workspace:*",
     "@langgraph-view/langgraph-client": "workspace:*",
     "fastify": "5.10.0",

@@ -10,3 +10,6 @@ playwright-report/
 test-results/
 
 scripts/cli-reference.sha256
+.next/
+**/.next/
+**/next-env.d.ts

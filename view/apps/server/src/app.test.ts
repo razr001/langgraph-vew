@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildApp } from './app.js';
-import type { ConnectionService } from './connections/connection-service.js';
-import { createInMemoryConnectionStore } from './connections/connection-store.js';
-import type { RunService } from './runs/run-service.js';
-import type { InterruptService } from './runs/interrupt-service.js';
-import type { ThreadService } from './threads/thread-service.js';
+import type { ConnectionService } from '@langgraph-view/api-core';
+import { createInMemoryConnectionStore } from '@langgraph-view/api-core';
+import type { RunService } from '@langgraph-view/api-core';
+import type { InterruptService } from '@langgraph-view/api-core';
+import type { ThreadService } from '@langgraph-view/api-core';
 
 describe('connection route', () => {
   it('maps service success to a created response without credentials', async () => {

@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Content as TabsPrimitiveContent,
   List as TabsPrimitiveList,

@@ -10,6 +10,7 @@ export default defineConfig([
     '**/node_modules/',
     '**/playwright-report/',
     '**/test-results/',
+    '**/.next/',
   ]),
   {
     files: ['**/*.{js,mjs}'],

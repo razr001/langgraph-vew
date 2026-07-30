@@ -1,6 +1,15 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vitest/config';
 
+const webNextSrc = fileURLToPath(new URL('./apps/web-next/src', import.meta.url));
+
 export default defineConfig({
+  resolve: {
+    alias: {
+      '@': webNextSrc,
+    },
+  },
   test: {
     exclude: ['**/dist/**', '**/node_modules/**', 'tests/e2e/**'],
     coverage: {

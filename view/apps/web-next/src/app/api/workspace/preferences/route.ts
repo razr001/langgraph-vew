@@ -1,0 +1,14 @@
+import type { NextRequest } from 'next/server';
+
+import { getServices } from '@/lib/server/container';
+import { errorResponse, ok, WORKSPACE_ERROR } from '@/lib/server/http';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function PATCH(request: NextRequest) {
+  const body: unknown = await request.json();
+  const store = getServices().workspaceStore;
+  if (!store.setPreferences(body)) return errorResponse(WORKSPACE_ERROR, 422);
+  return ok(store.read().preferences);
+}

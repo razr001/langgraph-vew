@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 
 import { buildApp } from './app.js';
-import { createInMemoryConnectionStore } from './connections/connection-store.js';
-import { createFileWorkspaceStore } from './storage/workspace-store.js';
+import { createInMemoryConnectionStore } from '@langgraph-view/api-core';
+import { createFileWorkspaceStore } from '@langgraph-view/api-core';
 
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 3030);
