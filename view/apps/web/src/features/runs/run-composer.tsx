@@ -89,6 +89,21 @@ export function RunComposer({
     };
   }
 
+  function stopRun() {
+    const run = activeRun.current;
+    cancellationRequested.current = true;
+    abortController.current?.abort();
+    if (run) {
+      void fetch(
+        `/api/connections/${connectionId}/threads/${encodeURIComponent(run.threadId)}/runs/${encodeURIComponent(run.runId)}/cancel`,
+        { method: 'POST' },
+      ).catch(() => undefined);
+    }
+    setIsRunning(false);
+    activeRun.current = null;
+    abortController.current = null;
+  }
+
   async function startRun(input: Readonly<Record<string, unknown>>) {
     setError(undefined);
     setIsRunning(true);
@@ -228,11 +243,12 @@ export function RunComposer({
       className="flex min-h-0 flex-col overflow-hidden border-t bg-card"
     >
       <RunInputEditor
-        disabled={isRunning}
         inputSchema={graphSchema.data.input}
         onSubmit={(input) => {
           void startRun(input);
         }}
+        onStop={stopRun}
+        running={isRunning}
         stateSchema={graphSchema.data.state}
       />
       <div className="shrink-0 space-y-3 border-t px-4 py-3">

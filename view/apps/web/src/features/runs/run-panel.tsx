@@ -1,4 +1,5 @@
 import type { DebuggerEvent } from '@langgraph-view/debugger-core';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@langgraph-view/ui';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -44,9 +45,13 @@ export function RunPanel({
   };
 
   return (
-    <aside
+    <Tabs
       aria-label={t('trace.panel')}
       className="flex min-h-52 min-w-0 flex-col overflow-hidden bg-card"
+      onValueChange={(value) => {
+        selectTab(value as RunPanelTab);
+      }}
+      value={tab}
     >
       <header className="flex min-h-14 items-center justify-between gap-3 border-b px-4">
         {connectionId && assistantGraphId && onThreadSelect ? (
@@ -62,67 +67,47 @@ export function RunPanel({
             {threadId ? t('trace.thread', { threadId }) : t('trace.thread.empty')}
           </h2>
         )}
-        <div
-          aria-label={t('trace.views')}
-          className="flex shrink-0 rounded-md border bg-muted/45 p-0.5"
-          role="tablist"
-        >
-          <TabButton
-            active={tab === 'interact'}
-            label={t('trace.interact')}
-            onClick={() => {
-              selectTab('interact');
-            }}
-          />
-          <TabButton
-            active={tab === 'trace'}
-            label={t('trace.details')}
-            onClick={() => {
-              selectTab('trace');
-            }}
-          />
-          <TabButton
-            active={tab === 'state'}
-            label={t('trace.state')}
-            onClick={() => {
-              selectTab('state');
-            }}
-          />
-        </div>
+        <TabsList aria-label={t('trace.views')} className="shrink-0">
+          <TabsTrigger value="interact">{t('trace.interact')}</TabsTrigger>
+          <TabsTrigger value="trace">{t('trace.details')}</TabsTrigger>
+          <TabsTrigger value="state">{t('trace.state')}</TabsTrigger>
+        </TabsList>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {threadDetailStatus !== 'ready' && tab !== 'state' ? (
-          <ThreadDetailNotice status={threadDetailStatus} />
-        ) : tab === 'interact' ? (
-          <div aria-label={t('trace.interact')} role="tabpanel">
+        <TabsContent value="interact">
+          {threadDetailStatus !== 'ready' ? (
+            <ThreadDetailNotice status={threadDetailStatus} />
+          ) : (
             <InteractionTrace
               events={events}
               historicalState={historicalState}
               onSelect={onSelect}
             />
-          </div>
-        ) : tab === 'trace' ? (
-          <div aria-label={t('trace.details')} role="tabpanel">
+          )}
+        </TabsContent>
+        <TabsContent value="trace">
+          {threadDetailStatus !== 'ready' ? (
+            <ThreadDetailNotice status={threadDetailStatus} />
+          ) : (
             <TraceExplorer
               assistantName={assistantName}
               events={events}
               onSelect={onSelect}
               selectedEventId={selectedEventId}
             />
-          </div>
-        ) : (
-          <div aria-label={t('trace.state')} role="tabpanel">
-            {connectionId && threadId ? (
-              <CheckpointPanel connectionId={connectionId} threadId={threadId} />
-            ) : null}
-          </div>
-        )}
+          )}
+        </TabsContent>
+        <TabsContent value="state">
+          {connectionId && threadId ? (
+            <CheckpointPanel connectionId={connectionId} threadId={threadId} />
+          ) : null}
+        </TabsContent>
       </div>
       {tab === 'interact' && threadDetailStatus === 'ready' && interruptPanel ? (
         <div className="shrink-0">{interruptPanel}</div>
       ) : null}
-    </aside>
+    </Tabs>
   );
 }
 
@@ -137,27 +122,5 @@ function ThreadDetailNotice({ status }: { readonly status: 'error' | 'loading' }
     >
       {t(status === 'error' ? 'thread.detail.error' : 'thread.detail.loading')}
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  label,
-  onClick,
-}: {
-  readonly active: boolean;
-  readonly label: string;
-  readonly onClick: () => void;
-}) {
-  return (
-    <button
-      aria-selected={active}
-      className="rounded-sm px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-sm"
-      onClick={onClick}
-      role="tab"
-      type="button"
-    >
-      {label}
-    </button>
   );
 }

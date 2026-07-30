@@ -168,59 +168,6 @@
   color: var(--background);
 }
 
-.langgraph-node-breakpoint-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  border: 0;
-  background: transparent;
-  cursor: default;
-}
-
-.langgraph-node-breakpoint-menu {
-  position: absolute;
-  top: 1rem;
-  left: -0.5rem;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 9rem;
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  box-shadow: 0 6px 20px color-mix(in oklab, var(--card-foreground) 18%, transparent);
-}
-
-.langgraph-node-breakpoint-heading {
-  margin: 0 0 0.25rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted-foreground);
-}
-
-.langgraph-node-breakpoint-option {
-  display: flex;
-  align-items: center;
-  padding: 0.25rem 0.375rem;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--card-foreground);
-  font-size: 0.8rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-.langgraph-node-breakpoint-option.is-on {
-  background: color-mix(in oklab, var(--color-rose-500) 16%, transparent);
-  color: var(--color-rose-500);
-  font-weight: 600;
-}
-
 .langgraph-node-breakpoint-clear {
   margin-top: 0.25rem;
   padding: 0.25rem 0.375rem;
@@ -264,11 +211,18 @@
   --color-border: var(--border);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-input: var(--input);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-ring: var(--ring);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --font-sans: 'IBM Plex Sans Variable', sans-serif;
@@ -283,11 +237,18 @@
   --border: oklch(0.89 0.009 220);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.018 230);
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --input: oklch(0.89 0.009 220);
   --muted: oklch(0.96 0.006 220);
   --muted-foreground: oklch(0.5 0.018 225);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.018 230);
   --primary: oklch(0.5 0.105 190);
   --primary-foreground: oklch(0.99 0.002 190);
   --ring: oklch(0.59 0.11 190);
+  --secondary: oklch(0.95 0.006 220);
+  --secondary-foreground: oklch(0.25 0.018 230);
   --sidebar: oklch(0.2 0.022 230);
   --sidebar-foreground: oklch(0.92 0.008 220);
   --graph-agent: oklch(0.57 0.19 302);
@@ -311,11 +272,18 @@
   --border: oklch(0.29 0.018 225);
   --card: oklch(0.2 0.018 230);
   --card-foreground: oklch(0.92 0.008 220);
+  --destructive: oklch(0.65 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --input: oklch(0.29 0.018 225);
   --muted: oklch(0.235 0.017 225);
   --muted-foreground: oklch(0.68 0.014 220);
+  --popover: oklch(0.2 0.018 230);
+  --popover-foreground: oklch(0.92 0.008 220);
   --primary: oklch(0.7 0.115 185);
   --primary-foreground: oklch(0.17 0.018 225);
   --ring: oklch(0.7 0.115 185);
+  --secondary: oklch(0.27 0.018 225);
+  --secondary-foreground: oklch(0.92 0.008 220);
   --sidebar: oklch(0.12 0.014 230);
   --sidebar-foreground: oklch(0.86 0.01 220);
   --graph-agent: oklch(0.75 0.15 302);
@@ -352,35 +320,6 @@
   input {
     font: inherit;
   }
-}
-
-.field-input {
-  width: 100%;
-  height: 2.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--background);
-  padding: 0 0.75rem;
-  color: var(--card-foreground);
-  outline: none;
-}
-
-.field-input:focus {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 25%, transparent);
-}
-
-textarea.field-input {
-  padding: 0.5rem 0.75rem;
-}
-
-.field-input.field-select {
-  appearance: none;
-  padding-right: 2.25rem;
-}
-
-.field-input.field-input-leading-icon {
-  padding-left: 2rem;
 }
 
 .graph-grid {

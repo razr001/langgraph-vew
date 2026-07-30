@@ -1,3 +1,4 @@
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@langgraph-view/ui';
 import {
   Braces,
   ChevronDown,
@@ -35,33 +36,40 @@ export function RunInputFieldRow({ children, expanded, field, onToggle }: RunInp
   const FieldIcon = fieldIcons[field.kind];
 
   return (
-    <div>
-      <button
-        aria-expanded={expanded}
-        aria-label={`${field.label}, ${status}`}
-        className={`flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50 ${
-          expanded ? 'bg-muted/60' : 'bg-background'
-        }`}
-        onClick={onToggle}
-        type="button"
-      >
-        <FieldIcon
-          aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground"
-          data-field-kind={field.kind}
-          strokeWidth={1.8}
-        />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{field.label}</span>
-        <span className="shrink-0 rounded-md border bg-background px-1.5 py-0.5 text-xs text-muted-foreground">
-          {status}
-        </span>
-        {expanded ? (
-          <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
-        ) : (
-          <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-        )}
-      </button>
-      {expanded ? <div className="border-t bg-background px-3 py-3">{children}</div> : null}
-    </div>
+    <Collapsible
+      onOpenChange={() => {
+        onToggle();
+      }}
+      open={expanded}
+    >
+      <CollapsibleTrigger asChild>
+        <button
+          aria-label={`${field.label}, ${status}`}
+          className={`flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50 ${
+            expanded ? 'bg-muted/60' : 'bg-background'
+          }`}
+          type="button"
+        >
+          <FieldIcon
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+            data-field-kind={field.kind}
+            strokeWidth={1.8}
+          />
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{field.label}</span>
+          <span className="shrink-0 rounded-md border bg-background px-1.5 py-0.5 text-xs text-muted-foreground">
+            {status}
+          </span>
+          {expanded ? (
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+          ) : (
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+          )}
+        </button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="border-t bg-background px-3 py-3">
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

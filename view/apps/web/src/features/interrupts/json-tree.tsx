@@ -1,3 +1,4 @@
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@langgraph-view/ui';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
@@ -56,31 +57,27 @@ function JsonTreeNode({
   }
   const children = entries(value);
   return (
-    <div>
-      <button
-        aria-expanded={expanded}
-        aria-label={label}
-        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-muted/50"
-        onClick={() => {
-          setExpanded((current) => !current);
-        }}
-        type="button"
-      >
-        {expanded ? (
-          <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
-        ) : (
-          <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-        )}
-        <code className="font-semibold">{label}</code>
-        <span className="text-xs text-muted-foreground">{children.length}</span>
-      </button>
-      {expanded ? (
-        <div className="ml-5 border-l">
-          {children.map(([key, child]) => (
-            <JsonTreeNode depth={depth + 1} key={key} label={key} value={child} />
-          ))}
-        </div>
-      ) : null}
-    </div>
+    <Collapsible onOpenChange={setExpanded} open={expanded}>
+      <CollapsibleTrigger asChild>
+        <button
+          aria-label={label}
+          className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-muted/50"
+          type="button"
+        >
+          {expanded ? (
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+          ) : (
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+          )}
+          <code className="font-semibold">{label}</code>
+          <span className="text-xs text-muted-foreground">{children.length}</span>
+        </button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="ml-5 border-l">
+        {children.map(([key, child]) => (
+          <JsonTreeNode depth={depth + 1} key={key} label={key} value={child} />
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

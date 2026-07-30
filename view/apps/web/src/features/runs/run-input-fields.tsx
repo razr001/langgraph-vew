@@ -1,5 +1,15 @@
-import { Button } from '@langgraph-view/ui';
-import { ChevronDown, Plus, Trash2 } from 'lucide-react';
+import {
+  Button,
+  Checkbox,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from '@langgraph-view/ui';
+import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { isJsonObject, type RunInputField } from './run-input-schema.js';
@@ -34,39 +44,35 @@ export function MessageEditor({
           className="grid grid-cols-1 items-start gap-2 sm:grid-cols-[7rem_minmax(0,1fr)_auto]"
           key={index}
         >
-          <label className="relative grid gap-1 text-xs">
-            <span className="sr-only">{t('run.input.messageRole', { index: index + 1 })}</span>
-            <select
+          <Select
+            onValueChange={(role) => {
+              updateMessage(index, { role });
+            }}
+            value={message.role}
+          >
+            <SelectTrigger
               aria-label={t('run.input.messageRole', { index: index + 1 })}
-              className="field-input field-select"
-              onChange={(event) => {
-                updateMessage(index, { role: event.target.value });
-              }}
-              value={message.role}
+              className="h-10"
             >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
               {['user', 'assistant', 'system', 'tool'].map((role) => (
-                <option key={role} value={role}>
+                <SelectItem key={role} value={role}>
                   {role}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute top-3 right-3 size-4 text-muted-foreground"
-            />
-          </label>
-          <label className="grid gap-1 text-xs">
-            <span className="sr-only">{t('run.input.messageContent', { index: index + 1 })}</span>
-            <textarea
-              aria-label={t('run.input.messageContent', { index: index + 1 })}
-              className="field-input min-h-20 resize-y py-2"
-              onChange={(event) => {
-                updateMessage(index, { content: event.target.value });
-              }}
-              placeholder={t('run.input.messagePlaceholder')}
-              value={message.content}
-            />
-          </label>
+            </SelectContent>
+          </Select>
+          <Textarea
+            aria-label={t('run.input.messageContent', { index: index + 1 })}
+            className="min-h-20 resize-y py-2"
+            onChange={(event) => {
+              updateMessage(index, { content: event.target.value });
+            }}
+            placeholder={t('run.input.messagePlaceholder')}
+            value={message.content}
+          />
           <Button
             aria-label={t('run.input.removeMessage', { index: index + 1 })}
             className="justify-self-end"
@@ -113,95 +119,88 @@ export function SchemaField({
   readonly onValidationChange: (invalid: boolean) => void;
   readonly value: unknown;
 }) {
-  const common = {
+  const fieldProps = {
     'aria-invalid': invalid,
     'aria-label': field.label,
-    className: 'field-input',
     id: `run-input-${field.key}`,
   } as const;
 
   if (field.type === 'boolean') {
     return (
-      <label className="flex items-center gap-2 text-xs font-medium">
-        <input
-          aria-label={field.label}
-          checked={value === true}
-          className="size-4 accent-primary"
-          onChange={(event) => {
-            onUpdate(event.target.checked);
-          }}
-          type="checkbox"
-        />
-      </label>
+      <Checkbox
+        {...fieldProps}
+        checked={value === true}
+        className="size-4"
+        onCheckedChange={(checked) => {
+          onUpdate(checked === true);
+        }}
+      />
     );
   }
 
   if (field.type === 'object' || field.type === 'array') {
     return (
-      <label className="grid gap-1.5 text-xs font-medium">
-        <textarea
-          {...common}
-          className={`${common.className} min-h-24 resize-y py-2 font-mono text-xs`}
-          defaultValue={JSON.stringify(value ?? (field.type === 'array' ? [] : {}), null, 2)}
-          onChange={(event) => {
-            try {
-              const parsed = JSON.parse(event.target.value) as unknown;
-              const validType =
-                field.type === 'array' ? Array.isArray(parsed) : isJsonObject(parsed);
-              onValidationChange(!validType);
-              if (validType) onUpdate(parsed);
-            } catch {
-              onValidationChange(true);
-            }
-          }}
-          spellCheck={false}
-        />
-      </label>
+      <Textarea
+        {...fieldProps}
+        className="min-h-24 resize-y py-2 font-mono text-xs"
+        defaultValue={JSON.stringify(value ?? (field.type === 'array' ? [] : {}), null, 2)}
+        onChange={(event) => {
+          try {
+            const parsed = JSON.parse(event.target.value) as unknown;
+            const validType = field.type === 'array' ? Array.isArray(parsed) : isJsonObject(parsed);
+            onValidationChange(!validType);
+            if (validType) onUpdate(parsed);
+          } catch {
+            onValidationChange(true);
+          }
+        }}
+        spellCheck={false}
+      />
     );
   }
 
   if (Array.isArray(field.schema.enum)) {
     return (
-      <label className="grid gap-1.5 text-xs font-medium">
-        <select
-          {...common}
-          onChange={(event) => {
-            onUpdate(event.target.value);
-          }}
-          value={typeof value === 'string' ? value : ''}
-        >
-          {!field.required ? <option value="" /> : null}
+      <Select
+        onValueChange={(selected) => {
+          onUpdate(selected);
+        }}
+        value={typeof value === 'string' ? value : ''}
+      >
+        <SelectTrigger {...fieldProps}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {!field.required ? <SelectItem value="">{''}</SelectItem> : null}
           {field.schema.enum.map((option) => (
-            <option key={String(option)} value={String(option)}>
+            <SelectItem key={String(option)} value={String(option)}>
               {String(option)}
-            </option>
+            </SelectItem>
           ))}
-        </select>
-      </label>
+        </SelectContent>
+      </Select>
     );
   }
 
   return (
-    <label className="grid gap-1.5 text-xs font-medium">
-      <input
-        {...common}
-        onChange={(event) => {
-          if (event.target.value === '' && !field.required) {
-            onRemove();
-            return;
-          }
-          if (field.type === 'number' || field.type === 'integer') {
-            const parsed = Number(event.target.value);
-            onValidationChange(!Number.isFinite(parsed));
-            if (Number.isFinite(parsed)) onUpdate(parsed);
-            return;
-          }
-          onUpdate(event.target.value);
-        }}
-        step={field.type === 'integer' ? 1 : 'any'}
-        type={field.type === 'number' || field.type === 'integer' ? 'number' : 'text'}
-        value={typeof value === 'string' || typeof value === 'number' ? value : ''}
-      />
-    </label>
+    <Input
+      {...fieldProps}
+      onChange={(event) => {
+        if (event.target.value === '' && !field.required) {
+          onRemove();
+          return;
+        }
+        if (field.type === 'number' || field.type === 'integer') {
+          const parsed = Number(event.target.value);
+          onValidationChange(!Number.isFinite(parsed));
+          if (Number.isFinite(parsed)) onUpdate(parsed);
+          return;
+        }
+        onUpdate(event.target.value);
+      }}
+      step={field.type === 'integer' ? 1 : 'any'}
+      type={field.type === 'number' || field.type === 'integer' ? 'number' : 'text'}
+      value={typeof value === 'string' || typeof value === 'number' ? value : ''}
+    />
   );
 }

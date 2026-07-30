@@ -1,6 +1,12 @@
-import { Handle, Position } from '@xyflow/react';
-
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@langgraph-view/ui';
 import type { Node, NodeProps } from '@xyflow/react';
+import { Handle, Position } from '@xyflow/react';
 import { Flag } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -78,62 +84,37 @@ export function LangGraphNode({ data, id, selected }: NodeProps<LangGraphNodeMod
         type="source"
       />
       {canBreakpoint ? (
-        <button
-          aria-expanded={open}
-          aria-haspopup="menu"
-          aria-label={t('breakpoint.toggle')}
-          className={`langgraph-node-breakpoint-toggle${isActive ? ' is-active' : ''}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            setOpen((current) => !current);
-          }}
-          type="button"
-        >
-          <Flag aria-hidden="true" />
-        </button>
-      ) : null}
-      {open && canBreakpoint ? (
-        <>
-          <button
-            aria-hidden="true"
-            className="langgraph-node-breakpoint-backdrop"
-            onClick={(event) => {
-              event.stopPropagation();
-              setOpen(false);
-            }}
-            tabIndex={-1}
-            type="button"
-          />
-          <div
-            className="langgraph-node-breakpoint-menu"
-            role="menu"
-            aria-label={t('breakpoint.title')}
-          >
-            <p className="langgraph-node-breakpoint-heading">{t('breakpoint.title')}</p>
+        <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
+          <DropdownMenuTrigger asChild>
             <button
-              aria-checked={isBefore}
-              className={`langgraph-node-breakpoint-option${isBefore ? ' is-on' : ''}`}
+              aria-label={t('breakpoint.toggle')}
+              className={`langgraph-node-breakpoint-toggle${isActive ? ' is-active' : ''}`}
               onClick={(event) => {
                 event.stopPropagation();
+              }}
+              type="button"
+            >
+              <Flag aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" sideOffset={4}>
+            <DropdownMenuLabel>{t('breakpoint.title')}</DropdownMenuLabel>
+            <DropdownMenuCheckboxItem
+              checked={isBefore}
+              onCheckedChange={() => {
                 apply(nextBreakpointKind(breakpoint, 'before'));
               }}
-              role="menuitemcheckbox"
-              type="button"
             >
               {t('breakpoint.before')}
-            </button>
-            <button
-              aria-checked={isAfter}
-              className={`langgraph-node-breakpoint-option${isAfter ? ' is-on' : ''}`}
-              onClick={(event) => {
-                event.stopPropagation();
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={isAfter}
+              onCheckedChange={() => {
                 apply(nextBreakpointKind(breakpoint, 'after'));
               }}
-              role="menuitemcheckbox"
-              type="button"
             >
               {t('breakpoint.after')}
-            </button>
+            </DropdownMenuCheckboxItem>
             {isActive ? (
               <button
                 className="langgraph-node-breakpoint-clear"
@@ -146,8 +127,8 @@ export function LangGraphNode({ data, id, selected }: NodeProps<LangGraphNodeMod
                 {t('breakpoint.clear')}
               </button>
             ) : null}
-          </div>
-        </>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ) : null}
     </div>
   );

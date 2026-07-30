@@ -353,4 +353,68 @@ describe('RunComposer', () => {
       interruptAfter: ['agent', 'tools'],
     });
   });
+
+  it('stops an active run and re-enables submission', async () => {
+    const user = userEvent.setup();
+    let runSignal: AbortSignal | undefined;
+    const onEvent = vi.fn();
+    const onThreadChange = vi.fn();
+    const request = vi.fn((input: string | URL | Request, init?: RequestInit) => {
+      const url = input as string;
+      if (!init?.method) {
+        if (url.includes('/api/workspace')) {
+          return Promise.resolve(new Response(JSON.stringify({ data: {} })));
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                input: { type: 'object', properties: { messages: { type: 'array' } } },
+                state: { type: 'object', properties: {} },
+              },
+            }),
+          ),
+        );
+      }
+      runSignal = init.signal ?? undefined;
+      return new Promise<Response>((_, reject) => {
+        init.signal?.addEventListener('abort', () => {
+          reject(new Error('aborted'));
+        });
+      });
+    });
+    vi.stubGlobal('fetch', request);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <I18nextProvider i18n={createI18n()}>
+        <QueryClientProvider client={queryClient}>
+          <RunComposer
+            assistantId="assistant-1"
+            connectionId="connection-1"
+            onEvent={onEvent}
+            onThreadChange={onThreadChange}
+          />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+    await screen.findByRole('heading', { name: 'Input' });
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => {
+      expect(runSignal).toBeDefined();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Stop' }));
+
+    await waitFor(() => {
+      expect(runSignal?.aborted).toBe(true);
+    });
+    expect(await screen.findByRole('button', { name: 'Submit' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled();
+  });
 });

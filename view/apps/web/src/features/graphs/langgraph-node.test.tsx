@@ -102,4 +102,28 @@ describe('LangGraphNode breakpoint toggle', () => {
 
     expect(onToggleBreakpoint).toHaveBeenCalledWith('agent', 'clear');
   });
+
+  it('closes the menu when clicking outside the node', async () => {
+    const user = userEvent.setup();
+    renderNode({ canBreakpoint: true, onToggleBreakpoint: vi.fn() });
+
+    await user.click(screen.getByRole('button', { name: 'Toggle breakpoint' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    await user.click(document.body);
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('closes the menu on Escape', async () => {
+    const user = userEvent.setup();
+    renderNode({ canBreakpoint: true, onToggleBreakpoint: vi.fn() });
+
+    await user.click(screen.getByRole('button', { name: 'Toggle breakpoint' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
 });

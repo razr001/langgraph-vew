@@ -3,6 +3,14 @@ import { Search } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DebuggerEvent, NodeExecutionState } from '@langgraph-view/debugger-core';
+import {
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@langgraph-view/ui';
 import type { CSSProperties, ReactNode } from 'react';
 
 import {
@@ -203,20 +211,23 @@ export function GraphWorkspace({
             <>
               <div className="absolute inset-x-3 top-3 z-10 flex gap-3">
                 <div className="min-w-0 flex-1 sm:max-w-52">
-                  <select
-                    aria-label={t('graph.select')}
-                    className="field-input bg-card"
-                    onChange={(event) => {
-                      setAssistantId(event.target.value);
+                  <Select
+                    onValueChange={(value) => {
+                      setAssistantId(value);
                     }}
-                    value={assistantId}
+                    {...(assistantId === undefined ? {} : { value: assistantId })}
                   >
-                    {assistants.data.map((assistant) => (
-                      <option key={assistant.assistantId} value={assistant.assistantId}>
-                        {assistant.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger aria-label={t('graph.select')}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {assistants.data.map((assistant) => (
+                        <SelectItem key={assistant.assistantId} value={assistant.assistantId}>
+                          {assistant.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-48">
                   <span className="sr-only">{t('toolbar.search')}</span>
@@ -224,9 +235,9 @@ export function GraphWorkspace({
                     aria-hidden="true"
                     className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
                   />
-                  <input
+                  <Input
                     aria-label={t('toolbar.search')}
-                    className="field-input field-input-leading-icon bg-card"
+                    className="bg-card pl-8"
                     onChange={(event) => {
                       setSearchQuery(event.target.value);
                     }}

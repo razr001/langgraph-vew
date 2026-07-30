@@ -286,4 +286,40 @@ describe('RunInputEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Submit' }));
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it('keeps the stop action disabled until a run is active and invokes onStop on click', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onStop = vi.fn();
+    const { rerender } = render(
+      <I18nextProvider i18n={createI18n()}>
+        <RunInputEditor
+          inputSchema={{ type: 'object', properties: { messages: { type: 'array' } } }}
+          onSubmit={onSubmit}
+          onStop={onStop}
+        />
+      </I18nextProvider>,
+    );
+
+    const stop = screen.getByRole('button', { name: 'Stop' });
+    expect(stop).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled();
+
+    rerender(
+      <I18nextProvider i18n={createI18n()}>
+        <RunInputEditor
+          inputSchema={{ type: 'object', properties: { messages: { type: 'array' } } }}
+          onSubmit={onSubmit}
+          onStop={onStop}
+          running
+        />
+      </I18nextProvider>,
+    );
+
+    const stopRunning = screen.getByRole('button', { name: 'Stop' });
+    expect(stopRunning).toBeEnabled();
+    await user.click(stopRunning);
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

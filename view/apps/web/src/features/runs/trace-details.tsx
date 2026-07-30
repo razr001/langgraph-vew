@@ -1,6 +1,8 @@
 import { Braces, MessageSquareText } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@langgraph-view/ui';
 
 import type { TraceSpan, TraceTurn } from './trace-span-model.js';
 import { TraceDataView } from './trace-data-view.js';
@@ -17,14 +19,11 @@ export interface TraceSelection {
 
 type TraceDetailSection = 'input' | 'output' | 'attributes';
 
-const detailTabs: readonly TraceDetailSection[] = ['input', 'output', 'attributes'];
-
 export function TraceDetails({ selection }: { readonly selection: TraceSelection }) {
   const { t } = useTranslation();
   const [activeSection, setActiveSection] = useState<TraceDetailSection>(() =>
     selection.input === undefined && selection.output !== undefined ? 'output' : 'input',
   );
-  const tabSetId = useId();
   const tabLabels: Readonly<Record<TraceDetailSection, string>> = {
     input: t('trace.input'),
     output: t('trace.output'),
@@ -40,40 +39,50 @@ export function TraceDetails({ selection }: { readonly selection: TraceSelection
           ID {selection.id}
         </span>
       </header>
-      <div
-        aria-label={t('trace.detailNavigation')}
-        className="flex gap-1 border-b px-5 py-2 text-sm text-muted-foreground"
-        role="tablist"
+      <Tabs
+        className="flex flex-col"
+        onValueChange={(value) => {
+          setActiveSection(value as TraceDetailSection);
+        }}
+        value={activeSection}
       >
-        {detailTabs.map((section) => (
-          <button
-            aria-controls={`${tabSetId}-${section}-panel`}
-            aria-selected={activeSection === section}
-            className="rounded px-3 py-1.5 hover:bg-muted/65 hover:text-foreground aria-selected:bg-muted aria-selected:text-foreground"
-            id={`${tabSetId}-${section}-tab`}
-            key={section}
-            onClick={() => {
-              setActiveSection(section);
-            }}
-            role="tab"
-            type="button"
+        <TabsList
+          aria-label={t('trace.detailNavigation')}
+          className="h-auto w-full justify-start gap-1 rounded-none border-b bg-transparent px-5 py-2"
+        >
+          <TabsTrigger
+            className="data-[state=active]:bg-muted data-[state=active]:shadow-none"
+            value="input"
           >
-            {tabLabels[section]}
-          </button>
-        ))}
-      </div>
-      <div
-        aria-labelledby={`${tabSetId}-${activeSection}-tab`}
-        className="p-5"
-        id={`${tabSetId}-${activeSection}-panel`}
-        role="tabpanel"
-      >
-        <TraceDetailPanel
-          section={activeSection}
-          selection={selection}
-          title={tabLabels[activeSection]}
-        />
-      </div>
+            {tabLabels.input}
+          </TabsTrigger>
+          <TabsTrigger
+            className="data-[state=active]:bg-muted data-[state=active]:shadow-none"
+            value="output"
+          >
+            {tabLabels.output}
+          </TabsTrigger>
+          <TabsTrigger
+            className="data-[state=active]:bg-muted data-[state=active]:shadow-none"
+            value="attributes"
+          >
+            {tabLabels.attributes}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent className="p-5" value="input">
+          <TraceDetailPanel section="input" selection={selection} title={tabLabels.input} />
+        </TabsContent>
+        <TabsContent className="p-5" value="output">
+          <TraceDetailPanel section="output" selection={selection} title={tabLabels.output} />
+        </TabsContent>
+        <TabsContent className="p-5" value="attributes">
+          <TraceDetailPanel
+            section="attributes"
+            selection={selection}
+            title={tabLabels.attributes}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

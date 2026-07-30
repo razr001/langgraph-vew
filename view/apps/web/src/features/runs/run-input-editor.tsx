@@ -1,4 +1,4 @@
-import { Button } from '@langgraph-view/ui';
+import { Button, Textarea } from '@langgraph-view/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -22,14 +22,16 @@ function messagesFrom(value: Readonly<Record<string, unknown>>): readonly Messag
 }
 
 export function RunInputEditor({
-  disabled = false,
   inputSchema,
   onSubmit,
+  onStop,
+  running = false,
   stateSchema,
 }: {
-  readonly disabled?: boolean | undefined;
   readonly inputSchema?: JsonObject | undefined;
   readonly onSubmit: (value: Readonly<Record<string, unknown>>) => void;
+  readonly onStop?: (() => void) | undefined;
+  readonly running?: boolean | undefined;
   readonly stateSchema?: JsonObject | undefined;
 }) {
   const { t } = useTranslation();
@@ -128,9 +130,9 @@ export function RunInputEditor({
         {rawMode ? (
           <label className="m-4 grid gap-1.5 text-xs font-medium">
             {t('run.input')}
-            <textarea
+            <Textarea
               aria-label={t('run.input')}
-              className="field-input min-h-44 resize-y py-2 font-mono text-xs"
+              className="min-h-44 resize-y py-2 font-mono text-xs"
               onChange={(event) => {
                 setRawSource(event.target.value);
                 setFormError(false);
@@ -189,13 +191,24 @@ export function RunInputEditor({
         ) : null}
       </div>
 
-      <footer className="flex shrink-0 justify-end border-t px-4 py-3">
+      <footer className="flex shrink-0 justify-end gap-2 border-t px-4 py-3">
         <Button
-          disabled={disabled || invalidFields.size > 0}
+          disabled={running || invalidFields.size > 0}
           onClick={rawMode ? submitRaw : submitStructured}
           type="button"
         >
-          {disabled ? t('run.running') : t('run.input.submit')}
+          {running ? t('run.running') : t('run.input.submit')}
+        </Button>
+        <Button
+          className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+          disabled={!running}
+          onClick={() => {
+            onStop?.();
+          }}
+          type="button"
+          variant="destructive"
+        >
+          {t('run.input.stop')}
         </Button>
       </footer>
     </section>

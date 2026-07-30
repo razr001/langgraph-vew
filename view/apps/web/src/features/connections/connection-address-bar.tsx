@@ -1,5 +1,5 @@
 import type { MessageKey } from '@langgraph-view/i18n';
-import { Button, cn } from '@langgraph-view/ui';
+import { Button, cn, Input } from '@langgraph-view/ui';
 import { ArrowRight, Check, CircleAlert, LoaderCircle, Server } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -105,10 +105,10 @@ export function ConnectionAddressBar({
         <label className="sr-only" htmlFor="langgraph-server-address">
           {t('connection.address.label')}
         </label>
-        <input
+        <Input
           autoCapitalize="none"
           autoComplete="url"
-          className="min-w-20 flex-1 bg-transparent font-mono text-xs outline-none placeholder:text-muted-foreground/70"
+          className="min-w-20 flex-1 border-0 bg-transparent px-0 font-mono text-xs shadow-none outline-none placeholder:text-muted-foreground/70 focus-visible:ring-0"
           id="langgraph-server-address"
           inputMode="url"
           onChange={(event) => {

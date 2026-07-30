@@ -1,4 +1,4 @@
-import { Button } from '@langgraph-view/ui';
+import { Button, Textarea } from '@langgraph-view/ui';
 import { Braces, Play } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,9 +56,9 @@ export function InterruptPanel({
               </p>
             ) : null}
           </header>
-          <textarea
+          <Textarea
             aria-label={t('interrupt.resumeValue', { index: index + 1 })}
-            className="min-h-24 w-full resize-y border-0 bg-muted/25 p-4 font-mono text-sm outline-none"
+            className="min-h-24 w-full resize-y border-0 bg-muted/25 p-4 font-mono text-sm outline-none focus-visible:ring-0"
             onChange={(event) => {
               setSources((current) =>
                 current.map((source, sourceIndex) =>
