@@ -1,3 +1,5 @@
+'use client';
+
 import type { MessageKey } from '@langgraph-view/i18n';
 import { Button, cn, Input } from '@langgraph-view/ui';
 import { ArrowRight, Check, CircleAlert, LoaderCircle, Server } from 'lucide-react';

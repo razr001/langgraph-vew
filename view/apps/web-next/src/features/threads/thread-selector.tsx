@@ -1,3 +1,5 @@
+'use client';
+
 import type { Thread } from '@langgraph-view/langgraph-client';
 import { Button } from '@langgraph-view/ui';
 import { useQuery } from '@tanstack/react-query';
