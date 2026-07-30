@@ -85,11 +85,8 @@ export function GraphWorkspace({
   const { t } = useTranslation();
   const [assistantId, setAssistantId] = useState<string>();
   const [runView, setRunView] = useState<RunPanelTab>('interact');
-  const [splitPreferences, setSplitPreferences] = useState<WorkspaceSplitPreferences>(() =>
-    typeof window === 'undefined'
-      ? {}
-      : parseWorkspaceSplitPreferences(window.localStorage.getItem(WORKSPACE_SPLIT_STORAGE_KEY)),
-  );
+  const [splitPreferences, setSplitPreferences] = useState<WorkspaceSplitPreferences>({});
+  const hydratedRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState('');
   const splitContainerRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
@@ -106,6 +103,13 @@ export function GraphWorkspace({
     onAssistantChange?.(assistantId);
   }, [assistantId, onAssistantChange]);
   useEffect(() => {
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      setSplitPreferences(
+        parseWorkspaceSplitPreferences(window.localStorage.getItem(WORKSPACE_SPLIT_STORAGE_KEY)),
+      );
+      return;
+    }
     window.localStorage.setItem(WORKSPACE_SPLIT_STORAGE_KEY, JSON.stringify(splitPreferences));
   }, [splitPreferences]);
 
