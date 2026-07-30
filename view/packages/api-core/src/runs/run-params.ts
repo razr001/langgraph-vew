@@ -1,10 +1,7 @@
 ﻿import * as z from 'zod';
 
 /** Zod schema for a list of node names used as checkpoint interrupts. */
-export const nodeNamesSchema = z
-  .array(z.string().trim().min(1).max(256))
-  .max(200)
-  .optional();
+export const nodeNamesSchema = z.array(z.string().trim().min(1).max(256)).max(200).optional();
 
 /** Deduplicate a list of node names, preserving first-occurrence order. */
 export function dedupeNodeNames(names: readonly string[] | undefined): readonly string[] {

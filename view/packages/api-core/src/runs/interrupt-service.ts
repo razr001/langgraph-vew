@@ -11,12 +11,7 @@ import type {
   requestStream as requestStreamType,
 } from '../connections/upstream-transport.js';
 import type { Telemetry } from '../observability/telemetry.js';
-import {
-  dedupeNodeNames,
-  interruptParams,
-  nodeNamesSchema,
-  streamModeFor,
-} from './run-params.js';
+import { dedupeNodeNames, interruptParams, nodeNamesSchema, streamModeFor } from './run-params.js';
 
 const MAX_JSON_DEPTH = 20;
 const MAX_RESUME_BYTES = 15 * 1024;
