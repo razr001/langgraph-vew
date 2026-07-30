@@ -8,7 +8,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: 'http://127.0.0.1:3000',
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
@@ -19,13 +19,8 @@ export default defineConfig({
       reuseExistingServer: true,
     },
     {
-      command: 'pnpm --filter @langgraph-view/server dev',
-      port: 3030,
-      reuseExistingServer: true,
-    },
-    {
-      command: 'pnpm --filter @langgraph-view/web dev',
-      port: 5173,
+      command: 'pnpm --filter @langgraph-view/web-next dev',
+      port: 3000,
       reuseExistingServer: true,
     },
   ],
