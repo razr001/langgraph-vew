@@ -178,6 +178,12 @@ importers:
       '@langgraph-view/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@tanstack/react-query':
+        specifier: 5.101.4
+        version: 5.101.4(react@19.2.8)
+      lucide-react:
+        specifier: 1.27.0
+        version: 1.27.0(react@19.2.8)
       next:
         specifier: 16.2.12
         version: 16.2.12(@playwright/test@1.58.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -187,6 +193,9 @@ importers:
       react-dom:
         specifier: 19.2.8
         version: 19.2.8(react@19.2.8)
+      react-i18next:
+        specifier: 17.0.11
+        version: 17.0.11(i18next@26.3.6(typescript@6.0.3))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@6.0.3)
     devDependencies:
       '@langgraph-view/config':
         specifier: workspace:*
