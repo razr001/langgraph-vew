@@ -6,6 +6,8 @@
 
 浏览器不会直接访问你的 LangGraph 服务器。容器内的服务端代理(BFF)负责持有连接并转发流;只有图谱布局和界面偏好会被持久化到磁盘。
 
+![langgraph-view](./view.png "langgraph-view")
+
 ## 快速开始
 
 ```bash

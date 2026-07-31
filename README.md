@@ -6,6 +6,8 @@ A bilingual (English / 简体中文) visual debugger for [LangGraph](https://git
 
 The browser never talks to your LangGraph server directly. A server-side proxy (BFF) inside the container owns the connection and relays streams; only graph layouts and UI preferences are persisted to disk.
 
+![langgraph-view](./view.png "langgraph-view")
+
 ## Quick start
 
 ```bash
