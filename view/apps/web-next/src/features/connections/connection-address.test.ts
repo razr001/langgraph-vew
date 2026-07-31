@@ -86,7 +86,7 @@ describe('last connected address preference', () => {
       setItem: vi.fn(),
     };
 
-    expect(readLastConnectedAddress(storage)).toBe('http://127.0.0.1:2024');
+    expect(readLastConnectedAddress(storage)).toBe('http://localhost:2024');
   });
 });
 

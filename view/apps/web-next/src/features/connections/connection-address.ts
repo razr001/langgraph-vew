@@ -14,7 +14,7 @@ const schemePattern = /^[a-z][a-z\d+.-]*:\/\//iu;
 const dockerHostnames = new Set(['gateway.docker.internal', 'host.docker.internal']);
 const addressPreferenceKey = 'langgraph-view.server-address';
 
-export const defaultConnectionAddress = 'http://127.0.0.1:2024';
+export const defaultConnectionAddress = 'http://localhost:2024';
 
 type AddressStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
