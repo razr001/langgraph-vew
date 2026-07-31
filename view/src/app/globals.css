@@ -357,27 +357,56 @@
     position: relative;
     z-index: 20;
     display: grid;
-    width: 0.5rem;
-    cursor: col-resize;
     touch-action: none;
     place-items: center;
     outline: none;
   }
 
+  .workspace-split-handle[aria-orientation='vertical'] {
+    width: 0.5rem;
+    cursor: col-resize;
+  }
+
+  .workspace-split-handle[aria-orientation='horizontal'] {
+    width: 100%;
+    height: 0.5rem;
+    cursor: row-resize;
+  }
+
   .workspace-split-handle > span {
-    width: 1px;
-    height: 100%;
     background: var(--border);
     transition:
       width 120ms ease,
+      height 120ms ease,
       background-color 120ms ease;
+  }
+
+  .workspace-split-handle[aria-orientation='vertical'] > span {
+    width: 1px;
+    height: 100%;
+  }
+
+  .workspace-split-handle[aria-orientation='horizontal'] > span {
+    width: 100%;
+    height: 1px;
   }
 
   .workspace-split-handle:hover > span,
   .workspace-split-handle:focus-visible > span,
   .workspace-split-handle:active > span {
-    width: 3px;
     background: var(--ring);
+  }
+
+  .workspace-split-handle[aria-orientation='vertical']:hover > span,
+  .workspace-split-handle[aria-orientation='vertical']:focus-visible > span,
+  .workspace-split-handle[aria-orientation='vertical']:active > span {
+    width: 3px;
+  }
+
+  .workspace-split-handle[aria-orientation='horizontal']:hover > span,
+  .workspace-split-handle[aria-orientation='horizontal']:focus-visible > span,
+  .workspace-split-handle[aria-orientation='horizontal']:active > span {
+    height: 3px;
   }
 }
 

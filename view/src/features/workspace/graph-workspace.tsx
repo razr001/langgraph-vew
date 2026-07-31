@@ -20,6 +20,7 @@ import { highlightGraphNodes, layoutGraph, type GraphTopologyDto } from '../grap
 import { RunPanel, type RunPanelTab } from '../runs/run-panel';
 import { WorkspaceSplitHandle } from './workspace-split-handle';
 import {
+  DEFAULT_WORKSPACE_GRAPH_HEIGHT,
   DEFAULT_WORKSPACE_SPLITS,
   parseWorkspaceSplitPreferences,
   type WorkspaceSplitMode,
@@ -89,6 +90,7 @@ export function GraphWorkspace({
   const hydratedRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState('');
   const splitContainerRef = useRef<HTMLDivElement>(null);
+  const graphSplitContainerRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const assistants = useQuery({
     queryKey: ['graphs', connectionId],
@@ -194,6 +196,10 @@ export function GraphWorkspace({
   const updateSplit = (percentage: number) => {
     setSplitPreferences((current) => ({ ...current, [splitMode]: percentage }));
   };
+  const graphHeightPercentage = splitPreferences.graphHeight ?? DEFAULT_WORKSPACE_GRAPH_HEIGHT;
+  const updateGraphHeight = (percentage: number) => {
+    setSplitPreferences((current) => ({ ...current, graphHeight: percentage }));
+  };
 
   return (
     <div
@@ -202,8 +208,10 @@ export function GraphWorkspace({
       style={{ '--workspace-left-width': `${String(splitPercentage)}%` } as CSSProperties}
     >
       <div
-        className="grid min-h-0 min-w-0 grid-rows-[minmax(28rem,1fr)_auto] lg:grid-rows-[minmax(20rem,1fr)_minmax(0,1fr)] lg:overflow-hidden"
+        className="grid min-h-0 min-w-0 grid-rows-[minmax(28rem,1fr)_auto] lg:grid-rows-[minmax(12rem,var(--workspace-graph-height))_0.5rem_minmax(12rem,1fr)] lg:overflow-hidden"
         data-testid="graph-workspace-pane"
+        ref={graphSplitContainerRef}
+        style={{ '--workspace-graph-height': `${String(graphHeightPercentage)}%` } as CSSProperties}
       >
         <section
           aria-label={t('workspace.graphs')}
@@ -271,6 +279,13 @@ export function GraphWorkspace({
             <CanvasMessage message={message} />
           )}
         </section>
+        <WorkspaceSplitHandle
+          containerRef={graphSplitContainerRef}
+          label={t('workspace.resizeGraphHeight')}
+          onChange={updateGraphHeight}
+          orientation="horizontal"
+          percentage={graphHeightPercentage}
+        />
         {inputPanel}
       </div>
       <WorkspaceSplitHandle

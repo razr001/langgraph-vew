@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  clampWorkspaceGraphHeight,
   clampWorkspaceSplit,
+  getWorkspaceGraphHeightFromPointer,
   getWorkspaceSplitFromPointer,
   parseWorkspaceSplitPreferences,
 } from './workspace-split';
@@ -27,5 +29,24 @@ describe('workspace split', () => {
     });
     expect(parseWorkspaceSplitPreferences('{"standard":101,"trace":"38"}')).toEqual({});
     expect(parseWorkspaceSplitPreferences('not-json')).toEqual({});
+  });
+
+  it('persists the graph height alongside the split preferences', () => {
+    expect(parseWorkspaceSplitPreferences('{"standard":62,"trace":38,"graphHeight":55}')).toEqual({
+      standard: 62,
+      trace: 38,
+      graphHeight: 55,
+    });
+    expect(parseWorkspaceSplitPreferences('{"graphHeight":150}')).toEqual({});
+  });
+
+  it('calculates the graph height percentage from the pointer position', () => {
+    expect(getWorkspaceGraphHeightFromPointer(440, { top: 0, height: 800 })).toBeCloseTo(55, 2);
+  });
+
+  it('keeps the graph and input panes above the minimum height', () => {
+    expect(clampWorkspaceGraphHeight(5, 800)).toBeCloseTo(24.24, 2);
+    expect(clampWorkspaceGraphHeight(95, 800)).toBeCloseTo(75.76, 2);
+    expect(clampWorkspaceGraphHeight(30, 360)).toBe(50);
   });
 });

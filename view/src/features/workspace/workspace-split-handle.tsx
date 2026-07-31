@@ -3,21 +3,31 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, PointerEvent, RefObject } from 'react';
 
-import { clampWorkspaceSplit, getWorkspaceSplitFromPointer } from './workspace-split';
+import {
+  clampWorkspaceGraphHeight,
+  clampWorkspaceSplit,
+  getWorkspaceGraphHeightFromPointer,
+  getWorkspaceSplitFromPointer,
+} from './workspace-split';
+
+export type WorkspaceSplitOrientation = 'vertical' | 'horizontal';
 
 export function WorkspaceSplitHandle({
   containerRef,
   label,
   onChange,
+  orientation = 'vertical',
   percentage,
 }: {
   readonly containerRef: RefObject<HTMLDivElement | null>;
   readonly label: string;
   readonly onChange: (percentage: number) => void;
+  readonly orientation?: WorkspaceSplitOrientation;
   readonly percentage: number;
 }) {
   const draggingRef = useRef(false);
   const previousBodyStyles = useRef<{ cursor: string; userSelect: string } | undefined>(undefined);
+  const isHorizontal = orientation === 'horizontal';
 
   const stopDragging = () => {
     if (!draggingRef.current) return;
@@ -31,10 +41,20 @@ export function WorkspaceSplitHandle({
 
   useEffect(() => stopDragging, []);
 
-  const updateFromPointer = (clientX: number) => {
+  const updateFromPointer = (clientCoordinate: number) => {
     const bounds = containerRef.current?.getBoundingClientRect();
     if (!bounds) return;
-    onChange(getWorkspaceSplitFromPointer(clientX, bounds));
+    onChange(
+      isHorizontal
+        ? getWorkspaceGraphHeightFromPointer(clientCoordinate, {
+            top: bounds.top,
+            height: bounds.height,
+          })
+        : getWorkspaceSplitFromPointer(clientCoordinate, {
+            left: bounds.left,
+            width: bounds.width,
+          }),
+    );
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -43,25 +63,32 @@ export function WorkspaceSplitHandle({
       cursor: document.body.style.cursor,
       userSelect: document.body.style.userSelect,
     };
-    document.body.style.cursor = 'col-resize';
+    document.body.style.cursor = isHorizontal ? 'row-resize' : 'col-resize';
     document.body.style.userSelect = 'none';
     event.currentTarget.setPointerCapture(event.pointerId);
-    updateFromPointer(event.clientX);
+    updateFromPointer(isHorizontal ? event.clientY : event.clientX);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    const width = containerRef.current?.getBoundingClientRect().width;
-    if (!width) return;
+    const decreaseKey = isHorizontal ? 'ArrowUp' : 'ArrowLeft';
+    const increaseKey = isHorizontal ? 'ArrowDown' : 'ArrowRight';
+    if (event.key !== decreaseKey && event.key !== increaseKey) return;
+    const bounds = containerRef.current?.getBoundingClientRect();
+    const size = isHorizontal ? bounds?.height : bounds?.width;
+    if (!size) return;
     event.preventDefault();
-    const delta = event.key === 'ArrowLeft' ? -2 : 2;
-    onChange(clampWorkspaceSplit(percentage + delta, width));
+    const delta = event.key === decreaseKey ? -2 : 2;
+    onChange(
+      isHorizontal
+        ? clampWorkspaceGraphHeight(percentage + delta, size)
+        : clampWorkspaceSplit(percentage + delta, size),
+    );
   };
 
   return (
     <div
       aria-label={label}
-      aria-orientation="vertical"
+      aria-orientation={orientation}
       aria-valuemax={100}
       aria-valuemin={0}
       aria-valuenow={Math.round(percentage)}
@@ -71,7 +98,9 @@ export function WorkspaceSplitHandle({
       onPointerCancel={stopDragging}
       onPointerDown={handlePointerDown}
       onPointerMove={(event) => {
-        if (draggingRef.current) updateFromPointer(event.clientX);
+        if (draggingRef.current) {
+          updateFromPointer(isHorizontal ? event.clientY : event.clientX);
+        }
       }}
       onPointerUp={(event) => {
         if (event.currentTarget.hasPointerCapture(event.pointerId)) {
