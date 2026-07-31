@@ -83,9 +83,14 @@ export function createRunService(dependencies: RunServiceDependencies) {
       try {
         let threadId = parsed.data.threadId;
         if (!threadId) {
+          const clientId = dependencies.connectionStore.getClientId(connectionId);
           const threadPayload = await dependencies.requestJson(
             `${connection.summary.baseUrl}/threads`,
-            { method: 'POST', authorization, body: {} },
+            {
+              method: 'POST',
+              authorization,
+              body: clientId ? { metadata: { langgraph_view_client_id: clientId } } : {},
+            },
           );
           const thread = threadSchema.safeParse(threadPayload);
           if (!thread.success) {

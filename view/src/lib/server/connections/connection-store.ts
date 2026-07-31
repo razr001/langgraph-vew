@@ -7,18 +7,32 @@ export interface StoredConnection {
 }
 
 export interface ConnectionStore {
-  save(connection: StoredConnection): void;
+  save(connection: StoredConnection, clientId: string): void;
   get(id: string): StoredConnection | undefined;
+  getClientId(id: string): string | undefined;
 }
 
 export function createInMemoryConnectionStore(): ConnectionStore {
-  let activeConnection: StoredConnection | undefined;
+  const byConnectionId = new Map<string, StoredConnection>();
+  const connectionIdByClient = new Map<string, string>();
+  const clientIdByConnectionId = new Map<string, string>();
   return {
-    save(connection) {
-      activeConnection = connection;
+    save(connection, clientId) {
+      const connectionId = connection.summary.id;
+      const previousConnectionId = connectionIdByClient.get(clientId);
+      if (previousConnectionId !== undefined && previousConnectionId !== connectionId) {
+        byConnectionId.delete(previousConnectionId);
+        clientIdByConnectionId.delete(previousConnectionId);
+      }
+      byConnectionId.set(connectionId, connection);
+      connectionIdByClient.set(clientId, connectionId);
+      clientIdByConnectionId.set(connectionId, clientId);
     },
     get(id) {
-      return activeConnection?.summary.id === id ? activeConnection : undefined;
+      return byConnectionId.get(id);
+    },
+    getClientId(id) {
+      return clientIdByConnectionId.get(id);
     },
   };
 }

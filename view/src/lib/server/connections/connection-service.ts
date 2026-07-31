@@ -85,7 +85,7 @@ function extractOperations(
 
 export function createConnectionService(dependencies: ConnectionServiceDependencies) {
   return {
-    async create(input: ConnectionInput): Promise<CreateConnectionResult> {
+    async create(input: ConnectionInput, clientId: string): Promise<CreateConnectionResult> {
       const parsedInput = connectionInputSchema.safeParse(input);
       if (!parsedInput.success) {
         return {
@@ -159,11 +159,14 @@ export function createConnectionService(dependencies: ConnectionServiceDependenc
         runtime: runtime.value,
         capabilities,
       };
-      dependencies.connectionStore.save({
-        summary,
-        credential: parsedInput.data.apiKey,
-        source: { kind: parsedInput.data.kind, url: baseUrl },
-      });
+      dependencies.connectionStore.save(
+        {
+          summary,
+          credential: parsedInput.data.apiKey,
+          source: { kind: parsedInput.data.kind, url: baseUrl },
+        },
+        clientId,
+      );
       return {
         ok: true,
         value: summary,

@@ -130,6 +130,51 @@ describe('connectToAddress', () => {
     );
   });
 
+  it('forwards the client id header when a client id is provided', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            id: 'connection-1',
+            name: '127.0.0.1:2024',
+            baseUrl: 'http://127.0.0.1:2024',
+            capabilities,
+          },
+        }),
+        { status: 201 },
+      ),
+    );
+
+    await connectToAddress('127.0.0.1:2024', {
+      request,
+      clientId: '00000000-0000-4000-8000-000000000001',
+    });
+
+    const headers = request.mock.calls[0]?.[1]?.headers as Record<string, string> | undefined;
+    expect(headers?.['x-langgraph-view-client-id']).toBe('00000000-0000-4000-8000-000000000001');
+  });
+
+  it('omits the client id header when no client id is provided', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            id: 'connection-1',
+            name: '127.0.0.1:2024',
+            baseUrl: 'http://127.0.0.1:2024',
+            capabilities,
+          },
+        }),
+        { status: 201 },
+      ),
+    );
+
+    await connectToAddress('127.0.0.1:2024', { request });
+
+    const headers = request.mock.calls[0]?.[1]?.headers as Record<string, string> | undefined;
+    expect(headers?.['x-langgraph-view-client-id']).toBeUndefined();
+  });
+
   it('maps malformed success payloads to a stable contract diagnostic', async () => {
     const request = vi
       .fn()

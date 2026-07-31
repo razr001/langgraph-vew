@@ -5,17 +5,20 @@ import { createThreadService } from './thread-service';
 
 function connectionStore() {
   const store = createInMemoryConnectionStore();
-  store.save({
-    summary: {
-      id: 'connection-1',
-      name: 'Local',
-      kind: 'local',
-      baseUrl: 'http://127.0.0.1:2024',
-      runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
-      capabilities: {} as never,
+  store.save(
+    {
+      summary: {
+        id: 'connection-1',
+        name: 'Local',
+        kind: 'local',
+        baseUrl: 'http://127.0.0.1:2024',
+        runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
+        capabilities: {} as never,
+      },
+      source: { kind: 'local', url: 'http://127.0.0.1:2024' },
     },
-    source: { kind: 'local', url: 'http://127.0.0.1:2024' },
-  });
+    'client-1',
+  );
   return store;
 }
 
@@ -26,7 +29,7 @@ describe('ThreadService', () => {
         thread_id: 'thread-2',
         created_at: '2026-07-29T08:00:00Z',
         updated_at: '2026-07-29T10:00:00Z',
-        metadata: { graph_id: 'weather_agent' },
+        metadata: { graph_id: 'weather_agent', langgraph_view_client_id: 'client-1' },
         status: 'idle',
       },
     ]);
@@ -43,7 +46,7 @@ describe('ThreadService', () => {
       authorization: undefined,
       method: 'POST',
       body: {
-        metadata: { graph_id: 'weather_agent' },
+        metadata: { graph_id: 'weather_agent', langgraph_view_client_id: 'client-1' },
         limit: 100,
         offset: 0,
         sort_by: 'updated_at',

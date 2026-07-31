@@ -12,6 +12,7 @@ import {
   type ConnectionErrorCode,
   type ConnectionRequest,
 } from './connection-api';
+import { ensureClientId } from './client-identity';
 import {
   defaultConnectionAddress,
   readLastConnectedAddress,
@@ -47,6 +48,7 @@ export function ConnectionAddressBar({
     () =>
       createConnectionRequestCoordinator({
         ...(request ? { request } : {}),
+        clientId: ensureClientId(),
       }),
     [request],
   );

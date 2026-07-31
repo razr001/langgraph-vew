@@ -6,26 +6,29 @@ import { createGraphService } from './graph-service';
 describe('graph service', () => {
   it('discovers assistants and loads normalized topology with stored credentials', async () => {
     const store = createInMemoryConnectionStore();
-    store.save({
-      summary: {
-        id: 'connection-1',
-        name: 'Local',
-        kind: 'local',
-        baseUrl: 'http://127.0.0.1:2024',
-        runtime: { serverVersion: '0.11.2', hostKind: 'self-hosted', flags: {} },
-        capabilities: {
-          discovery: { supported: true, evidence: [] },
-          streaming: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
-          interrupt: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
-          stateUpdate: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
-          resume: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
-          replay: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
-          fork: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+    store.save(
+      {
+        summary: {
+          id: 'connection-1',
+          name: 'Local',
+          kind: 'local',
+          baseUrl: 'http://127.0.0.1:2024',
+          runtime: { serverVersion: '0.11.2', hostKind: 'self-hosted', flags: {} },
+          capabilities: {
+            discovery: { supported: true, evidence: [] },
+            streaming: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+            interrupt: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+            stateUpdate: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+            resume: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+            replay: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+            fork: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+          },
         },
+        credential: 'secret',
+        source: { kind: 'local', url: 'http://127.0.0.1:2024' },
       },
-      credential: 'secret',
-      source: { kind: 'local', url: 'http://127.0.0.1:2024' },
-    });
+      'client-1',
+    );
     const requests: string[] = [];
     const service = createGraphService({
       connectionStore: store,

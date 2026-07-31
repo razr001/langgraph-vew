@@ -10,10 +10,10 @@ export function ctx<T extends Record<string, string>>(params: T): { params: Prom
   return { params: Promise.resolve(params) };
 }
 
-export function jsonBody(body: unknown): NextInit {
+export function jsonBody(body: unknown, headers: Record<string, string> = {}): NextInit {
   return {
     method: 'POST',
     body: JSON.stringify(body),
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...headers },
   };
 }

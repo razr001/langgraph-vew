@@ -6,17 +6,20 @@ import { createCheckpointService } from './checkpoint-service';
 describe('CheckpointService', () => {
   it('normalizes checkpoint ancestry from thread history', async () => {
     const store = createInMemoryConnectionStore();
-    store.save({
-      summary: {
-        id: 'connection-1',
-        name: 'Local',
-        kind: 'local',
-        baseUrl: 'http://127.0.0.1:2024',
-        runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
-        capabilities: {} as never,
+    store.save(
+      {
+        summary: {
+          id: 'connection-1',
+          name: 'Local',
+          kind: 'local',
+          baseUrl: 'http://127.0.0.1:2024',
+          runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
+          capabilities: {} as never,
+        },
+        source: { kind: 'local', url: 'http://127.0.0.1:2024' },
       },
-      source: { kind: 'local', url: 'http://127.0.0.1:2024' },
-    });
+      'client-1',
+    );
     const service = createCheckpointService({
       connectionStore: store,
       requestJson: vi.fn().mockResolvedValue([
@@ -63,20 +66,23 @@ describe('CheckpointService', () => {
 
   it('updates state at a checkpoint and forks without mutating its history', async () => {
     const store = createInMemoryConnectionStore();
-    store.save({
-      summary: {
-        id: 'connection-1',
-        name: 'Local',
-        kind: 'local',
-        baseUrl: 'http://127.0.0.1:2024',
-        runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
-        capabilities: {
-          stateUpdate: { supported: true, evidence: [] },
-          fork: { supported: true, evidence: [] },
-        } as never,
+    store.save(
+      {
+        summary: {
+          id: 'connection-1',
+          name: 'Local',
+          kind: 'local',
+          baseUrl: 'http://127.0.0.1:2024',
+          runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
+          capabilities: {
+            stateUpdate: { supported: true, evidence: [] },
+            fork: { supported: true, evidence: [] },
+          } as never,
+        },
+        source: { kind: 'local', url: 'http://127.0.0.1:2024' },
       },
-      source: { kind: 'local', url: 'http://127.0.0.1:2024' },
-    });
+      'client-1',
+    );
     const requestJson = vi
       .fn()
       .mockResolvedValueOnce({ checkpoint: { checkpoint_id: 'cp-3' } })
@@ -107,20 +113,23 @@ describe('CheckpointService', () => {
 
   it('rejects unsupported checkpoint mutations before contacting upstream', async () => {
     const store = createInMemoryConnectionStore();
-    store.save({
-      summary: {
-        id: 'connection-1',
-        name: 'Limited',
-        kind: 'local',
-        baseUrl: 'http://127.0.0.1:2024',
-        runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
-        capabilities: {
-          stateUpdate: { supported: false, reason: 'ENDPOINT_MISSING' },
-          fork: { supported: false, reason: 'ENDPOINT_MISSING' },
-        } as never,
+    store.save(
+      {
+        summary: {
+          id: 'connection-1',
+          name: 'Limited',
+          kind: 'local',
+          baseUrl: 'http://127.0.0.1:2024',
+          runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
+          capabilities: {
+            stateUpdate: { supported: false, reason: 'ENDPOINT_MISSING' },
+            fork: { supported: false, reason: 'ENDPOINT_MISSING' },
+          } as never,
+        },
+        source: { kind: 'local', url: 'http://127.0.0.1:2024' },
       },
-      source: { kind: 'local', url: 'http://127.0.0.1:2024' },
-    });
+      'client-1',
+    );
     const requestJson = vi.fn();
     const service = createCheckpointService({ connectionStore: store, requestJson });
 

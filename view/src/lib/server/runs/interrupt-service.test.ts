@@ -7,18 +7,21 @@ import { createInterruptService } from './interrupt-service';
 
 function createStore() {
   const store = createInMemoryConnectionStore();
-  store.save({
-    summary: {
-      id: 'connection-1',
-      name: 'Local',
-      kind: 'local',
-      baseUrl: 'http://127.0.0.1:2024',
-      runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
-      capabilities: { resume: { supported: true, evidence: [] } } as never,
+  store.save(
+    {
+      summary: {
+        id: 'connection-1',
+        name: 'Local',
+        kind: 'local',
+        baseUrl: 'http://127.0.0.1:2024',
+        runtime: { serverVersion: '1', hostKind: 'local', flags: {} },
+        capabilities: { resume: { supported: true, evidence: [] } } as never,
+      },
+      credential: 'server-secret',
+      source: { kind: 'local', url: 'http://127.0.0.1:2024' },
     },
-    credential: 'server-secret',
-    source: { kind: 'local', url: 'http://127.0.0.1:2024' },
-  });
+    'client-1',
+  );
   return store;
 }
 

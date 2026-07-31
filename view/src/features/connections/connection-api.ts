@@ -81,6 +81,7 @@ export async function connectToAddress(
   options: {
     readonly request?: ConnectionRequest;
     readonly signal?: AbortSignal;
+    readonly clientId?: string;
   } = {},
 ): Promise<ConnectToAddressResult> {
   const target = parseConnectionAddress(address);
@@ -91,7 +92,10 @@ export async function connectToAddress(
   try {
     response = await request('/api/connections', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        ...(options.clientId ? { 'x-langgraph-view-client-id': options.clientId } : {}),
+      },
       body: JSON.stringify(target.value),
       ...(options.signal ? { signal: options.signal } : {}),
     });
@@ -116,7 +120,7 @@ export async function connectToAddress(
 }
 
 export function createConnectionRequestCoordinator(
-  options: { readonly request?: ConnectionRequest } = {},
+  options: { readonly request?: ConnectionRequest; readonly clientId?: string } = {},
 ) {
   let activeController: AbortController | undefined;
   let generation = 0;
@@ -130,6 +134,7 @@ export function createConnectionRequestCoordinator(
       try {
         const result = await connectToAddress(address, {
           ...(options.request ? { request: options.request } : {}),
+          ...(options.clientId ? { clientId: options.clientId } : {}),
           signal: activeController.signal,
         });
         return currentGeneration === generation

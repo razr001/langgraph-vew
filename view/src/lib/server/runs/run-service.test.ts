@@ -5,26 +5,29 @@ import { createRunService } from './run-service';
 
 function createStore() {
   const store = createInMemoryConnectionStore();
-  store.save({
-    summary: {
-      id: 'connection-1',
-      name: 'Local',
-      kind: 'local',
-      baseUrl: 'http://127.0.0.1:2024',
-      runtime: { serverVersion: '1.0.0', hostKind: 'local', flags: {} },
-      capabilities: {
-        discovery: { supported: true, evidence: [] },
-        streaming: { supported: true, evidence: [] },
-        interrupt: { supported: true, evidence: [] },
-        stateUpdate: { supported: true, evidence: [] },
-        resume: { supported: true, evidence: [] },
-        replay: { supported: true, evidence: [] },
-        fork: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+  store.save(
+    {
+      summary: {
+        id: 'connection-1',
+        name: 'Local',
+        kind: 'local',
+        baseUrl: 'http://127.0.0.1:2024',
+        runtime: { serverVersion: '1.0.0', hostKind: 'local', flags: {} },
+        capabilities: {
+          discovery: { supported: true, evidence: [] },
+          streaming: { supported: true, evidence: [] },
+          interrupt: { supported: true, evidence: [] },
+          stateUpdate: { supported: true, evidence: [] },
+          resume: { supported: true, evidence: [] },
+          replay: { supported: true, evidence: [] },
+          fork: { supported: false, reason: 'REQUIRED_ENDPOINT_MISSING' },
+        },
       },
+      credential: 'server-secret',
+      source: { kind: 'local', url: 'http://127.0.0.1:2024' },
     },
-    credential: 'server-secret',
-    source: { kind: 'local', url: 'http://127.0.0.1:2024' },
-  });
+    'client-1',
+  );
   return store;
 }
 
@@ -70,6 +73,11 @@ describe('RunService', () => {
       assistant_id: 'weather_agent',
       stream_mode: ['events', 'updates'],
       stream_resumable: true,
+    });
+    expect(requestJson).toHaveBeenCalledWith('http://127.0.0.1:2024/threads', {
+      method: 'POST',
+      authorization: 'Bearer server-secret',
+      body: { metadata: { langgraph_view_client_id: 'client-1' } },
     });
   });
 
