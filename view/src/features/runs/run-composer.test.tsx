@@ -358,6 +358,7 @@ describe('RunComposer', () => {
     const user = userEvent.setup();
     let runSignal: AbortSignal | undefined;
     const onEvent = vi.fn();
+    const onStop = vi.fn();
     const onThreadChange = vi.fn();
     const request = vi.fn((input: string | URL | Request, init?: RequestInit) => {
       const url = input as string;
@@ -394,6 +395,7 @@ describe('RunComposer', () => {
             assistantId="assistant-1"
             connectionId="connection-1"
             onEvent={onEvent}
+            onStop={onStop}
             onThreadChange={onThreadChange}
           />
         </QueryClientProvider>
@@ -414,6 +416,7 @@ describe('RunComposer', () => {
     await waitFor(() => {
       expect(runSignal?.aborted).toBe(true);
     });
+    expect(onStop).toHaveBeenCalled();
     expect(await screen.findByRole('button', { name: 'Submit' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled();
   });

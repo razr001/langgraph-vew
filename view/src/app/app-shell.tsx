@@ -19,6 +19,7 @@ import { deriveThreadNodeStates } from '../features/graphs/graph-node-state';
 import { GraphWorkspace } from '../features/workspace/graph-workspace';
 import { CheckpointResumeController } from '../features/runs/checkpoint-resume-controller';
 import { RunComposer } from '../features/runs/run-composer';
+import { decideStop } from '../features/runs/stop-policy';
 import { isLiveRunSparse, selectVisibleRunEvents } from '../features/runs/live-run-trace';
 import {
   clearActiveSession,
@@ -183,10 +184,29 @@ export function AppShell() {
     if (
       event.type === 'run.completed' ||
       event.type === 'run.failed' ||
-      event.type === 'run.interrupted'
+      event.type === 'run.interrupted' ||
+      event.type === 'run.cancelled'
     ) {
       void queryClient.invalidateQueries({ queryKey: ['threads', connectionId] });
       void queryClient.invalidateQueries({ queryKey: ['thread-state', connectionId] });
+    }
+  }
+
+  function handleStop() {
+    const { status, runId, threadId, cursor } = debuggerState;
+    const decision = decideStop(status);
+    if (decision.cancelUpstream && connectionId && runId && threadId) {
+      void fetch(
+        `/api/connections/${connectionId}/threads/${encodeURIComponent(threadId)}/runs/${encodeURIComponent(runId)}/cancel`,
+        { method: 'POST' },
+      ).catch(() => undefined);
+    }
+    if (decision.emitCancelled) {
+      handleRunEvent({
+        type: 'run.cancelled',
+        eventId: `cancel-${String(cursor + 1)}`,
+        sequence: cursor + 1,
+      });
     }
   }
 
@@ -341,11 +361,11 @@ export function AppShell() {
           inputPanel={
             connectionId && assistantId && capabilities ? (
               <RunComposer
-                activeRunId={debuggerState.runId}
                 assistantId={assistantId}
                 connectionId={connectionId}
                 key={`${connectionId}:${assistantId}`}
                 onEvent={handleRunEvent}
+                onStop={handleStop}
                 onThreadChange={handleThreadChange}
                 runStatus={debuggerState.status}
                 selectedThreadId={activeThreadId}

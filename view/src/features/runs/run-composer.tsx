@@ -13,18 +13,18 @@ import { retryStream } from './stream-recovery';
 import { RunInputEditor } from './run-input-editor';
 
 export function RunComposer({
-  activeRunId,
   assistantId,
   connectionId,
   onEvent,
+  onStop,
   onThreadChange,
   runStatus,
   selectedThreadId,
 }: {
-  readonly activeRunId?: string | undefined;
   readonly assistantId: string;
   readonly connectionId: string;
   readonly onEvent: (event: DebuggerEvent) => void;
+  readonly onStop?: (() => void) | undefined;
   readonly onThreadChange: (threadId: string) => void;
   readonly runStatus?: DebuggerStatus | undefined;
   readonly selectedThreadId?: string | undefined;
@@ -104,14 +104,7 @@ export function RunComposer({
   function stopRun() {
     cancellationRequested.current = true;
     abortController.current?.abort();
-    const targetRunId = activeRunId ?? activeRun.current?.runId;
-    const targetThreadId = activeRun.current?.threadId ?? threadId;
-    if (targetRunId && targetThreadId) {
-      void fetch(
-        `/api/connections/${connectionId}/threads/${encodeURIComponent(targetThreadId)}/runs/${encodeURIComponent(targetRunId)}/cancel`,
-        { method: 'POST' },
-      ).catch(() => undefined);
-    }
+    onStop?.();
     setSubmitting(false);
     activeRun.current = null;
     abortController.current = null;
