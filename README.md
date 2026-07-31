@@ -1,5 +1,7 @@
 # LangGraph View
 
+[English](./README.md) | [简体中文](./README.zh-CN.md)
+
 A bilingual (English / 简体中文) visual debugger for [LangGraph](https://github.com/langchain-ai/langgraph) applications. Connect to any LangGraph API server (`langgraph dev`, `langgraph up`, or a compatible remote endpoint) and inspect graphs as interactive canvases, stream runs, step through execution, pause at interrupts, edit checkpoint state, and debug — all from the browser.
 
 The browser never talks to your LangGraph server directly. A server-side proxy (BFF) inside the container owns the connection and relays streams; only graph layouts and UI preferences are persisted to disk.
