@@ -61,6 +61,7 @@ export function InterruptController({
   connectionId,
   debuggerCursor,
   onEvent,
+  registerStreamAborter,
   snapshot,
   threadId,
 }: {
@@ -68,6 +69,7 @@ export function InterruptController({
   readonly connectionId: string;
   readonly debuggerCursor: number;
   readonly onEvent: (event: DebuggerEvent) => void;
+  readonly registerStreamAborter?: ((abort: () => void) => () => void) | undefined;
   readonly snapshot: InterruptSnapshot;
   readonly threadId: string;
 }) {
@@ -97,6 +99,13 @@ export function InterruptController({
       streamController.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!registerStreamAborter) return;
+    return registerStreamAborter(() => {
+      streamController.current?.abort();
+    });
+  }, [registerStreamAborter]);
 
   const resume = useMutation({
     mutationFn: async (values: readonly InterruptResumeValue[]) => {
@@ -135,6 +144,7 @@ export function InterruptController({
     },
     onError: (error) => {
       if (!mounted.current) return;
+      if (error instanceof Error && error.name === 'AbortError') return;
       setErrorCode(error instanceof Error ? error.message : 'UPSTREAM_UNREACHABLE');
       void queryClient.invalidateQueries({ queryKey: threadStateKey });
     },

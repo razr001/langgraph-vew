@@ -17,6 +17,7 @@ export function RunComposer({
   connectionId,
   onEvent,
   onStop,
+  registerStreamAborter,
   onThreadChange,
   runStatus,
   selectedThreadId,
@@ -25,6 +26,7 @@ export function RunComposer({
   readonly connectionId: string;
   readonly onEvent: (event: DebuggerEvent) => void;
   readonly onStop?: (() => void) | undefined;
+  readonly registerStreamAborter?: ((abort: () => void) => () => void) | undefined;
   readonly onThreadChange: (threadId: string) => void;
   readonly runStatus?: DebuggerStatus | undefined;
   readonly selectedThreadId?: string | undefined;
@@ -83,6 +85,13 @@ export function RunComposer({
       activeRun.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!registerStreamAborter) return;
+    return registerStreamAborter(() => {
+      abortController.current?.abort();
+    });
+  }, [registerStreamAborter]);
 
   useEffect(() => {
     setThreadId(selectedThreadId);

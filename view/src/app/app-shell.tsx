@@ -10,7 +10,7 @@ import {
 import type { CapabilitySet, ThreadState } from '@/lib/langgraph-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Languages, Moon, Sun, Waypoints } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConnectionAddressBar } from '../features/connections/connection-address-bar';
@@ -19,7 +19,6 @@ import { deriveThreadNodeStates } from '../features/graphs/graph-node-state';
 import { GraphWorkspace } from '../features/workspace/graph-workspace';
 import { CheckpointResumeController } from '../features/runs/checkpoint-resume-controller';
 import { RunComposer } from '../features/runs/run-composer';
-import { decideStop } from '../features/runs/stop-policy';
 import { isLiveRunSparse, selectVisibleRunEvents } from '../features/runs/live-run-trace';
 import {
   clearActiveSession,
@@ -54,6 +53,13 @@ export function AppShell() {
   const [capabilities, setCapabilities] = useState<CapabilitySet>();
   const [assistantId, setAssistantId] = useState<string>();
   const [debuggerState, setDebuggerState] = useState<DebuggerState>(createDebuggerState);
+  const streamAborters = useRef(new Set<() => void>());
+  const registerStreamAborter = useCallback((abort: () => void) => {
+    streamAborters.current.add(abort);
+    return () => {
+      streamAborters.current.delete(abort);
+    };
+  }, []);
   const [runEvents, setRunEvents] = useState<readonly DebuggerEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>();
   const [activeThreadId, setActiveThreadId] = useState<string>();
@@ -193,20 +199,16 @@ export function AppShell() {
   }
 
   function handleStop() {
-    const { status, runId, threadId, cursor } = debuggerState;
-    const decision = decideStop(status);
-    if (decision.cancelUpstream && connectionId && runId && threadId) {
-      void fetch(
-        `/api/connections/${connectionId}/threads/${encodeURIComponent(threadId)}/runs/${encodeURIComponent(runId)}/cancel`,
-        { method: 'POST' },
-      ).catch(() => undefined);
-    }
-    if (decision.emitCancelled) {
-      handleRunEvent({
-        type: 'run.cancelled',
-        eventId: `cancel-${String(cursor + 1)}`,
-        sequence: cursor + 1,
-      });
+    streamAborters.current.forEach((abort) => {
+      abort();
+    });
+    setDebuggerState(createDebuggerState());
+    setRunEvents([]);
+    setSelectedEventId(undefined);
+    setActiveThreadId(undefined);
+    setCheckpointResumeActive(false);
+    if (connectionId) {
+      void queryClient.invalidateQueries({ queryKey: ['threads', connectionId] });
     }
   }
 
@@ -366,6 +368,7 @@ export function AppShell() {
                 key={`${connectionId}:${assistantId}`}
                 onEvent={handleRunEvent}
                 onStop={handleStop}
+                registerStreamAborter={registerStreamAborter}
                 onThreadChange={handleThreadChange}
                 runStatus={debuggerState.status}
                 selectedThreadId={activeThreadId}
@@ -381,6 +384,7 @@ export function AppShell() {
                   debuggerCursor={debuggerState.cursor}
                   onEvent={handleRunEvent}
                   snapshot={interruptSnapshot}
+                  registerStreamAborter={registerStreamAborter}
                   threadId={activeThreadId}
                 />
               ) : checkpointPausedCheckpointId || checkpointResumeActive ? (
