@@ -338,4 +338,80 @@ describe('interaction trace', () => {
     expect(screen.getByText('review_outline', { exact: true })).toBeVisible();
     expect(screen.getAllByText(/React internals/u)).not.toHaveLength(0);
   });
+
+  it('filters non-graph runnables and orders __start__ first for live event streams', () => {
+    const liveEvents: readonly DebuggerEvent[] = [
+      event('run.started', 1, { runId: 'run-1', threadId: 'thread-1' }),
+      // Compiled graph root (default name "LangGraph"): no langgraph_node and no
+      // parent run, so it is excluded from the interaction trace.
+      event('node.started', 2, {
+        nodeId: 'LangGraph',
+        payload: {
+          event: 'on_chain_start',
+          name: 'LangGraph',
+          run_id: 'run-1',
+          parent_ids: [],
+          metadata: {},
+          data: { input: { courseTitle: 'React internals' } },
+        },
+      }),
+      // Internal runnable inside generate_outline: langgraph_node !== name.
+      event('node.started', 3, {
+        nodeId: 'TrimMessage.before_model',
+        payload: {
+          event: 'on_chain_start',
+          name: 'TrimMessage.before_model',
+          run_id: 'run-3',
+          parent_ids: ['run-generate'],
+          metadata: { langgraph_node: 'generate_outline' },
+          data: { input: { messages: [] } },
+        },
+      }),
+      // Real graph node started.
+      event('node.started', 4, {
+        nodeId: 'generate_outline',
+        payload: {
+          event: 'on_chain_start',
+          name: 'generate_outline',
+          run_id: 'run-generate',
+          parent_ids: ['run-1'],
+          metadata: { langgraph_node: 'generate_outline' },
+          data: { input: { courseTitle: 'React internals' } },
+        },
+      }),
+      // __start__ streams after the first node (subgraph plumbing).
+      event('node.started', 5, {
+        nodeId: '__start__',
+        payload: {
+          event: 'on_chain_start',
+          name: '__start__',
+          run_id: 'run-start',
+          parent_ids: ['run-1'],
+          metadata: { langgraph_node: '__start__' },
+          data: { input: { courseTitle: 'React internals' } },
+        },
+      }),
+      // Real graph node completed.
+      event('node.completed', 6, {
+        nodeId: 'generate_outline',
+        payload: {
+          event: 'on_chain_end',
+          name: 'generate_outline',
+          run_id: 'run-generate',
+          parent_ids: ['run-1'],
+          metadata: { langgraph_node: 'generate_outline' },
+          data: { output: { outline: { title: 'React internals' } } },
+        },
+      }),
+      event('run.completed', 7),
+    ];
+
+    const turns = buildInteractionTurns(liveEvents);
+
+    expect(turns).toHaveLength(1);
+    expect(turns[0]?.steps.map((step) => step.nodeId)).toEqual(['__start__', 'generate_outline']);
+    expect(turns[0]?.steps[0]?.role).toBe('human');
+    expect(turns[0]?.steps[0]?.value).toEqual({ courseTitle: 'React internals' });
+    expect(turns[0]?.steps[1]?.value).toEqual({ outline: { title: 'React internals' } });
+  });
 });

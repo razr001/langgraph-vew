@@ -31,6 +31,8 @@ interface NormalizedMessage {
   readonly toolCalls?: readonly ToolCall[] | undefined;
 }
 
+type NormalizedStep = NormalizedMessage | { readonly role: TraceRole; readonly value: unknown };
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -150,10 +152,51 @@ function sameStep(left: InteractionStep | undefined, right: InteractionStep): bo
   );
 }
 
+// The `events` stream mode emits lifecycle frames for every nested runnable,
+// not only graph nodes: the compiled graph root (default name "LangGraph"),
+// chat models, tools, prompt templates, message trimmers, and so on.
+// Reconstructed (historical) events carry no LangGraph stream metadata and are
+// already scoped to graph nodes. For live events, keep only the graph-node-level
+// frames so the Interact trace matches the checkpoint-history view.
+function isGraphLevelNodeEvent(event: DebuggerEvent): boolean {
+  if (!('payload' in event) || !isRecord(event.payload)) return true;
+  if (!isRecord(event.payload.metadata)) return true;
+  if (!('nodeId' in event)) return true;
+  const nodeId = event.nodeId;
+  if (nodeId === '__start__' || nodeId === '__end__') return true;
+  const langgraphNode = event.payload.metadata.langgraph_node;
+  if (typeof langgraphNode === 'string') {
+    // Keep the node's own runnable (name === node) and drop internal runnables
+    // whose name differs from their containing graph node.
+    return langgraphNode === nodeId;
+  }
+  // No `langgraph_node` metadata: this is the compiled graph root (or a runtime
+  // that does not tag nodes). Exclude the root, identified by having no parent
+  // run; keep any other unclassifiable frame so nodes are not lost.
+  const parentIds = Array.isArray(event.payload.parent_ids) ? event.payload.parent_ids : [];
+  return parentIds.length > 0;
+}
+
+interface RawItem {
+  readonly origin: 'started' | 'completed';
+  readonly eventId: string;
+  readonly nodeId: string;
+  readonly normalized: NormalizedStep;
+}
+
+function buildStep(item: RawItem): InteractionStep {
+  return {
+    id: `${item.eventId}:${item.normalized.role}`,
+    eventId: item.eventId,
+    nodeId: item.normalized.role === 'human' ? '__start__' : item.nodeId,
+    ...item.normalized,
+  };
+}
+
 export function buildInteractionTurns(
   events: readonly DebuggerEvent[],
 ): readonly InteractionTurn[] {
-  const turns: { number: number; runId?: string; steps: InteractionStep[] }[] = [];
+  const turns: { number: number; runId?: string; raw: RawItem[] }[] = [];
   let current: (typeof turns)[number] | undefined;
   // Tracks whether the current turn is paused (checkpoint/HITL interrupt). A
   // `run.started` while paused is a resume and continues the same turn; only a
@@ -166,7 +209,7 @@ export function buildInteractionTurns(
         turnPaused = false;
         continue;
       }
-      current = { number: turns.length + 1, runId: event.runId, steps: [] };
+      current = { number: turns.length + 1, runId: event.runId, raw: [] };
       turns.push(current);
       turnPaused = false;
       continue;
@@ -176,8 +219,10 @@ export function buildInteractionTurns(
     } else if (event.type === 'run.completed' || event.type === 'run.failed') {
       turnPaused = false;
     }
-    current ??= { number: turns.length + 1, steps: [] };
-    if (!turns.includes(current)) turns.push(current);
+    if (!current) {
+      current = { number: turns.length + 1, raw: [] };
+      turns.push(current);
+    }
 
     // __start__ is a synthetic pass-through node; its node.completed event
     // echoes the input already shown by the node.started human step and can
@@ -185,25 +230,13 @@ export function buildInteractionTurns(
     if (event.type === 'node.completed' && 'nodeId' in event && event.nodeId === '__start__') {
       continue;
     }
+    if (event.type !== 'node.started' && event.type !== 'node.completed') continue;
+    if (!isGraphLevelNodeEvent(event)) continue;
 
     const message = eventMessage(event);
     const generic = message ? undefined : genericEventValue(event);
     const normalized = message ?? generic;
     if (!normalized) continue;
-    if (
-      event.type === 'node.started' &&
-      normalized.role === 'human' &&
-      current.steps.some((step) => step.role === 'human')
-    ) {
-      continue;
-    }
-    if (
-      event.type !== 'node.started' &&
-      event.type !== 'node.completed' &&
-      event.type !== 'run.completed'
-    ) {
-      continue;
-    }
 
     const nodeId =
       normalized.role === 'human'
@@ -213,14 +246,46 @@ export function buildInteractionTurns(
           : normalized.role === 'tool'
             ? 'tools'
             : 'agent';
-    const step: InteractionStep = {
-      id: `${event.eventId}:${normalized.role}`,
+    current.raw.push({
+      origin: event.type === 'node.started' ? 'started' : 'completed',
       eventId: event.eventId,
       nodeId,
-      ...normalized,
-    };
-    if (!sameStep(current.steps.at(-1), step)) current.steps.push(step);
+      normalized,
+    });
   }
 
-  return turns.filter((turn) => turn.steps.length > 0).slice(-50);
+  return turns
+    .map((turn) => {
+      const completedNodeIds = new Set(
+        turn.raw.filter((item) => item.origin === 'completed').map((item) => item.nodeId),
+      );
+      const steps: InteractionStep[] = [];
+      for (const item of turn.raw) {
+        const isHuman = item.normalized.role === 'human';
+        // A non-__start__ node's started event only echoes its input/state.
+        // When the node also completes in this turn, the completed step carries
+        // the output, so drop the redundant started step to match the
+        // checkpoint-history view (one entry per node).
+        if (
+          item.origin === 'started' &&
+          item.nodeId !== '__start__' &&
+          completedNodeIds.has(item.nodeId)
+        ) {
+          continue;
+        }
+        if (isHuman && steps.some((step) => step.role === 'human')) continue;
+        const step = buildStep(item);
+        if (!sameStep(steps.at(-1), step)) steps.push(step);
+      }
+      // __start__ can stream after the first node (subgraph plumbing), so force
+      // the human/input step to lead the turn regardless of arrival order.
+      steps.sort((left, right) => {
+        if (left.role === 'human' && right.role !== 'human') return -1;
+        if (right.role === 'human' && left.role !== 'human') return 1;
+        return 0;
+      });
+      return { number: turn.number, ...(turn.runId ? { runId: turn.runId } : {}), steps };
+    })
+    .filter((turn) => turn.steps.length > 0)
+    .slice(-50);
 }
