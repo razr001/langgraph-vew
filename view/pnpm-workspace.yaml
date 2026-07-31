@@ -1,16 +1,6 @@
-packages:
-  - apps/*
-  - packages/*
-
 allowBuilds:
   esbuild: true
   sharp: true
 
-catalog:
-  typescript: 6.0.3
-
-linkWorkspacePackages: false
 overrides:
   esbuild: 0.28.1
-saveWorkspaceProtocol: rolling
-sharedWorkspaceLockfile: true

@@ -19,7 +19,7 @@ export default defineConfig({
       reuseExistingServer: true,
     },
     {
-      command: 'pnpm --filter @langgraph-view/web-next dev',
+      command: 'pnpm dev',
       port: 3000,
       reuseExistingServer: true,
     },

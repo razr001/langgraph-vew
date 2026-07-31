@@ -9,7 +9,7 @@ node_modules/
 playwright-report/
 test-results/
 
-scripts/cli-reference.sha256
+pnpm-lock.yaml
 .next/
 **/.next/
 **/next-env.d.ts

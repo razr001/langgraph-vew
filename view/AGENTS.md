@@ -1,47 +1,43 @@
 # langgraph-view Engineering Rules
 
+## Project Layout
+
+Single Next.js 16 app (App Router, Turbopack) at the repository root. No
+monorepo, no workspace packages.
+
+- `src/app/` - App Router: layouts, pages, and API routes (`src/app/api/...`).
+  Route handlers are the BFF to the upstream LangGraph server.
+- `src/features/` - product features by domain (`connections`, `graphs`,
+  `runs`, `threads`, `interrupts`, `debugger`, `workspace`).
+- `src/lib/server/` - server-only domain logic: `connections/` (store, service,
+  policy, transport), `graphs/`, `runs/`, `threads/`, `checkpoints/`,
+  `storage/`, `observability/`, and `container.ts` (composition root). Uses
+  `node:` builtins and `fetch`; never imported by client components.
+- `src/lib/debugger/` - deterministic debug state machine and reducers.
+- `src/lib/langgraph-client/` - upstream DTO validation and contracts.
+- `src/components/ui/` - shadcn-style primitives (`cn` in `lib/cn.ts`).
+- `src/i18n/` - typed bilingual catalogs (en / zh-CN) and runtime.
+- `tests/` - Playwright e2e (`e2e/`) and fixtures (`fixtures/`).
+
 ## Boundaries
 
-- Product changes stay under `view/`; `../cli/` is read-only reference source.
-- `apps/web` renders UI and orchestrates use cases. It never calls LangGraph
-  upstream APIs directly.
-- `apps/server` owns HTTP transport, credentials, security policy, persistence,
-  and upstream adapters. Route handlers delegate instead of containing domain
-  logic.
-- `packages/langgraph-client` owns upstream DTO validation and normalized
-  LangGraph contracts.
-- `packages/debugger-core` contains deterministic, framework-independent debug
-  state and transitions.
-- `packages/ui` contains reusable presentation primitives, not product-domain
-  behavior.
-- `packages/i18n` owns typed user-facing messages. No hard-coded UI strings.
-- `packages/config` contains build-time configuration only.
+- Client components (`'use client'`) never import from `src/lib/server/`.
+- `node:` / `fetch` code stays under `src/lib/server/`, reached only via route
+  handlers and `container.ts`.
+- No hard-coded UI strings; messages live in `src/i18n/catalogs.ts`.
 
-## Dependency Direction
+## Conventions
 
-Dependencies point inward toward contracts and pure domain logic:
+- TypeScript strict, `verbatimModuleSyntax`, `exactOptionalPropertyTypes`,
+  `noUncheckedIndexedAccess`. Prettier: single quotes, `printWidth: 100`,
+  `endOfLine: lf`. ESLint `--max-warnings 0`.
+- Conditional spread for optional props:
+  `{...(x === undefined ? {} : { prop: x })}`.
 
-```text
-apps/web ──> debugger-core, langgraph-client, ui, i18n
-apps/server ──> debugger-core, langgraph-client
-ui ──> i18n (only when a primitive owns accessible copy)
-debugger-core ──> no framework or transport package
-langgraph-client ──> validation/runtime utilities only
-```
+## Commands
 
-Circular workspace dependencies are forbidden. Cross-package imports use public
-package exports and the `workspace:` protocol; never import another package's
-internal source path.
-
-## Maintainability
-
-- Keep files focused; split files approaching 300 lines unless cohesion clearly
-  benefits from keeping them together.
-- Prefer explicit domain types and dependency injection at infrastructure
-  boundaries over global singletons.
-- Keep React components declarative; move network, state-machine, validation,
-  and transformation logic into hooks or domain packages.
-- Validate all external data before it crosses into domain code.
-- Add tests beside behavior as `*.test.ts` or `*.test.tsx`.
-- Use named exports, strict TypeScript, two-space indentation, single quotes,
-  semicolons, and trailing commas.
+- `pnpm dev` (port 3030 by default; `PORT` overrides), `pnpm build`,
+  `pnpm start`.
+- `pnpm typecheck` (`tsc --noEmit`), `pnpm test`, `pnpm test:coverage`,
+  `pnpm lint`, `pnpm format` / `format:check`, `pnpm test:e2e`.
+- `pnpm verify` - full gate: format:check, lint, typecheck, test:coverage, build.

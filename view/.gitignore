@@ -17,3 +17,7 @@ test-results/
 *.log
 .next/
 **/.next/
+
+# Local dev runtime artifacts
+.dev-logs/
+.tmp-fmt-check/

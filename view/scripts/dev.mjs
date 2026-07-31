@@ -11,8 +11,8 @@ if (port !== requestedPort) {
   console.log(`Port ${requestedPort} is in use; using port ${port} instead.`);
 }
 
-const turboPath = fileURLToPath(import.meta.resolve('turbo/bin/turbo'));
-const child = spawn(process.execPath, [turboPath, 'run', 'dev'], {
+const nextBin = fileURLToPath(import.meta.resolve('next/dist/bin/next'));
+const child = spawn(process.execPath, [nextBin, 'dev'], {
   env: { ...process.env, PORT: String(port) },
   stdio: 'inherit',
 });
