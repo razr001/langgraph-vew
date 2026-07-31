@@ -1,3 +1,5 @@
+.git
+.next
 .data
 **/coverage
 **/dist
@@ -5,3 +7,9 @@
 **/*.tsbuildinfo
 playwright-report
 test-results
+Dockerfile
+.dockerignore
+compose.yaml
+.gitignore
+.prettierignore
+AGENTS.md

@@ -1,0 +1,25 @@
+# Production compose for Docker Hub users.
+#
+# Pulls the published image and connects to YOUR own LangGraph server
+# (entered in the UI). No mock fixture.
+#
+# Usage:
+#   docker compose -f compose.prod.yaml up -d
+#
+# Override the host port (the container always listens on 3030):
+#   HOST_PORT=8080 docker compose -f compose.prod.yaml up -d
+#
+# Then open http://localhost:3030 (or your HOST_PORT) and enter your
+# LangGraph server address in the address bar.
+
+services:
+  studio:
+    image: drinkjs/langgraph-view:latest
+    restart: unless-stopped
+    ports:
+      - '${HOST_PORT:-3030}:3030'
+    volumes:
+      - studio-data:/data
+
+volumes:
+  studio-data:
