@@ -26,14 +26,20 @@ function nodeStarted(sequence: number, nodeId = 'agent'): DebuggerEvent {
 }
 
 function nodeCompleted(sequence: number, nodeId = 'agent'): DebuggerEvent {
-  return { type: 'node.completed', eventId: `event-${String(sequence)}`, sequence, nodeId };
+  return {
+    type: 'node.completed',
+    eventId: `event-${String(sequence)}`,
+    sequence,
+    nodeId,
+    payload: { data: { output: { messages: [{ type: 'ai', content: 'done' }] } } },
+  };
 }
 
 describe('isLiveRunSparse', () => {
-  it('is false for a run with node-lifecycle events (events stream mode)', () => {
+  it('is false for a run with renderable output (events stream mode)', () => {
     expect(
       isLiveRunSparse({
-        runEvents: [runStarted(1), nodeStarted(2)],
+        runEvents: [runStarted(1), nodeStarted(2), nodeCompleted(3)],
         status: 'running',
         hasBreakpoints: true,
       }),
@@ -70,6 +76,28 @@ describe('isLiveRunSparse', () => {
     expect(
       isLiveRunSparse({
         runEvents: [runStarted(1), internalModelEvent],
+        status: 'completed',
+        hasBreakpoints: false,
+      }),
+    ).toBe(true);
+  });
+
+  it('is true after completion when the only renderable step is __start__', () => {
+    const internalModelEvent: DebuggerEvent = {
+      type: 'node.completed',
+      eventId: 'event-3',
+      sequence: 3,
+      nodeId: 'ChatOpenAI',
+      payload: {
+        metadata: { langgraph_node: 'agent' },
+        parent_ids: ['graph-run'],
+        data: { output: { messages: [{ type: 'ai', content: 'done' }] } },
+      },
+    };
+
+    expect(
+      isLiveRunSparse({
+        runEvents: [runStarted(1), nodeStarted(2, '__start__'), internalModelEvent],
         status: 'completed',
         hasBreakpoints: false,
       }),
