@@ -14,7 +14,15 @@ function runStarted(sequence: number): DebuggerEvent {
 }
 
 function nodeStarted(sequence: number, nodeId = 'agent'): DebuggerEvent {
-  return { type: 'node.started', eventId: `event-${String(sequence)}`, sequence, nodeId };
+  return {
+    type: 'node.started',
+    eventId: `event-${String(sequence)}`,
+    sequence,
+    nodeId,
+    payload: {
+      data: { input: { messages: [{ type: 'human', content: 'hello' }] } },
+    },
+  };
 }
 
 function nodeCompleted(sequence: number, nodeId = 'agent'): DebuggerEvent {
@@ -44,6 +52,28 @@ describe('isLiveRunSparse', () => {
     expect(isLiveRunSparse({ runEvents, status: 'completed', hasBreakpoints: false })).toBe(true);
     expect(isLiveRunSparse({ runEvents, status: 'failed', hasBreakpoints: false })).toBe(true);
     expect(isLiveRunSparse({ runEvents, status: 'cancelled', hasBreakpoints: false })).toBe(true);
+  });
+
+  it('is true when terminal lifecycle events only contain internal runnables', () => {
+    const internalModelEvent: DebuggerEvent = {
+      type: 'node.completed',
+      eventId: 'event-2',
+      sequence: 2,
+      nodeId: 'ChatOpenAI',
+      payload: {
+        metadata: { langgraph_node: 'agent' },
+        parent_ids: ['graph-run'],
+        data: { output: { messages: [{ type: 'ai', content: 'done' }] } },
+      },
+    };
+
+    expect(
+      isLiveRunSparse({
+        runEvents: [runStarted(1), internalModelEvent],
+        status: 'completed',
+        hasBreakpoints: false,
+      }),
+    ).toBe(true);
   });
 
   it('is false for an events-mode run that just started (no flicker)', () => {

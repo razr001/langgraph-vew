@@ -42,7 +42,6 @@ export function createThreadService(dependencies: {
     async list(connectionId: string, graphId: string): Promise<ThreadResult<readonly Thread[]>> {
       const stored = connection(connectionId);
       if (!stored.ok) return stored;
-      const clientId = dependencies.connectionStore.getClientId(connectionId);
       try {
         const payload = await dependencies.requestJson(
           `${stored.value.summary.baseUrl}/threads/search`,
@@ -52,7 +51,6 @@ export function createThreadService(dependencies: {
             body: {
               metadata: {
                 graph_id: graphId,
-                ...(clientId ? { langgraph_view_client_id: clientId } : {}),
               },
               limit: 100,
               offset: 0,

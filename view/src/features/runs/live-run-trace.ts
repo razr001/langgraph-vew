@@ -1,8 +1,6 @@
 import type { DebuggerEvent, DebuggerStatus } from '@/lib/debugger';
 
-function hasNodeLifecycleEvent(events: readonly DebuggerEvent[]): boolean {
-  return events.some((event) => event.type === 'node.started' || event.type === 'node.completed');
-}
+import { buildInteractionTurns } from './interaction-trace-model';
 
 // A checkpoint breakpoint streams `updates` only (the `events` mode disables
 // checkpoint interrupts), so the live `runEvents` carry no node-lifecycle
@@ -15,7 +13,7 @@ export function isLiveRunSparse(params: {
   readonly status: DebuggerStatus;
   readonly hasBreakpoints: boolean;
 }): boolean {
-  if (hasNodeLifecycleEvent(params.runEvents)) return false;
+  if (buildInteractionTurns(params.runEvents).length > 0) return false;
   return (
     params.hasBreakpoints ||
     params.status === 'interrupted' ||

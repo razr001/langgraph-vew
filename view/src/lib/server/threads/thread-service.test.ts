@@ -29,7 +29,7 @@ describe('ThreadService', () => {
         thread_id: 'thread-2',
         created_at: '2026-07-29T08:00:00Z',
         updated_at: '2026-07-29T10:00:00Z',
-        metadata: { graph_id: 'weather_agent', langgraph_view_client_id: 'client-1' },
+        metadata: { graph_id: 'weather_agent' },
         status: 'idle',
       },
     ]);
@@ -46,7 +46,7 @@ describe('ThreadService', () => {
       authorization: undefined,
       method: 'POST',
       body: {
-        metadata: { graph_id: 'weather_agent', langgraph_view_client_id: 'client-1' },
+        metadata: { graph_id: 'weather_agent' },
         limit: 100,
         offset: 0,
         sort_by: 'updated_at',
