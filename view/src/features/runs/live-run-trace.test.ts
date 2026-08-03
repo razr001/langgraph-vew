@@ -1,7 +1,13 @@
 import type { DebuggerEvent } from '@/lib/debugger';
 import { describe, expect, it } from 'vitest';
 
-import { isLiveRunSparse, selectVisibleRunEvents } from './live-run-trace';
+import {
+  isLiveRunSparse,
+  selectHistoricalRunEvents,
+  selectVisibleRunEvents,
+  shouldPollThreadHistory,
+  shouldLoadThreadHistory,
+} from './live-run-trace';
 
 function runStarted(sequence: number): DebuggerEvent {
   return {
@@ -44,6 +50,16 @@ describe('isLiveRunSparse', () => {
         hasBreakpoints: true,
       }),
     ).toBe(false);
+  });
+
+  it('reconciles terminal runs with checkpoint history even after partial live output', () => {
+    expect(
+      isLiveRunSparse({
+        runEvents: [runStarted(1), nodeStarted(2, '__start__'), nodeCompleted(3, 'agent')],
+        status: 'completed',
+        hasBreakpoints: false,
+      }),
+    ).toBe(true);
   });
 
   it('is true while a breakpoint run is running with no node events', () => {
@@ -177,5 +193,151 @@ describe('selectVisibleRunEvents', () => {
         liveRunSparse: false,
       }),
     ).toBe(liveEvents);
+  });
+
+  it('preserves the live __start__ when reconstructed state has no renderable nodes', () => {
+    const stateOnlyEvents: readonly DebuggerEvent[] = [
+      runStarted(1),
+      {
+        type: 'node.completed',
+        eventId: 'history-end',
+        sequence: 2,
+        nodeId: '__end__',
+        payload: { data: { output: { courseTitle: 'Spring AI' } } },
+      },
+      { type: 'run.completed', eventId: 'history-complete', sequence: 3 },
+    ];
+
+    expect(
+      selectVisibleRunEvents({
+        activeThreadId: 'thread-1',
+        liveThreadId: 'thread-1',
+        runEvents: liveEvents,
+        historicalEvents: stateOnlyEvents,
+        liveRunSparse: true,
+      }),
+    ).toBe(liveEvents);
+  });
+
+  it('does not replace a new live turn with stale checkpoints from an earlier run', () => {
+    const currentLiveEvents: readonly DebuggerEvent[] = [
+      {
+        type: 'run.started',
+        eventId: 'live-run-2',
+        sequence: 1,
+        runId: 'run-2',
+        threadId: 'thread-1',
+      },
+      nodeStarted(2, '__start__'),
+    ];
+    const staleHistory: readonly DebuggerEvent[] = [
+      {
+        type: 'run.started',
+        eventId: 'history-run-1',
+        sequence: 1,
+        runId: 'run-1',
+        threadId: 'thread-1',
+      },
+      nodeStarted(2, '__start__'),
+      nodeCompleted(3, 'agent'),
+    ];
+
+    expect(
+      selectVisibleRunEvents({
+        activeThreadId: 'thread-1',
+        liveThreadId: 'thread-1',
+        runEvents: currentLiveEvents,
+        historicalEvents: staleHistory,
+        liveRunSparse: true,
+      }),
+    ).toBe(currentLiveEvents);
+  });
+
+  it('keeps the richer live trace until current-run checkpoints catch up', () => {
+    const richLiveEvents: readonly DebuggerEvent[] = [
+      runStarted(1),
+      nodeStarted(2, '__start__'),
+      nodeCompleted(3, 'agent'),
+      nodeCompleted(4, 'tools'),
+    ];
+    const laggingHistory: readonly DebuggerEvent[] = [runStarted(1), nodeStarted(2, '__start__')];
+
+    expect(
+      selectVisibleRunEvents({
+        activeThreadId: 'thread-1',
+        liveThreadId: 'thread-1',
+        runEvents: richLiveEvents,
+        historicalEvents: laggingHistory,
+        liveRunSparse: true,
+      }),
+    ).toBe(richLiveEvents);
+  });
+});
+
+describe('thread history policy', () => {
+  it('loads checkpoints for historical threads and sparse live runs', () => {
+    expect(
+      shouldLoadThreadHistory({
+        connectionId: 'connection-1',
+        activeThreadId: 'thread-old',
+        isHistoricalThread: true,
+        liveRunSparse: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldLoadThreadHistory({
+        connectionId: 'connection-1',
+        activeThreadId: 'thread-live',
+        isHistoricalThread: false,
+        liveRunSparse: true,
+      }),
+    ).toBe(true);
+  });
+
+  it('does not load checkpoints without an active connection/thread or for a rich live stream', () => {
+    expect(
+      shouldLoadThreadHistory({
+        connectionId: undefined,
+        activeThreadId: 'thread-1',
+        isHistoricalThread: true,
+        liveRunSparse: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldLoadThreadHistory({
+        connectionId: 'connection-1',
+        activeThreadId: undefined,
+        isHistoricalThread: false,
+        liveRunSparse: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldLoadThreadHistory({
+        connectionId: 'connection-1',
+        activeThreadId: 'thread-live',
+        isHistoricalThread: false,
+        liveRunSparse: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('polls checkpoints only while a sparse live run is executing', () => {
+    expect(shouldPollThreadHistory({ liveRunSparse: true, status: 'running' })).toBe(true);
+    expect(shouldPollThreadHistory({ liveRunSparse: false, status: 'running' })).toBe(false);
+    expect(shouldPollThreadHistory({ liveRunSparse: true, status: 'completed' })).toBe(false);
+    expect(shouldPollThreadHistory({ liveRunSparse: true, status: 'interrupted' })).toBe(false);
+  });
+
+  it('prefers exact checkpoint node events and falls back to persisted state events', () => {
+    const stateEvents: readonly DebuggerEvent[] = [runStarted(1), nodeCompleted(2, 'agent')];
+    const checkpointEvents: readonly DebuggerEvent[] = [
+      runStarted(1),
+      nodeStarted(2, '__start__'),
+      nodeCompleted(3, 'classify_intent'),
+      nodeCompleted(4, 'generate_response'),
+    ];
+
+    expect(selectHistoricalRunEvents({ stateEvents, checkpointEvents })).toBe(checkpointEvents);
+    expect(selectHistoricalRunEvents({ stateEvents, checkpointEvents: [] })).toBe(stateEvents);
   });
 });

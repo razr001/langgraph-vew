@@ -19,7 +19,13 @@ import { deriveThreadNodeStates } from '../features/graphs/graph-node-state';
 import { GraphWorkspace } from '../features/workspace/graph-workspace';
 import { CheckpointResumeController } from '../features/runs/checkpoint-resume-controller';
 import { RunComposer } from '../features/runs/run-composer';
-import { isLiveRunSparse, selectVisibleRunEvents } from '../features/runs/live-run-trace';
+import {
+  isLiveRunSparse,
+  selectHistoricalRunEvents,
+  selectVisibleRunEvents,
+  shouldLoadThreadHistory,
+  shouldPollThreadHistory,
+} from '../features/runs/live-run-trace';
 import {
   clearActiveSession,
   readActiveSession,
@@ -125,17 +131,26 @@ export function AppShell() {
       if (!response.ok) throw new Error('CHECKPOINTS_FAILED');
       return ((await response.json()) as { data: readonly HistoricalCheckpoint[] }).data;
     },
-    enabled: connectionId !== undefined && isHistoricalThread,
+    enabled: shouldLoadThreadHistory({
+      connectionId,
+      activeThreadId,
+      isHistoricalThread,
+      liveRunSparse,
+    }),
+    refetchInterval: shouldPollThreadHistory({
+      liveRunSparse,
+      status: debuggerState.status,
+    })
+      ? INTERRUPT_STATE_REFRESH_INTERVAL_MS
+      : false,
   });
   const historicalEvents = useMemo(() => {
     if (!activeThreadId || !threadState.data) return [];
     const stateEvents = buildHistoricalThreadEvents(activeThreadId, threadState.data.values);
-    const hasMessageSteps = stateEvents.some(
-      (event) => 'nodeId' in event && (event.nodeId === 'agent' || event.nodeId === 'tools'),
-    );
-    return !hasMessageSteps && threadHistory.data?.length
+    const checkpointEvents = threadHistory.data?.length
       ? buildHistoricalCheckpointEvents(activeThreadId, threadHistory.data)
-      : stateEvents;
+      : [];
+    return selectHistoricalRunEvents({ stateEvents, checkpointEvents });
   }, [activeThreadId, threadHistory.data, threadState.data]);
   const interruptSnapshot = useMemo(
     () => (threadState.data ? createInterruptSnapshot(threadState.data) : undefined),
@@ -195,6 +210,7 @@ export function AppShell() {
     ) {
       void queryClient.invalidateQueries({ queryKey: ['threads', connectionId] });
       void queryClient.invalidateQueries({ queryKey: ['thread-state', connectionId] });
+      void queryClient.invalidateQueries({ queryKey: ['checkpoints', connectionId] });
     }
   }
 

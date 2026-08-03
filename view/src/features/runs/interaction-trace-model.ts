@@ -130,13 +130,13 @@ function genericEventValue(
     return undefined;
   }
   const data = isRecord(event.payload.data) ? event.payload.data : event.payload;
-  if (event.type === 'node.started' && data.input !== undefined) {
+  if (event.type === 'node.started') {
     return {
       role: event.nodeId === '__start__' ? 'human' : 'ai',
       value: data.input,
     };
   }
-  if (event.type === 'node.completed' && event.nodeId !== '__end__' && data.output !== undefined) {
+  if (event.nodeId !== '__end__') {
     return { role: 'ai', value: data.output };
   }
   return undefined;

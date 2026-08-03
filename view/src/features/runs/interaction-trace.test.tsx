@@ -414,4 +414,40 @@ describe('interaction trace', () => {
     expect(turns[0]?.steps[0]?.value).toEqual({ courseTitle: 'React internals' });
     expect(turns[0]?.steps[1]?.value).toEqual({ outline: { title: 'React internals' } });
   });
+
+  it('keeps traversed graph nodes visible even when their output is empty', () => {
+    const turns = buildInteractionTurns([
+      event('run.started', 1, { runId: 'run-1', threadId: 'thread-1' }),
+      event('node.started', 2, {
+        nodeId: '__start__',
+        payload: { data: { input: { courseTitle: 'Spring AI' } } },
+      }),
+      event('node.started', 3, {
+        nodeId: 'record_metrics',
+        payload: {
+          event: 'on_chain_start',
+          name: 'record_metrics',
+          run_id: 'node-run',
+          parent_ids: ['run-1'],
+          metadata: { langgraph_node: 'record_metrics' },
+          data: {},
+        },
+      }),
+      event('node.completed', 4, {
+        nodeId: 'record_metrics',
+        payload: {
+          event: 'on_chain_end',
+          name: 'record_metrics',
+          run_id: 'node-run',
+          parent_ids: ['run-1'],
+          metadata: { langgraph_node: 'record_metrics' },
+          data: {},
+        },
+      }),
+      event('run.completed', 5),
+    ]);
+
+    expect(turns[0]?.steps.map((step) => step.nodeId)).toEqual(['__start__', 'record_metrics']);
+    expect(turns[0]?.steps[1]?.value).toBeUndefined();
+  });
 });
